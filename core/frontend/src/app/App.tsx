@@ -1,19 +1,19 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { AnimatePresence, MotionConfig, motion } from 'motion/react'
-import { steps, stepIndex, type JourneyStep } from './app/journey'
-import { AppFooter } from './components/layout/AppFooter'
-import { AppHeader } from './components/layout/AppHeader'
-import { StepIndicator } from './components/layout/StepIndicator'
-import { CaptureScreen } from './features/camera/CaptureScreen'
-import { usePhotoSession } from './features/camera/usePhotoSession'
-import { CustomizeScreen } from './features/editor/CustomizeScreen'
-import { useEditSettings } from './features/editor/useEditSettings'
-import { ChooseLook } from './features/templates/ChooseLook'
-import { useTemplateSelection } from './features/templates/useTemplateSelection'
-import { ReviewScreen } from './features/editor/ReviewScreen'
-import { ExportScreen } from './features/export/ExportScreen'
-import { LoginScreen } from './features/auth/LoginScreen'
-import { StartPage } from './features/templates/StartPage'
+import { steps, stepIndex, type JourneyStep } from './journey'
+import { AppFooter } from './layouts/AppFooter'
+import { AppHeader } from './layouts/AppHeader'
+import { StepIndicator } from './layouts/StepIndicator'
+import { CapturePage } from './pages/CapturePage'
+import { CustomizePage } from './pages/CustomizePage'
+import { ChooseLookPage } from './pages/ChooseLookPage'
+import { ReviewPage } from './pages/ReviewPage'
+import { ExportPage } from './pages/ExportPage'
+import { LandingPage } from './pages/LandingPage'
+import { usePhotoSession } from '../features/camera/usePhotoSession'
+import { useEditSettings } from '../features/editor/useEditSettings'
+import { useTemplateSelection } from '../features/templates/useTemplateSelection'
+import { LoginScreen } from '../features/auth/LoginScreen'
 
 function App() {
   const [authMode, setAuthMode] = useState<'login' | 'signup' | null>(() => {
@@ -90,7 +90,7 @@ function App() {
               transition={{ duration: 0.2, ease: 'easeOut' }}
             >
               {step === 'home' ? (
-                <StartPage
+                <LandingPage
                   onTemplates={() => {
                     window.history.pushState(null, '', '/create')
                     selection.selectCategory('photostrips')
@@ -103,16 +103,16 @@ function App() {
                   }}
                 />
               ) : step === 'select' ? (
-                <ChooseLook selection={selection} onContinue={() => go(1)} />
+                <ChooseLookPage selection={selection} onContinue={() => go(1)} />
               ) : step === 'source' ? (
-                <CaptureScreen
+                <CapturePage
                   template={selection.template}
                   session={photos}
                   onBack={() => go(-1)}
                   onContinue={() => go(1)}
                 />
               ) : step === 'customize' ? (
-                <CustomizeScreen
+                <CustomizePage
                   template={selection.template}
                   photos={photos}
                   edits={edits}
@@ -120,7 +120,7 @@ function App() {
                   onContinue={() => go(1)}
                 />
               ) : step === 'review' ? (
-                <ReviewScreen
+                <ReviewPage
                   template={selection.template}
                   photos={photos}
                   edits={edits}
@@ -128,7 +128,7 @@ function App() {
                   onContinue={() => go(1)}
                 />
               ) : (
-                <ExportScreen
+                <ExportPage
                   template={selection.template}
                   photos={photos}
                   edits={edits}

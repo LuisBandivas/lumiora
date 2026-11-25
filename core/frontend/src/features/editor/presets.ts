@@ -1,4 +1,4 @@
-// Photo style presets. These are separate from application UI tokens (src/index.css) so a new
+// Photo style presets. These are separate from application UI tokens (src/styles/index.css) so a new
 // composition aesthetic never needs a new app theme. The starting set is placeholder content.
 
 export interface FramePreset {

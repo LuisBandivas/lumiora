@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { CompositionPreview } from '../editor/CompositionPreview'
-import { defaultEdits } from '../editor/useEditSettings'
-import { findTemplate } from './catalog'
+import { CompositionPreview } from '../../features/editor/CompositionPreview'
+import { defaultEdits } from '../../features/editor/useEditSettings'
+import { findTemplate } from '../../features/templates/catalog'
 
 interface Props {
   onTemplates: () => void
@@ -26,7 +26,7 @@ const howItWorks = [
   { number: '03', title: 'Keep the feeling', text: 'Add your finishing touches, then download your keepsake.' },
 ]
 
-export function StartPage({ onTemplates, onBlank }: Props) {
+export function LandingPage({ onTemplates, onBlank }: Props) {
   const [activeSlide, setActiveSlide] = useState(0)
   const slide = slides[activeSlide]
   const template = findTemplate(slide.id)!

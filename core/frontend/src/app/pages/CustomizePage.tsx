@@ -2,13 +2,13 @@
 import { motion } from 'motion/react'
 import { ChoiceGroup } from '../../components/ui/ChoiceGroup'
 import { navigateTabs } from '../../components/ui/tabNavigation'
-import type { PhotoSession } from '../camera/usePhotoSession'
-import type { Template } from '../templates/catalog'
-import { CompositionPreview } from './CompositionPreview'
-import { OverlayPanel } from './OverlayPanel'
-import { CAPTION_MAX_LENGTH, filterPresets, framePresets } from './presets'
-import { resolveEdits, type EditSession } from './useEditSettings'
-import { fontPresets } from './fonts'
+import type { PhotoSession } from '../../features/camera/usePhotoSession'
+import type { Template } from '../../features/templates/catalog'
+import { CompositionPreview } from '../../features/editor/CompositionPreview'
+import { OverlayPanel } from '../../features/editor/OverlayPanel'
+import { CAPTION_MAX_LENGTH, filterPresets, framePresets } from '../../features/editor/presets'
+import { resolveEdits, type EditSession } from '../../features/editor/useEditSettings'
+import { fontPresets } from '../../features/editor/fonts'
 
 interface Props {
   template: Template
@@ -42,7 +42,7 @@ const frameChoices = framePresets.map((f) => ({
 
 const filterChoices = filterPresets.map((f) => ({ id: f.id, label: f.label }))
 
-export function CustomizeScreen({ template, photos, edits, onBack, onContinue }: Props) {
+export function CustomizePage({ template, photos, edits, onBack, onContinue }: Props) {
   const { settings, update, reset, isDefault } = edits
   // Which item is selected and which tab is open are temporary UI state, apart from the edit data.
   const [selectedId, setSelectedId] = useState<string | null>(null)

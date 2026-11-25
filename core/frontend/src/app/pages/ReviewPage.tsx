@@ -1,9 +1,9 @@
 import { motion } from 'motion/react'
-import type { PhotoSession } from '../camera/usePhotoSession'
-import { photoCountLabel, type Template } from '../templates/catalog'
-import { CompositionPreview } from './CompositionPreview'
-import type { EditSession } from './useEditSettings'
-import { useMotionPlayback } from '../camera/useMotionPlayback'
+import type { PhotoSession } from '../../features/camera/usePhotoSession'
+import { photoCountLabel, type Template } from '../../features/templates/catalog'
+import { CompositionPreview } from '../../features/editor/CompositionPreview'
+import type { EditSession } from '../../features/editor/useEditSettings'
+import { useMotionPlayback } from '../../features/camera/useMotionPlayback'
 
 interface Props {
   template: Template
@@ -13,7 +13,7 @@ interface Props {
   onContinue: () => void
 }
 
-export function ReviewScreen({ template, photos, edits, onEdit, onContinue }: Props) {
+export function ReviewPage({ template, photos, edits, onEdit, onContinue }: Props) {
   const playback = useMotionPlayback()
   return (
     <section aria-labelledby="review-heading" className="journey-screen flex flex-1 flex-col">

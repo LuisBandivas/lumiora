@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { BrandMark } from '../../components/layout/BrandMark'
+import { BrandMark } from '../../app/layouts/BrandMark'
 import { useAuth } from './authContext'
 
 interface Props {

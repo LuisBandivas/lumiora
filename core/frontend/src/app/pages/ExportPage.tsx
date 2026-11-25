@@ -1,12 +1,12 @@
 import { useState } from 'react'
 import { motion } from 'motion/react'
-import type { PhotoSession } from '../camera/usePhotoSession'
-import { CompositionPreview } from '../editor/CompositionPreview'
-import { EXPORT_WIDTH, FilterUnsupportedError, exportHeight, renderComposition } from '../editor/renderComposition'
-import type { EditSession } from '../editor/useEditSettings'
-import type { Template } from '../templates/catalog'
-import { downloadBlob } from './downloadBlob'
-import { renderCompositionVideo, VIDEO_WIDTH } from './renderCompositionVideo'
+import type { PhotoSession } from '../../features/camera/usePhotoSession'
+import { CompositionPreview } from '../../features/editor/CompositionPreview'
+import { EXPORT_WIDTH, FilterUnsupportedError, exportHeight, renderComposition } from '../../features/editor/renderComposition'
+import type { EditSession } from '../../features/editor/useEditSettings'
+import type { Template } from '../../features/templates/catalog'
+import { downloadBlob } from '../../features/export/downloadBlob'
+import { renderCompositionVideo, VIDEO_WIDTH } from '../../features/export/renderCompositionVideo'
 
 type Status = 'ready' | 'exporting' | 'downloaded' | 'error'
 
@@ -19,7 +19,7 @@ interface Props {
 }
 
 // Format, size and filename are provisional (docs/FEATURES.md): PNG, 1200 px wide.
-export function ExportScreen({ template, photos, edits, onBack, onStartOver }: Props) {
+export function ExportPage({ template, photos, edits, onBack, onStartOver }: Props) {
   const [status, setStatus] = useState<Status>('ready')
   const [message, setMessage] = useState('')
   const [videoStatus, setVideoStatus] = useState<Status>('ready')

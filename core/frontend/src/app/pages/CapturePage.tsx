@@ -1,12 +1,12 @@
 import { useState } from 'react'
 import { motion } from 'motion/react'
-import { photoCountLabel, type Template } from '../templates/catalog'
-import { CameraPanel } from './CameraPanel'
-import { SlotStrip } from './SlotStrip'
-import { UploadPanel } from './UploadPanel'
-import type { PhotoSession } from './usePhotoSession'
+import { photoCountLabel, type Template } from '../../features/templates/catalog'
+import { CameraPanel } from '../../features/camera/CameraPanel'
+import { SlotStrip } from '../../features/camera/SlotStrip'
+import { UploadPanel } from '../../features/camera/UploadPanel'
+import type { PhotoSession } from '../../features/camera/usePhotoSession'
 import { navigateTabs } from '../../components/ui/tabNavigation'
-import { useMotionPlayback } from './useMotionPlayback'
+import { useMotionPlayback } from '../../features/camera/useMotionPlayback'
 
 type Source = 'camera' | 'upload'
 
@@ -22,7 +22,7 @@ const sources: { id: Source; label: string }[] = [
   { id: 'upload', label: 'Upload photos' },
 ]
 
-export function CaptureScreen({ template, session, onBack, onContinue }: Props) {
+export function CapturePage({ template, session, onBack, onContinue }: Props) {
   const [source, setSource] = useState<Source>('camera')
   const playback = useMotionPlayback()
   const targetLabel = `photo ${session.active + 1}`

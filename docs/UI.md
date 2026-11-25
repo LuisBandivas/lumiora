@@ -78,7 +78,7 @@ The shell uses an Ephemora wordmark and a small photo-frame mark. The header giv
 - Consistent spacing and type scale, with readable labels before decorative typography.
 - Motion can make the countdown and screen changes feel playful; respect reduced motion settings.
 
-The chosen color and type tokens live in `core/frontend/src/index.css`. Spacing, radius and focus treatment can be refined after desktop and mobile visual review.
+The chosen color and type tokens live in `core/frontend/src/styles/index.css`. Spacing, radius and focus treatment can be refined after desktop and mobile visual review.
 
 ## Accessibility review for every screen
 

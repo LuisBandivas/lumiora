@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { categories, photoCountLabel } from './catalog'
-import { TemplatePreview } from './TemplatePreview'
-import { useTemplateSelection } from './useTemplateSelection'
+import { categories, photoCountLabel } from '../../features/templates/catalog'
+import { TemplatePreview } from '../../features/templates/TemplatePreview'
+import { useTemplateSelection } from '../../features/templates/useTemplateSelection'
 import { navigateTabs } from '../../components/ui/tabNavigation'
 
 interface Props {
@@ -9,7 +9,7 @@ interface Props {
   onContinue: () => void
 }
 
-export function ChooseLook({ selection, onContinue }: Props) {
+export function ChooseLookPage({ selection, onContinue }: Props) {
   const { category, template, notice, options, selectCategory, selectTemplate, next, previous } =
     selection
   const index = options.findIndex((t) => t.id === template.id)

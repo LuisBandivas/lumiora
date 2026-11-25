@@ -1,5 +1,5 @@
 import { motion } from 'motion/react'
-import { stepIndex, steps, type JourneyStep } from '../../app/journey'
+import { stepIndex, steps, type JourneyStep } from '../journey'
 
 interface Props {
   current: JourneyStep
