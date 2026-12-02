@@ -60,8 +60,9 @@ If playback errors, stalls, or drops many frames, the preview shows stills and l
 
 - More stickers, pinch-to-resize and rotate gestures, more filters, and more layouts.
 - Surprise-me selection and additional templates in each category.
-- Personal gallery and account-backed profile data. Optional Supabase Auth is implemented for email/password and Google login; it does not gate the photo journey or store photos.
-- Cloud storage, generated share links, and QR codes.
+- A private gallery history with owner-managed folders and an All creations view. The first online save stores a finished PNG and thumbnail; reopening for editing and online video storage are deferred. The UI and cloud code are implemented locally, pending deployment and live verification. Optional Supabase Auth supports email/password and Google login.
+- Uploaded PNG/WebP background images and stickers for use in Customize, separate from saved creations in the gallery. Fully custom slot layouts remain a later candidate.
+- View-only QR sharing for an individual saved image or a selected gallery folder without requiring the recipient to sign in. A link stays active until its owner revokes it. Deleting a saved image removes its stored files and disables its share link.
 
 Gallery and sharing depend on product and privacy decisions in [Architecture](ARCHITECTURE.md). Local file upload can be added independently because it need not send photographs to a server.
 
@@ -85,4 +86,7 @@ Gallery and sharing depend on product and privacy decisions in [Architecture](AR
 | Exact font families and redistribution licenses | Choose three fonts whose bundled files can be shipped and whose browser and canvas rendering can be verified. |
 | PNG export format, dimensions, and filename | The current PNG choice is still provisional; the composition video format and width are settled above. |
 | Whether editing survives refresh | Determines if local persistence is needed. |
-| Later gallery retention and deletion rules | Must be settled before any cloud storage is added. |
+
+**Gallery organization, retention, and deletion (agreed):** A saved creation belongs to at most one owner-managed folder. New saves start unfiled; All creations shows every creation. Keep creations until their owner deletes them. Deleting a folder leaves its images unfiled and visible in All creations; deleting a saved image removes its stored PNG and thumbnail and disables its share link. Guest sign-in from Export returns to the same creation; uploading happens only after the person confirms Save to gallery. A shared folder link shows its current contents, including creations added later, until the owner revokes sharing.
+
+**Backend constraints (agreed):** Gallery records and images use the existing Supabase project. Account deletion removes the account's saved images, folders, custom assets, and share links. The first online-save release limits each account to 25 saved creations and each saved PNG to 25 MB, with the limits shown before saving. Custom backgrounds and stickers accept PNG/WebP up to 5 MB and 4096 pixels per side.

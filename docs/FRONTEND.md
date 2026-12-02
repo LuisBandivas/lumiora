@@ -76,6 +76,8 @@ Create files when the feature needs them. Keep code for a feature together, incl
 
 ## State and flow
 
+**Gallery and custom asset client:** `/gallery` is outside the five-step creation journey. Signed-in users can save, list, download, organize, delete, and share creations or folders; QR links open a view-only `/share/<token>` page. Export renders the PNG and a browser-local thumbnail only after Save to gallery. Customize lets signed-in users upload PNG or WebP background and sticker assets, then apply them to the preview and export. Account deletion is available from the gallery. The Supabase migrations and Edge Functions in `core/backend/supabase/` must be deployed before these cloud actions work. The local editing journey still requires no account.
+
 Start with local React state for isolated controls. A session-wide model should hold the selected template ID, ordered image slots, and edit settings. The template catalog defines stable IDs, category, slot count, geometry, and defaults. Keep user edits separate from those defaults; changing a frame color or filter does not change the template's photo count. Add a state library only if cross-screen state becomes hard to maintain with the simpler model. Keep temporary UI state, such as an open panel, separate from image data and export settings.
 
 Prefer explicit journey states (`select`, `source`, `customize`, `review`, `export`) and explicit capture states (`requesting`, `ready`, `counting`, `capturing`, `error`) over several unrelated booleans. Preserve enough information to retry camera acquisition or one photo slot after failure.
@@ -97,7 +99,7 @@ Tailwind is installed. Introduce design tokens for the minimal, light-themed app
 
 ## Environment
 
-Use Vite client environment variables only for values safe to expose in a built browser bundle. `core/frontend/.env.example` lists the Supabase URL and publishable key names. Keep real values in the ignored `core/frontend/.env.local`; never put a service-role key in a Vite variable. The photo journey still works without cloud credentials.
+Use Vite client environment variables only for values safe to expose in a built browser bundle. `core/frontend/.env.example` lists the Supabase URL and publishable key names. Keep the hosted project values in the ignored `core/frontend/.env.local`; never put a service-role key in a Vite variable. Run the frontend with `npm.cmd run dev` from `core/frontend`; it connects directly to hosted Supabase without a local backend process. The photo journey still works without cloud credentials.
 
 ## Open choices
 
