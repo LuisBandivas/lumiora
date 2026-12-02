@@ -34,7 +34,7 @@ Each capture clip mirrors its still. Replacing a slot replaces both its photo an
 
 Capture clips have the same temporary lifetime as session photos and are released on replacement or reset. Composition video is generated locally on demand for download; it is not persisted in the session. PNG export remains independent of video export so a video failure cannot prevent the still download.
 
-The composition video uses 720 px width at the template aspect ratio and about 30 fps. Browser capability detection chooses WebM where supported, then MP4, and uses the matching download extension. A claimed format may still fail during recording, so the photo-only and PNG-only recovery paths remain available.
+The composition video uses 720 px width at the template aspect ratio and about 30 fps. Browser capability detection chooses MP4 (H.264) where the browser can record it, because iPhones and iPads cannot play WebM, and falls back to WebM only where MP4 recording is unavailable (for example Firefox). The download extension matches. Converting WebM to MP4 in the browser would need a large encoder library and is not done. A claimed format may still fail during recording, so the photo-only and PNG-only recovery paths remain available.
 
 ## Boundaries
 
