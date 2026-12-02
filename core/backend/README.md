@@ -1,5 +1,21 @@
 # Backend boundary
 
-This folder is reserved for trusted server-side APIs. The current product has no backend server or API endpoints yet.
+This folder contains the Supabase database migrations and Edge Functions for the gallery. There is no separate Node server to start.
 
 Supabase Auth for this browser app runs in `core/frontend` with the publishable key. Add backend code here only when a feature needs server-side work, such as privileged operations or integration secrets. Backend endpoints must verify the caller's Supabase access token before handling user-specific requests. Never expose a service-role key or other server credential through Vite or a `VITE_` variable.
+
+## Hosted Supabase deployment
+
+The frontend uses the hosted Supabase URL and publishable key in the ignored `core/frontend/.env.local`. No local Supabase stack or backend server is required to run the frontend. The gallery schema and Edge Functions are still pending deployment to the hosted project.
+
+From `core/backend`, install dependencies with `npm.cmd install` on Windows. Sign in with `npx.cmd supabase login`, then link the project with `npx.cmd supabase link --project-ref <project-ref>`. Confirm the project ref matches the URL in `core/frontend/.env.local` before changing the remote database. Review the SQL files in `supabase/migrations/`, preview pending migrations with `npx.cmd supabase db push --dry-run --remote`, then apply them in order with `npx.cmd supabase db push --remote`. Deploy the functions with `npx.cmd supabase functions deploy shared-gallery` and `npx.cmd supabase functions deploy delete-account`. Their JWT settings are in `supabase/config.toml`. Supabase provides `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` to hosted Edge Functions; never put the service key in the frontend.
+
+If the earlier migrations were run directly in the Dashboard SQL Editor, the CLI may not know they were applied. For the custom asset upload fix, run only `20261126150300_fix_custom_asset_upload_policy.sql` in the same SQL Editor; do not push all historical migrations over an existing schema.
+
+In the hosted project's Authentication URL Configuration, allow the frontend's `/login` callback URL for local development and the production site. Keep Google enabled in the hosted project's Auth providers if using Google sign-in. Restart Vite after changing `.env.local`.
+
+After deployment, verify with two accounts: each should see only its own folders, images, and custom assets, and each should be unable to read the other's private Storage paths. Check save, download, move, deletion, size and count limits, QR access, revocation, new images appearing in shared folders, and account deletion. The public share function should return 404 after revocation. Browser/device verification for custom-image preview and export is still required.
+
+## Run the frontend on Windows
+
+From `core/frontend`, use `npm.cmd run dev`. The browser connects directly to the hosted Supabase project configured in `.env.local`; no process from `core/backend` needs to run.
