@@ -26,7 +26,7 @@ function shiftCounts(overview: GalleryOverview, folderId: string | null, delta: 
     : { ...overview, unfiled: Math.max(0, overview.unfiled + delta) }
 }
 
-export function useGallery(enabled: boolean) {
+export function useGallery(enabled: boolean, personalWorkspaceId: string | null) {
   const [overview, setOverview] = useState(EMPTY_OVERVIEW)
   const [overviewReady, setOverviewReady] = useState(false)
   const [shares, setShares] = useState<GalleryShare[]>([])
@@ -61,11 +61,11 @@ export function useGallery(enabled: boolean) {
   useEffect(() => {
     if (!enabled) return
     let active = true
-    Promise.all([getOverview(), listShares()])
+    Promise.all([getOverview(), listShares(personalWorkspaceId)])
       .then(([nextOverview, nextShares]) => { if (active) { setOverview(nextOverview); setShares(nextShares); setOverviewReady(true) } })
       .catch((error: unknown) => { if (active) { setNotice(messageOf(error, 'Could not load your folders.')); setOverviewReady(true) } })
     return () => { active = false }
-  }, [enabled, reloadTick])
+  }, [enabled, reloadTick, personalWorkspaceId])
 
   // Sign thumbnails for whatever was just listed, in one batch request.
   useEffect(() => {

@@ -50,7 +50,7 @@ select throws_ok(
 select throws_ok(
   $$insert into public.gallery_shares (owner_id, creation_id)
     values ('bbbbbbbb-0000-0000-0000-000000000002', 'c0000000-0000-0000-0000-00000000000b')$$,
-  '23503', null, 'B cannot share A''s creation');
+  '42501', null, 'B cannot share A''s creation');
 select throws_ok(
   $$insert into public.gallery_creations (owner_id, title, template_id, png_path, thumbnail_path, png_bytes)
     values ('bbbbbbbb-0000-0000-0000-000000000002', 't', 'x', 'aaaaaaaa-0000-0000-0000-000000000001/y.png', 'bbbbbbbb-0000-0000-0000-000000000002/y-t.png', 1)$$,

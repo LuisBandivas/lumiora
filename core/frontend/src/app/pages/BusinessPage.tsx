@@ -2,19 +2,20 @@ import { useState, type FormEvent } from 'react'
 import { useAuth } from '../../features/auth/authContext'
 import { navigateTabs } from '../../components/ui/tabNavigation'
 import { PromptDialog } from '../../features/gallery/Dialogs'
+import { EventsPanel } from '../../features/events/EventsPanel'
 import { SettingsPanel } from '../../features/team/SettingsPanel'
 import { TeamPanel } from '../../features/team/TeamPanel'
 import { useWorkspaces } from '../../platform/workspaces/workspaceContext'
 import { ROLE_LABELS } from '../../platform/workspaces/permissions'
 import { createBusinessWorkspace } from '../../platform/workspaces/workspacesApi'
 
-type Tab = 'team' | 'settings'
-const tabs: { id: Tab; label: string }[] = [{ id: 'team', label: 'Team' }, { id: 'settings', label: 'Settings' }]
+type Tab = 'events' | 'team' | 'settings'
+const tabs: { id: Tab; label: string }[] = [{ id: 'events', label: 'Events' }, { id: 'team', label: 'Team' }, { id: 'settings', label: 'Settings' }]
 
 export function BusinessPage({ onLogin, onGallery }: { onLogin: () => void; onGallery: () => void }) {
   const { user, loading: authLoading } = useAuth()
   const { businesses, current, loading, error, setCurrent, refresh } = useWorkspaces()
-  const [tab, setTab] = useState<Tab>('team')
+  const [tab, setTab] = useState<Tab>('events')
   const [creating, setCreating] = useState(false)
   const [busy, setBusy] = useState(false)
   const [createError, setCreateError] = useState('')
@@ -27,7 +28,7 @@ export function BusinessPage({ onLogin, onGallery }: { onLogin: () => void; onGa
       const id = await createBusinessWorkspace(name)
       setCurrent(id)
       await refresh()
-      setTab('team')
+      setTab('events')
       setCreating(false)
       setFirstName('')
     } catch (reason) {
@@ -61,7 +62,7 @@ export function BusinessPage({ onLogin, onGallery }: { onLogin: () => void; onGa
           <div className="mx-auto w-full max-w-xl">
             <p className="text-xs font-semibold uppercase tracking-[.22em] text-[#a26f65]">Business</p>
             <h1 id="business-heading" className="mt-3 text-3xl sm:text-4xl">Run photo booths with a team</h1>
-            <p className="mt-3 text-muted">A business workspace lets you invite operators and keep client work apart from your personal gallery. Event tools and client galleries are not available yet; today you can set up the workspace and your team.</p>
+            <p className="mt-3 text-muted">A business workspace lets you invite operators, create an event for each booking, collect its photos in a shared gallery, and send clients a link. It stays apart from your personal gallery.</p>
             <form onSubmit={submitFirst} className="mt-6 flex flex-wrap items-end gap-2">
               <label className="min-w-0 flex-1 text-sm font-medium">Business name
                 <input value={firstName} onChange={(event) => setFirstName(event.target.value)} maxLength={80} placeholder="For example, Golden Hour Booths" className="gallery-input mt-1 w-full" />
@@ -80,7 +81,7 @@ export function BusinessPage({ onLogin, onGallery }: { onLogin: () => void; onGa
             <div className="mt-5 flex flex-wrap items-end gap-2">
               {businesses.length > 1 && (
                 <label className="text-sm font-medium">Workspace
-                  <select value={current.id} onChange={(event) => { setCurrent(event.target.value); setTab('team') }} className="gallery-input mt-1 block">
+                  <select value={current.id} onChange={(event) => { setCurrent(event.target.value); setTab('events') }} className="gallery-input mt-1 block">
                     {businesses.map((workspace) => <option key={workspace.id} value={workspace.id}>{workspace.name}</option>)}
                   </select>
                 </label>
@@ -97,8 +98,8 @@ export function BusinessPage({ onLogin, onGallery }: { onLogin: () => void; onGa
               ))}
             </div>
             <div role="tabpanel" id="business-panel" aria-labelledby={`business-tab-${tab}`} className="mt-6">
-              {tab === 'team'
-                ? <TeamPanel key={current.id} workspace={current} userId={user.id} onChanged={refresh} />
+              {tab === 'events' ? <EventsPanel key={current.id} workspace={current} userId={user.id} />
+                : tab === 'team' ? <TeamPanel key={current.id} workspace={current} userId={user.id} onChanged={refresh} />
                 : <SettingsPanel key={current.id} workspace={current} userId={user.id} onChanged={refresh} />}
             </div>
           </div>

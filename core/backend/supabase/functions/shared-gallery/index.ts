@@ -14,11 +14,12 @@ Deno.serve(async (request) => {
   const token = params.get('token')
   if (!token || !uuid.test(token)) return json({ error: 'Invalid link' }, 400)
 
-  const { data: share, error } = await db.from('gallery_shares').select('owner_id,creation_id,folder_id').eq('token', token).maybeSingle()
+  const { data: share, error } = await db.from('gallery_shares').select('workspace_id,creation_id,folder_id').eq('token', token).maybeSingle()
   if (error) return json({ error: 'Could not open this link' }, 500)
   if (!share) return json({ error: 'This link is no longer available' }, 404)
 
-  let query = db.from('gallery_creations').select('id,title,created_at,png_path,thumbnail_path').eq('owner_id', share.owner_id)
+  // Scoped by workspace, not uploader: a business gallery holds photos from several people.
+  let query = db.from('gallery_creations').select('id,title,created_at,png_path,thumbnail_path').eq('workspace_id', share.workspace_id)
   query = share.creation_id ? query.eq('id', share.creation_id) : query.eq('folder_id', share.folder_id)
   const { data: items, error: itemsError } = await query.order('created_at', { ascending: false })
   if (itemsError) return json({ error: 'Could not load shared images' }, 500)
@@ -33,7 +34,7 @@ Deno.serve(async (request) => {
   }
   let title = 'Shared image'
   if (share.folder_id) {
-    const { data: folder } = await db.from('gallery_folders').select('name').eq('id', share.folder_id).eq('owner_id', share.owner_id).maybeSingle()
+    const { data: folder } = await db.from('gallery_folders').select('name').eq('id', share.folder_id).eq('workspace_id', share.workspace_id).maybeSingle()
     if (!folder) return json({ error: 'This link is no longer available' }, 404)
     title = folder.name
   }

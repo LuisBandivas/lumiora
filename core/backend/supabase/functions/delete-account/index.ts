@@ -23,6 +23,12 @@ Deno.serve(async (request) => {
   if (!token) return json({ error: 'Sign in required' }, 401)
   const { data, error } = await db.auth.getUser(token)
   if (error || !data.user) return json({ error: 'Sign in required' }, 401)
+  // Owners must hand over or delete their business workspaces first. Check before clearing any files,
+  // so a refused deletion leaves the account exactly as it was.
+  const { data: owned, error: ownedError } = await db.from('workspace_members')
+    .select('workspace_id, workspaces!inner(kind)').eq('user_id', data.user.id).eq('role', 'owner').eq('workspaces.kind', 'business')
+  if (ownedError) return json({ error: 'Account deletion could not start. Please try again.' }, 500)
+  if (owned?.length) return json({ error: 'Transfer or delete your business workspaces before deleting your account.' }, 409)
   try {
     await clearBucket('gallery-private', data.user.id)
     await clearBucket('custom-assets', data.user.id)

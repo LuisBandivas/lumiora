@@ -30,6 +30,12 @@ export function canManageMember(caller: WorkspaceRole | null | undefined, target
   return false
 }
 
+/** Owners and admins delete any photo in an event; operators only the ones they saved themselves; viewers none. */
+export function canDeletePhoto(role: WorkspaceRole | null | undefined, userId: string, uploaderId: string | undefined): boolean {
+  if (can(role, 'galleries.manage')) return true
+  return can(role, 'content.write') && uploaderId !== undefined && uploaderId === userId
+}
+
 export const ROLE_LABELS: Record<WorkspaceRole, string> = {
   owner: 'Owner', admin: 'Admin', operator: 'Operator', viewer: 'Viewer',
 }

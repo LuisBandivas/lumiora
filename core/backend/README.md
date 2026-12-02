@@ -23,7 +23,8 @@ Use a local stack to test migrations, RLS and the Edge Functions without touchin
 1. `npx.cmd supabase start`.
 2. `npx.cmd supabase db reset`. Always reset before verifying: `start` can restore an older local volume that is missing recent migrations and make checks pass or fail for the wrong reason.
 3. `npx.cmd supabase test db` runs the pgTAP tests in `supabase/tests/database/` (two-user isolation, Storage policies, limits).
-4. `npm.cmd test` runs `tests/edge-functions.test.mjs` against the running stack (share tokens, revocation, no-store headers, account deletion). It refuses to run against a non-local URL.
+4. `npm.cmd test` runs the files in `tests/` against the running stack: `edge-functions.test.mjs` (share tokens, revocation, no-store headers, account deletion), `workspaces-api.test.mjs` (business workspaces over the real API) and `events-api.test.mjs` (events, business photos, Storage rules and client links). They refuse to run against a non-local URL.
+5. **After editing a function in `supabase/functions/`, run `docker restart supabase_edge_runtime_lumiora`.** On Windows the local runtime can keep serving the old code, and tests then fail for no visible reason. `supabase db reset` restarts it too.
 
 To point a local frontend at this stack, set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` in the shell (values from `npx.cmd supabase status`) before `npm.cmd run dev`; shell variables override `.env.local`, which can point at the hosted project.
 
