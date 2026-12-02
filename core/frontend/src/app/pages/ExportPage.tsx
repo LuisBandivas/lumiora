@@ -104,7 +104,7 @@ export function ExportPage({ template, photos, edits, onBack, onStartOver, onLog
         <p className="mt-2 text-muted">
           PNG · {EXPORT_WIDTH} × {exportHeight(template)} px · created in your browser.
         </p>
-        {photos.hasMotion && <p className="mt-1 text-sm text-muted">Video · up to {VIDEO_WIDTH} px wide · MP4 or WebM, depending on your browser.</p>}
+        {photos.hasMotion && <p className="mt-1 text-sm text-muted">Video · up to {VIDEO_WIDTH} px wide · MP4 where your browser can make it, otherwise WebM.</p>}
       </div>
 
       <div className="mt-8 flex flex-1 justify-center px-4">

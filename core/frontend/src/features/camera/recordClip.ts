@@ -1,9 +1,15 @@
 export const CLIP_SECONDS = 3
 
+/**
+ * MP4 (H.264) first: iPhones and iPads cannot play WebM, even though recent Safari can record it. WebM is only the
+ * fallback for browsers that cannot record MP4 (for example Firefox).
+ */
+const PREFERRED_TYPES = ['video/mp4;codecs=avc1.42E01E', 'video/mp4', 'video/webm;codecs=vp8', 'video/webm']
+
 export const recordingMimeTypes = () =>
   typeof MediaRecorder === 'undefined'
     ? []
-    : ['video/webm;codecs=vp8', 'video/webm', 'video/mp4'].filter((type) => MediaRecorder.isTypeSupported(type))
+    : PREFERRED_TYPES.filter((type) => MediaRecorder.isTypeSupported(type))
 
 export const recordingMimeType = () => recordingMimeTypes()[0] ?? null
 
