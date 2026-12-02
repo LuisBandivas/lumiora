@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useAuth } from '../../features/auth/authContext'
 import { BrandMark } from './BrandMark'
 
@@ -7,11 +7,21 @@ interface Props {
   isHome?: boolean
   onTemplates?: () => void
   onLogin?: () => void
+  onGallery?: () => void
 }
 
-export function AppHeader({ onHome, isHome = false, onTemplates, onLogin }: Props) {
+export function AppHeader({ onHome, isHome = false, onTemplates, onLogin, onGallery }: Props) {
   const { user, signOut } = useAuth()
   const [authNotice, setAuthNotice] = useState('')
+  const [menuOpen, setMenuOpen] = useState(false)
+  const close = () => setMenuOpen(false)
+
+  useEffect(() => {
+    if (!menuOpen) return
+    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') setMenuOpen(false) }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [menuOpen])
 
   async function handleSignOut() {
     setAuthNotice('')
@@ -23,36 +33,49 @@ export function AppHeader({ onHome, isHome = false, onTemplates, onLogin }: Prop
   }
 
   return (
-    <header className="border-b border-line bg-surface/80">
+    <header className="site-header">
       <a href="#main-content" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-2 focus:z-50 focus:rounded-full focus:bg-surface focus:px-4 focus:py-2">
         Skip to content
       </a>
-      <div className="site-nav mx-auto flex w-full items-center justify-between gap-4 px-4 py-3 sm:py-4">
-        <button type="button" onClick={onHome} aria-label="Ephemora, return to start" className="group flex min-w-0 items-center gap-3 rounded-xl text-left">
+      <div className="site-nav">
+        <button type="button" onClick={() => { close(); onHome() }} aria-label="Ephemora, return to start" className="group flex min-w-0 items-center gap-3 rounded-xl text-left">
           <BrandMark />
           <span className="flex min-w-0 flex-col">
             <span className="font-editorial text-xl leading-tight group-hover:text-accent sm:text-2xl">Ephemora</span>
           </span>
         </button>
-        {isHome && <nav aria-label="Main navigation" className="landing-nav-links">
-          <a href="#how-it-works">How it works</a>
-          <a href="#templates">Templates</a>
-        </nav>}
-        <div className="flex shrink-0 items-center gap-2">
-          {isHome && onTemplates && <button type="button" onClick={onTemplates} className="landing-nav-cta">Get started <span aria-hidden="true">↗</span></button>}
-          {!user && onLogin && <button type="button" onClick={onLogin} className="rounded-full px-3 py-2 text-xs font-medium text-muted transition hover:bg-canvas hover:text-ink sm:text-sm">Sign in</button>}
-          {user && <>
-            <span className="hidden max-w-48 truncate text-xs text-muted sm:inline" title={user.email ?? undefined}>{user.email}</span>
-            <button type="button" onClick={() => void handleSignOut()} className="rounded-full border border-line bg-canvas px-3 py-2 text-xs font-medium text-muted transition hover:text-ink">Sign out</button>
-          </>}
-          <p className="flex items-center gap-2 whitespace-nowrap rounded-full border border-line bg-canvas px-3 py-2 text-xs font-medium text-muted sm:text-sm">
-            <span aria-hidden="true" className="size-2 rounded-full bg-sage" />
-            <span className="sm:hidden">Photos stay here</span>
-            <span className="hidden sm:inline">Your photos stay in this browser</span>
-          </p>
+        <button
+          type="button"
+          className="site-menu-btn"
+          aria-label={menuOpen ? 'Close menu' : 'Open menu'}
+          aria-expanded={menuOpen}
+          aria-controls="site-menu"
+          onClick={() => setMenuOpen((open) => !open)}
+        >
+          <span aria-hidden="true" className="site-menu-icon" />
+        </button>
+        <div id="site-menu" className="site-menu" data-open={menuOpen}>
+          {isHome && <nav aria-label="Main navigation" className="landing-nav-links">
+            <a href="#how-it-works" onClick={close}>How it works</a>
+            <a href="#templates" onClick={close}>Templates</a>
+          </nav>}
+          <div className="site-actions">
+            {onGallery && <button type="button" onClick={() => { close(); onGallery() }} className="site-link">My gallery</button>}
+            {!user && onLogin && <button type="button" onClick={() => { close(); onLogin() }} className="site-link site-link-muted">Sign in</button>}
+            {user && <>
+              <span className="site-user-email" title={user.email ?? undefined}>{user.email}</span>
+              <button type="button" onClick={() => { close(); void handleSignOut() }} className="site-link site-link-outline">Sign out</button>
+            </>}
+            <p className="site-privacy-pill" title="Photos stay here until you choose to save online">
+              <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-sage" />
+              <span className="xl:hidden">Private by default</span>
+              <span className="hidden xl:inline">Photos stay here until you choose to save online</span>
+            </p>
+            {isHome && onTemplates && <button type="button" onClick={() => { close(); onTemplates() }} className="landing-nav-cta">Get started <span aria-hidden="true">↗</span></button>}
+          </div>
         </div>
       </div>
-      {authNotice && <p role="status" className="mx-auto max-w-3xl px-4 pb-2 text-right text-xs text-muted">{authNotice}</p>}
+      {authNotice && <p role="status" className="px-4 pb-2 text-right text-xs text-muted sm:px-6 lg:px-10">{authNotice}</p>}
     </header>
   )
 }
