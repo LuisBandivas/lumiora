@@ -47,6 +47,20 @@ Implemented and verified locally in `20261202140000_personal_workspaces.sql`; **
 - Still to do before `workspace_id` can become `NOT NULL` or drive policies: apply to hosted, verify the backfill there, and decide how a row is assigned to a business workspace (Phase 4).
 - Tests: `supabase/tests/database/workspaces.test.sql` (36 assertions). The upgrade path was also checked by seeding a database at the previous schema version and applying only this migration.
 
+## Phase 4 status (2026-12-02)
+
+Database layer implemented and verified locally in `20261202150000_business_workspaces.sql`; **not applied to hosted, and no frontend yet**.
+
+- **Fixed permission table:** `role_permits(role, action)`. Owner: everything. Admin: everything except `workspace.delete` and `workspace.transfer`. Operator: `events.run`, `content.write`, `content.read`. Viewer: `content.read`. `workspace_can(workspace, action)` exposes it to future RLS.
+- **All changes go through functions** (clients still cannot write workspace tables): `create_business_workspace`, `rename_business_workspace`, `invite_to_workspace`, `revoke_workspace_invitation`, `accept_workspace_invitation`, `change_member_role`, `remove_workspace_member`, `transfer_workspace_ownership`, `delete_business_workspace`, `workspace_member_directory`. A shared guard returns `42501` for non-members whether or not the workspace exists, and `22023` for personal workspaces.
+- **Role rules chosen here (confirm or change):** the owner manages admins, operators and viewers. Admins manage operators and viewers only, and cannot invite or promote admins. Nobody changes their own role. The owner role moves only through `transfer_workspace_ownership`. The owner cannot leave without transferring or deleting. Personal workspaces have no members other than their owner.
+- **Invitations:** addressed to an email, single-use, expire after 7 days, and a new invitation to the same address replaces the old one. Acceptance requires the signed-in account's own email (`auth.users.email`) to match. Every acceptance failure returns the same error. The function returns a token; nothing is emailed.
+- **Member emails** are visible only to owners and admins through `workspace_member_directory`.
+- **Deliberately not done:** assigning gallery rows to a business workspace. Storage paths and policies are still owner-based, so teammates could not open an operator's file. Gallery triggers still force personal workspaces. This moves to Phase 5 with workspace-based Storage paths.
+- **Debt for Phase 5:** deleting a workspace cascades rows but not Storage objects; `delete_business_workspace` must clean files first once business content exists.
+- **Open:** how invitations are delivered (email versus a copied link), a limit on business workspaces per account, and how a person who has not signed up yet accepts an invitation.
+- Tests: `supabase/tests/database/business_workspaces.test.sql` (84 assertions). A deliberate weakening of the permission table was caught by the suite.
+
 ## Phases
 
 1. Audit. 2. Stabilize and verify. 3. Personal workspaces and backfill. 4. Business workspaces, membership and roles. 5. Events and event galleries. 6. Unify gallery ownership and sharing. 7. Branding and white-label. 8. Custom domains. 9. Entitlements and billing.
