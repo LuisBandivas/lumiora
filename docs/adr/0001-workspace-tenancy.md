@@ -91,7 +91,7 @@ Implemented and verified locally in `20261202160000_business_events.sql`; **not 
 
 ## Phase 5 status: frontend (2026-12-02)
 
-Built and verified locally in a browser; not deployed. An owner created a business workspace and an event, saved a photo into it from the Export screen, saw it in the event gallery (and not in My gallery), created a client link, and opened that link signed out to see the event name and photo only.
+Built and verified locally in a browser, then **deployed to `https://ephemora.vercel.app` and verified live by the project owner on 2026-12-02** (the Phase 5 migration and both Edge Functions were applied to hosted first). Local run: an owner created a business workspace and an event, saved a photo into it from the Export screen, saw it in the event gallery (and not in My gallery), created a client link, and opened that link signed out to see the event name and photo only.
 
 - **Business page:** a third tab, **Events**, is the default. It lists events newest date first. Owners and admins create, edit, archive and reopen, and delete events; every member opens an event's gallery. Photos load in pages with signed thumbnails; a viewer downloads, and deletes where permitted (owners and admins any photo, operators their own).
 - **Export:** a **Save to** choice appears only when the person can upload to an active event; it defaults to My gallery, and capture, editing and PNG export are unchanged. If the lookup fails, the choice stays My gallery.
