@@ -1,0 +1,36 @@
+import { createClient } from 'npm:@supabase/supabase-js@2'
+
+const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
+const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Access-Control-Allow-Headers': 'authorization, apikey, content-type', 'Cache-Control': 'no-store' }
+const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...headers, 'Content-Type': 'application/json' } })
+
+async function clearBucket(bucket: string, ownerId: string) {
+  const storage = db.storage.from(bucket)
+  while (true) {
+    const { data, error } = await storage.list(ownerId, { limit: 1000 })
+    if (error) throw error
+    if (!data?.length) return
+    const paths = data.map((item) => `${ownerId}/${item.name}`)
+    const { error: removeError } = await storage.remove(paths)
+    if (removeError) throw removeError
+  }
+}
+
+Deno.serve(async (request) => {
+  if (request.method === 'OPTIONS') return new Response(null, { headers })
+  if (request.method !== 'POST') return json({ error: 'Method not allowed' }, 405)
+  const token = request.headers.get('Authorization')?.replace(/^Bearer /i, '')
+  if (!token) return json({ error: 'Sign in required' }, 401)
+  const { data, error } = await db.auth.getUser(token)
+  if (error || !data.user) return json({ error: 'Sign in required' }, 401)
+  try {
+    await clearBucket('gallery-private', data.user.id)
+    await clearBucket('custom-assets', data.user.id)
+    const { error: deleteError } = await db.auth.admin.deleteUser(data.user.id)
+    if (deleteError) throw deleteError
+    return json({ deleted: true })
+  } catch (reason) {
+    console.error('Account deletion failed', reason)
+    return json({ error: 'Account deletion could not finish. Please try again.' }, 500)
+  }
+})
