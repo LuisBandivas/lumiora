@@ -6,7 +6,7 @@ Supabase Auth for this browser app runs in `core/frontend` with the publishable 
 
 ## Hosted Supabase deployment
 
-The frontend uses the hosted Supabase URL and publishable key in the ignored `core/frontend/.env.local`. No local Supabase stack or backend server is required to run the frontend. The gallery schema and Edge Functions are still pending deployment to the hosted project.
+The frontend uses the hosted Supabase URL and publishable key in the ignored `core/frontend/.env.local`. No local Supabase stack or backend server is required to run the frontend; a local stack is only for verification (see below). The gallery schema and Edge Functions are still pending deployment to the hosted project.
 
 From `core/backend`, install dependencies with `npm.cmd install` on Windows. Sign in with `npx.cmd supabase login`, then link the project with `npx.cmd supabase link --project-ref <project-ref>`. Confirm the project ref matches the URL in `core/frontend/.env.local` before changing the remote database. Review the SQL files in `supabase/migrations/`, preview pending migrations with `npx.cmd supabase db push --dry-run --remote`, then apply them in order with `npx.cmd supabase db push --remote`. Deploy the functions with `npx.cmd supabase functions deploy shared-gallery` and `npx.cmd supabase functions deploy delete-account`. Their JWT settings are in `supabase/config.toml`. Supabase provides `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` to hosted Edge Functions; never put the service key in the frontend.
 
@@ -15,6 +15,17 @@ If the earlier migrations were run directly in the Dashboard SQL Editor, the CLI
 In the hosted project's Authentication URL Configuration, allow the frontend's `/login` callback URL for local development and the production site. Keep Google enabled in the hosted project's Auth providers if using Google sign-in. Restart Vite after changing `.env.local`.
 
 After deployment, verify with two accounts: each should see only its own folders, images, and custom assets, and each should be unable to read the other's private Storage paths. Check save, download, move, deletion, size and count limits, QR access, revocation, new images appearing in shared folders, and account deletion. The public share function should return 404 after revocation. Browser/device verification for custom-image preview and export is still required.
+
+## Verify locally (Docker required)
+
+Use a local stack to test migrations, RLS and the Edge Functions without touching the hosted project. From `core/backend`:
+
+1. `npx.cmd supabase start`.
+2. `npx.cmd supabase db reset`. Always reset before verifying: `start` can restore an older local volume that is missing recent migrations and make checks pass or fail for the wrong reason.
+3. `npx.cmd supabase test db` runs the pgTAP tests in `supabase/tests/database/` (two-user isolation, Storage policies, limits).
+4. `npm.cmd test` runs `tests/edge-functions.test.mjs` against the running stack (share tokens, revocation, no-store headers, account deletion). It refuses to run against a non-local URL.
+
+To point a local frontend at this stack, set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` in the shell (values from `npx.cmd supabase status`) before `npm.cmd run dev`; shell variables override `.env.local`, which can point at the hosted project.
 
 ## Run the frontend on Windows
 

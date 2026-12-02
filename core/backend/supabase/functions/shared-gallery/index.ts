@@ -29,7 +29,7 @@ Deno.serve(async (request) => {
     const path = params.get('size') === 'thumb' ? item.thumbnail_path : item.png_path
     const { data, error: fileError } = await db.storage.from('gallery-private').download(path)
     if (fileError || !data) return json({ error: 'Image unavailable' }, 404)
-    return new Response(data, { headers: { ...headers, 'Cache-Control': 'private, max-age=300', 'Content-Type': 'image/png', 'Content-Disposition': 'inline' } })
+    return new Response(data, { headers: { ...headers, 'Content-Type': 'image/png', 'Content-Disposition': 'inline' } })
   }
   let title = 'Shared image'
   if (share.folder_id) {
