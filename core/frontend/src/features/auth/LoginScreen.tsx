@@ -1,14 +1,16 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { BrandMark } from '../../app/layouts/BrandMark'
 import { useAuth } from './authContext'
+import { clearPendingExport } from '../gallery/pendingExport'
 
 interface Props {
   mode: 'login' | 'signup'
   onClose: () => void
   onSwitchMode: (mode: 'login' | 'signup') => void
+  beforeRedirect?: () => Promise<void>
 }
 
-export function LoginScreen({ mode, onClose, onSwitchMode }: Props) {
+export function LoginScreen({ mode, onClose, onSwitchMode, beforeRedirect }: Props) {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const [notice, setNotice] = useState(() => {
     const params = new URLSearchParams(window.location.search)
@@ -17,8 +19,23 @@ export function LoginScreen({ mode, onClose, onSwitchMode }: Props) {
     return authError ?? ''
   })
   const [busy, setBusy] = useState(false)
+  const [googleEnabled, setGoogleEnabled] = useState<boolean | null>(null)
   const isSignup = mode === 'signup'
   const { user, loading, configured, signInWithGoogle, signInWithPassword, signUp } = useAuth()
+
+  useEffect(() => {
+    if (!configured) return
+    const controller = new AbortController()
+    void fetch(`${import.meta.env.VITE_SUPABASE_URL}/auth/v1/settings`, {
+      headers: { apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY },
+      signal: controller.signal,
+    }).then(async (response) => {
+      if (!response.ok) throw new Error('Could not check sign-in providers')
+      return response.json() as Promise<{ external?: { google?: boolean } }>
+    }).then((settings) => setGoogleEnabled(settings.external?.google === true))
+      .catch(() => { if (!controller.signal.aborted) setGoogleEnabled(false) })
+    return () => controller.abort()
+  }, [configured])
 
   useEffect(() => {
     const dialog = dialogRef.current
@@ -42,6 +59,7 @@ export function LoginScreen({ mode, onClose, onSwitchMode }: Props) {
 
     try {
       if (isSignup) {
+        await beforeRedirect?.()
         const hasSession = await signUp({
           email,
           password,
@@ -49,7 +67,7 @@ export function LoginScreen({ mode, onClose, onSwitchMode }: Props) {
           lastName: String(fields.get('lastName') ?? '').trim(),
           username: String(fields.get('username') ?? '').trim(),
         })
-        if (hasSession) onClose()
+        if (hasSession) { await clearPendingExport(); onClose() }
         else setNotice('Check your email for a confirmation link to finish creating your account.')
       } else {
         await signInWithPassword(email, password)
@@ -66,6 +84,7 @@ export function LoginScreen({ mode, onClose, onSwitchMode }: Props) {
     setNotice('')
     setBusy(true)
     try {
+      await beforeRedirect?.()
       await signInWithGoogle()
     } catch (error) {
       setNotice(error instanceof Error ? error.message : 'Google sign-in failed. Please try again.')
@@ -90,12 +109,14 @@ export function LoginScreen({ mode, onClose, onSwitchMode }: Props) {
           <p className="mt-2 text-sm leading-6 text-muted">{isSignup ? 'Create an account to get started.' : 'Sign in to continue to your photo album.'}</p>
         </div>
 
-        <button type="button" disabled={!configured || loading || busy} onClick={() => void continueWithGoogle()} className="flex min-h-12 w-full items-center justify-center gap-3 rounded-xl border border-line bg-white px-4 font-medium transition hover:bg-canvas disabled:cursor-not-allowed disabled:opacity-50">
-          <span aria-hidden="true" className="grid size-5 place-items-center rounded border border-line text-xs font-semibold text-muted">G</span>
-          Continue with Google
-        </button>
-
-        <div className="my-6 flex items-center gap-3 text-xs text-muted"><span className="h-px flex-1 bg-line" />or use email<span className="h-px flex-1 bg-line" /></div>
+        {googleEnabled && <>
+          <button type="button" disabled={loading || busy} onClick={() => void continueWithGoogle()} className="flex min-h-12 w-full items-center justify-center gap-3 rounded-xl border border-line bg-white px-4 font-medium transition hover:bg-canvas disabled:cursor-not-allowed disabled:opacity-50">
+            <span aria-hidden="true" className="grid size-5 place-items-center rounded border border-line text-xs font-semibold text-muted">G</span>
+            Continue with Google
+          </button>
+          <div className="my-6 flex items-center gap-3 text-xs text-muted"><span className="h-px flex-1 bg-line" />or use email<span className="h-px flex-1 bg-line" /></div>
+        </>}
+        {configured && googleEnabled === false && <p className="mb-5 rounded-xl bg-canvas px-4 py-3 text-center text-sm text-muted">Google sign-in is not enabled for this environment. Use email and password here.</p>}
 
         <form onSubmit={submit} className="space-y-4">
           {isSignup && <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">

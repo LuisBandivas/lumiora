@@ -94,5 +94,6 @@ export function useTemplateSelection() {
     next: () => step(1),
     previous: () => step(-1),
     selectTemplate: (template: Template) => update(selection.category, template),
+    restoreTemplate: (template: Template) => update(template.category, template),
   }
 }

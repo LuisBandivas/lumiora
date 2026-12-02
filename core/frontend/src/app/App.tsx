@@ -10,10 +10,14 @@ import { ChooseLookPage } from './pages/ChooseLookPage'
 import { ReviewPage } from './pages/ReviewPage'
 import { ExportPage } from './pages/ExportPage'
 import { LandingPage } from './pages/LandingPage'
+import { GalleryPage } from './pages/GalleryPage'
+import { SharedGalleryPage } from './pages/SharedGalleryPage'
 import { usePhotoSession } from '../features/camera/usePhotoSession'
 import { useEditSettings } from '../features/editor/useEditSettings'
 import { useTemplateSelection } from '../features/templates/useTemplateSelection'
 import { LoginScreen } from '../features/auth/LoginScreen'
+import { preserveExport, restoreExport, RETURN_MARKER } from '../features/gallery/pendingExport'
+import { findTemplate } from '../features/templates/catalog'
 
 function App() {
   const [authMode, setAuthMode] = useState<'login' | 'signup' | null>(() => {
@@ -22,11 +26,26 @@ function App() {
     window.history.replaceState(null, '', `/${window.location.search}`)
     return path === '/signup' ? 'signup' : 'login'
   })
-  const [step, setStep] = useState<JourneyStep | 'home'>(() => window.location.pathname === '/create' ? 'select' : 'home')
+  const [step, setStep] = useState<JourneyStep | 'home' | 'gallery' | 'share'>(() => window.location.pathname === '/create' ? 'select' : window.location.pathname === '/gallery' ? 'gallery' : window.location.pathname.startsWith('/share/') ? 'share' : 'home')
   const selection = useTemplateSelection()
   const photos = usePhotoSession(selection.template)
   const edits = useEditSettings()
-  const previousStep = useRef<JourneyStep | 'home'>('home')
+  const previousStep = useRef<JourneyStep | 'home' | 'gallery' | 'share'>('home')
+
+  useEffect(() => {
+    if (sessionStorage.getItem(RETURN_MARKER) !== '1') return
+    void restoreExport().then((draft) => {
+      const template = findTemplate(draft?.templateId ?? null)
+      if (!draft || !template) return
+      window.history.replaceState(null, '', `/create?category=${template.category}&template=${template.id}`)
+      selection.restoreTemplate(template)
+      photos.restore(template.id, draft)
+      edits.restore(draft.edits)
+      setStep('export')
+    }).catch((error: unknown) => console.error('Could not restore the export after sign-in.', error))
+    // Restore is a one-time startup operation; hook return objects change on render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   useEffect(() => {
     const onPop = () => {
@@ -37,7 +56,7 @@ function App() {
         setStep('home')
       } else {
         setAuthMode(null)
-        setStep(path === '/create' ? 'select' : 'home')
+        setStep(path === '/create' ? 'select' : path === '/gallery' ? 'gallery' : path.startsWith('/share/') ? 'share' : 'home')
       }
     }
     window.addEventListener('popstate', onPop)
@@ -57,7 +76,7 @@ function App() {
     window.scrollTo(0, 0)
   }, [step])
 
-  const index = step === 'home' ? 0 : stepIndex(step)
+  const index = step === 'home' || step === 'gallery' || step === 'share' ? 0 : stepIndex(step)
   const go =(delta: number) => setStep(steps[index + delta].id)
 
   return (
@@ -66,6 +85,10 @@ function App() {
         <AppHeader
           isHome={step === 'home'}
           onLogin={() => setAuthMode('login')}
+          onGallery={() => {
+            window.history.pushState(null, '', '/gallery')
+            setStep('gallery')
+          }}
           onTemplates={() => {
             window.history.pushState(null, '', '/create')
             selection.selectCategory('photostrips')
@@ -76,7 +99,7 @@ function App() {
             setStep('home')
           }}
         />
-        {step !== 'home' && <StepIndicator current={step} onNavigate={setStep} />}
+        {step !== 'home' && step !== 'gallery' && step !== 'share' && <StepIndicator current={step} onNavigate={setStep} />}
         {/* overflow-x-clip, not hidden: hidden makes main a scroll container and breaks sticky bars. */}
         <main id="main-content" tabIndex={-1} className="flex flex-1 flex-col overflow-x-clip">
           <AnimatePresence mode="wait" initial={false}>
@@ -89,7 +112,15 @@ function App() {
               exit={{ opacity: 0, y: -12 }}
               transition={{ duration: 0.2, ease: 'easeOut' }}
             >
-              {step === 'home' ? (
+              {step === 'share' ? <SharedGalleryPage token={window.location.pathname.slice('/share/'.length)} /> : step === 'gallery' ? (
+                <GalleryPage
+                  onLogin={() => setAuthMode('login')}
+                  onCreate={() => {
+                    window.history.pushState(null, '', '/create')
+                    setStep('select')
+                  }}
+                />
+              ) : step === 'home' ? (
                 <LandingPage
                   onTemplates={() => {
                     window.history.pushState(null, '', '/create')
@@ -133,6 +164,7 @@ function App() {
                   photos={photos}
                   edits={edits}
                   onBack={() => go(-1)}
+                  onLogin={() => setAuthMode('login')}
                   onStartOver={() => {
                     photos.clearAll()
                     edits.reset()
@@ -149,6 +181,7 @@ function App() {
             mode={authMode}
             onClose={() => setAuthMode(null)}
             onSwitchMode={setAuthMode}
+            beforeRedirect={step === 'export' ? () => preserveExport(selection.template, photos, edits) : undefined}
           />
         )}
       </div>

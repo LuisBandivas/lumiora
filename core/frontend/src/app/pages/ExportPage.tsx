@@ -7,6 +7,8 @@ import type { EditSession } from '../../features/editor/useEditSettings'
 import type { Template } from '../../features/templates/catalog'
 import { downloadBlob } from '../../features/export/downloadBlob'
 import { renderCompositionVideo, VIDEO_WIDTH } from '../../features/export/renderCompositionVideo'
+import { useAuth } from '../../features/auth/authContext'
+import { MAX_SAVED_CREATIONS, saveCreation } from '../../features/gallery/galleryApi'
 
 type Status = 'ready' | 'exporting' | 'downloaded' | 'error'
 
@@ -16,16 +18,34 @@ interface Props {
   edits: EditSession
   onBack: () => void
   onStartOver: () => void
+  onLogin: () => void
 }
 
 // Format, size and filename are provisional (docs/FEATURES.md): PNG, 1200 px wide.
-export function ExportPage({ template, photos, edits, onBack, onStartOver }: Props) {
+export function ExportPage({ template, photos, edits, onBack, onStartOver, onLogin }: Props) {
+  const { user } = useAuth()
   const [status, setStatus] = useState<Status>('ready')
   const [message, setMessage] = useState('')
   const [videoStatus, setVideoStatus] = useState<Status>('ready')
   const [videoMessage, setVideoMessage] = useState('')
   const [videoFilename, setVideoFilename] = useState('')
+  const [saveStatus, setSaveStatus] = useState<'ready' | 'saving' | 'saved' | 'error'>('ready')
+  const [saveMessage, setSaveMessage] = useState('')
   const filename = `ephemora-${template.id}.png`
+
+  const saveOnline = async () => {
+    if (!user) { onLogin(); return }
+    setSaveStatus('saving')
+    setSaveMessage('')
+    try {
+      const blob = await renderComposition(template, photos.slots, edits.settings)
+      await saveCreation(blob, `${template.name} creation`, template.id)
+      setSaveStatus('saved')
+    } catch (error) {
+      setSaveMessage(error instanceof Error ? error.message : 'Could not save this creation. Please try again.')
+      setSaveStatus('error')
+    }
+  }
 
   const download = async () => {
     setStatus('exporting')
@@ -126,6 +146,12 @@ export function ExportPage({ template, photos, edits, onBack, onStartOver }: Pro
               </motion.button>
             </>
           )}
+          <div className="mt-3 rounded-2xl border border-line bg-surface px-4 py-4 text-center">
+            <p className="font-editorial text-xl">Keep it in your gallery</p>
+            <p className="mt-1 text-xs leading-relaxed text-muted">Optional online save · private by default · up to {MAX_SAVED_CREATIONS} creations and 25 MB each.</p>
+            <button type="button" disabled={saveStatus === 'saving' || saveStatus === 'saved'} onClick={() => void saveOnline()} className="mt-3 w-full rounded-full border border-line bg-canvas px-5 py-3 text-sm font-medium disabled:opacity-50">{saveStatus === 'saving' ? 'Saving…' : saveStatus === 'saved' ? 'Saved to gallery' : user ? 'Save to gallery' : 'Sign in to save'}</button>
+            <p role={saveStatus === 'error' ? 'alert' : 'status'} className="mt-2 text-xs text-muted">{saveStatus === 'error' ? saveMessage : saveStatus === 'saved' ? 'Your image is now in My gallery.' : ''}</p>
+          </div>
           <button type="button" onClick={onBack} className="rounded-full px-6 py-2 text-sm font-medium text-muted hover:text-ink">
             Back to Review
           </button>
