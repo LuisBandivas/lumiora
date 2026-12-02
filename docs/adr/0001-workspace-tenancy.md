@@ -35,6 +35,18 @@ Additive migrations and deterministic backfills only. Do not drop or repurpose `
 - Verified custom domains (mechanism and phase 8 design).
 - Per-account limits for custom assets and business media.
 
+## Phase 3 status (2026-12-02)
+
+Implemented and verified locally in `20261202140000_personal_workspaces.sql`; **not yet applied to the hosted project**.
+
+- `workspaces` (kind `personal` or `business`) and `workspace_members` (roles owner, admin, operator, viewer), read-only for clients. One personal workspace per user and one owner per workspace are enforced by unique indexes.
+- A trigger on `auth.users` creates each new user's personal workspace. `backfill_personal_workspaces()` is idempotent and covers existing users. Workspace ids are derived from the user id (`md5('workspace:personal:' || user_id)::uuid`), so every environment matches.
+- `workspace_id` (nullable) was added to `gallery_folders`, `gallery_creations`, `gallery_shares` and `custom_assets`, backfilled, and is set by a database trigger so a client cannot choose it. Nothing reads it yet.
+- `is_workspace_member()` and `workspace_role()` exist for the policies that arrive in Phase 4.
+- Unchanged on purpose: `owner_id`, every owner-based RLS and Storage policy, Storage paths, and the frontend.
+- Still to do before `workspace_id` can become `NOT NULL` or drive policies: apply to hosted, verify the backfill there, and decide how a row is assigned to a business workspace (Phase 4).
+- Tests: `supabase/tests/database/workspaces.test.sql` (36 assertions). The upgrade path was also checked by seeding a database at the previous schema version and applying only this migration.
+
 ## Phases
 
 1. Audit. 2. Stabilize and verify. 3. Personal workspaces and backfill. 4. Business workspaces, membership and roles. 5. Events and event galleries. 6. Unify gallery ownership and sharing. 7. Branding and white-label. 8. Custom domains. 9. Entitlements and billing.
