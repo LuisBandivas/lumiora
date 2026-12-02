@@ -101,6 +101,18 @@ Built and verified locally in a browser, then **deployed to `https://ephemora.ve
 - Tests: 67 unit tests in total (new ones cover the save options, paging, event dates, storage paths, delete permission and error messages).
 - Not built: moving or editing a business photo, showing who uploaded a photo, per-event operator assignment, branding, and the trusted file-cleanup function.
 
+## Phase 6 status: database layer (2026-12-02)
+
+Implemented and verified locally in `20261202170000_unified_gallery_access.sql`; **not applied to hosted; the frontend is unchanged so far.** Design confirmed in a Q&A session before any code.
+
+- **Scope:** unify behavior, not names. `gallery_folders`, `gallery_creations` and `gallery_shares` keep their names (a "gallery" is a `gallery_folders` row), no new tables were added, and `domains` waits for Phase 8. No `created_by` column was added: `owner_id` is documented as the uploader and can be revisited when it can be dropped.
+- **One rule set:** the separate personal (owner-based) and business (membership-based) policies were replaced by membership-based ones for every row. Folders: one read rule and one personal-management rule. Photos: read, save, update and delete. Shares: one rule (owners and admins, which includes a person's own personal workspace). A person owns their personal workspace, so personal behavior is unchanged.
+- **What still differs:** a business gallery exists only as an event gallery (`create_event`) and cannot be edited or deleted directly, a business photo can enter only an active event and is never edited or moved, and personal galleries and photos stay free-form. New helper: `is_business_workspace`.
+- **Storage:** no new policy was needed. The Phase 5 rules already accept `<workspace_id>/…` for any member, including a personal workspace, so new personal files can use the personal workspace id. Legacy `<user_id>/…` files keep working through the legacy rules, and nothing is moved or deleted. Moving legacy files and dropping those rules is **Open** and unscheduled.
+- **Account deletion:** `delete-account` now clears files under both the personal workspace id and the user id.
+- **Tests:** `galleries.test.sql` (46 assertions, mostly characterization tests for personal behavior) and `tests/galleries-api.test.mjs` (7 API tests through the real Storage API and Edge Functions). No existing test changed, not even an error code. Weakening three rules was caught; a fourth weakening (allowing photo edits in business workspaces) exposed a missing assertion, which was added and then caught.
+- **Still to do:** frontend (shared photo grid and viewer with tests first, a "Links" tab for owners and admins, and saving personal photos under the workspace prefix with a legacy fallback).
+
 ## Phases
 
 1. Audit. 2. Stabilize and verify. 3. Personal workspaces and backfill. 4. Business workspaces, membership and roles. 5. Events and event galleries. 6. Unify gallery ownership and sharing. 7. Branding and white-label. 8. Custom domains. 9. Entitlements and billing.
