@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { AnimatePresence, MotionConfig, motion } from 'motion/react'
-import { steps, stepIndex, type JourneyStep } from './journey'
+import { steps, stepIndex } from './journey'
+import { isOutsideJourney, stepFromPath, type AppStep } from './routes'
+import { BusinessPage } from './pages/BusinessPage'
+import { InvitePage } from './pages/InvitePage'
+import { useAuth } from '../features/auth/authContext'
+import { pendingInvite } from '../features/team/pendingInvite'
 import { AppFooter } from './layouts/AppFooter'
 import { AppHeader } from './layouts/AppHeader'
 import { StepIndicator } from './layouts/StepIndicator'
@@ -26,11 +31,20 @@ function App() {
     window.history.replaceState(null, '', `/${window.location.search}`)
     return path === '/signup' ? 'signup' : 'login'
   })
-  const [step, setStep] = useState<JourneyStep | 'home' | 'gallery' | 'share'>(() => window.location.pathname === '/create' ? 'select' : window.location.pathname === '/gallery' ? 'gallery' : window.location.pathname.startsWith('/share/') ? 'share' : 'home')
+  const [routedStep, setStep] = useState<AppStep>(() => stepFromPath(window.location.pathname))
+  const { user } = useAuth()
+  // After a sign-in redirect (for example Google) the address is lost, so a remembered invitation takes over the
+  // home screen. The invitation page forgets the token when the person leaves it, so this never traps navigation.
+  const resumedInvite = user && routedStep === 'home' ? pendingInvite() : null
+  const step: AppStep = resumedInvite ? 'invite' : routedStep
   const selection = useTemplateSelection()
   const photos = usePhotoSession(selection.template)
   const edits = useEditSettings()
-  const previousStep = useRef<JourneyStep | 'home' | 'gallery' | 'share'>('home')
+  const previousStep = useRef<AppStep>('home')
+
+  useEffect(() => {
+    if (resumedInvite) window.history.replaceState(null, '', `/invite/${resumedInvite}`)
+  }, [resumedInvite])
 
   useEffect(() => {
     if (sessionStorage.getItem(RETURN_MARKER) !== '1') return
@@ -56,7 +70,7 @@ function App() {
         setStep('home')
       } else {
         setAuthMode(null)
-        setStep(path === '/create' ? 'select' : path === '/gallery' ? 'gallery' : path.startsWith('/share/') ? 'share' : 'home')
+        setStep(stepFromPath(path))
       }
     }
     window.addEventListener('popstate', onPop)
@@ -76,7 +90,7 @@ function App() {
     window.scrollTo(0, 0)
   }, [step])
 
-  const index = step === 'home' || step === 'gallery' || step === 'share' ? 0 : stepIndex(step)
+  const index = isOutsideJourney(step) ? 0 : stepIndex(step)
   const go =(delta: number) => setStep(steps[index + delta].id)
 
   return (
@@ -89,6 +103,10 @@ function App() {
             window.history.pushState(null, '', '/gallery')
             setStep('gallery')
           }}
+          onBusiness={() => {
+            window.history.pushState(null, '', '/business')
+            setStep('business')
+          }}
           onTemplates={() => {
             window.history.pushState(null, '', '/create')
             selection.selectCategory('photostrips')
@@ -99,7 +117,7 @@ function App() {
             setStep('home')
           }}
         />
-        {step !== 'home' && step !== 'gallery' && step !== 'share' && <StepIndicator current={step} onNavigate={setStep} />}
+        {!isOutsideJourney(step) && <StepIndicator current={step} onNavigate={setStep} />}
         {/* overflow-x-clip, not hidden: hidden makes main a scroll container and breaks sticky bars. */}
         <main id="main-content" tabIndex={-1} className="flex flex-1 flex-col overflow-x-clip">
           <AnimatePresence mode="wait" initial={false}>
@@ -112,7 +130,25 @@ function App() {
               exit={{ opacity: 0, y: -12 }}
               transition={{ duration: 0.2, ease: 'easeOut' }}
             >
-              {step === 'share' ? <SharedGalleryPage token={window.location.pathname.slice('/share/'.length)} /> : step === 'gallery' ? (
+              {step === 'share' ? <SharedGalleryPage token={window.location.pathname.slice('/share/'.length)} /> : step === 'invite' ? (
+                <InvitePage
+                  token={resumedInvite ?? window.location.pathname.slice('/invite/'.length)}
+                  onLogin={() => setAuthMode('login')}
+                  onSignup={() => setAuthMode('signup')}
+                  onAccepted={() => {
+                    window.history.pushState(null, '', '/business')
+                    setStep('business')
+                  }}
+                />
+              ) : step === 'business' ? (
+                <BusinessPage
+                  onLogin={() => setAuthMode('login')}
+                  onGallery={() => {
+                    window.history.pushState(null, '', '/gallery')
+                    setStep('gallery')
+                  }}
+                />
+              ) : step === 'gallery' ? (
                 <GalleryPage
                   onLogin={() => setAuthMode('login')}
                   onCreate={() => {

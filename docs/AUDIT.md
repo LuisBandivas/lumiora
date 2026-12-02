@@ -68,6 +68,12 @@ Severity: **High** = security or data loss, **Medium** = weakens a stated requir
 | U9 | Low | Subtitles repeat the photo count for blank templates: "Blank · 1 photo · 1 photo." | Review page text. Template names such as "Blank · 1 photo" already include the count, and `photoCountLabel` adds it again on Capture, Customize and Review. | Open |
 | U6a | Info | Muted text (#776957 on #f8f2e8) computes to about 4.8:1, which passes WCAG AA for normal text. The real problem is 12 px helper copy, not contrast. | Computed from the CSS tokens; not measured in a browser. | Helper copy raised to 14 px |
 
+### Found while building the Business area
+
+| ID | Sev | Finding | Evidence | Status |
+| --- | --- | --- | --- | --- |
+| U10 | Medium | The address bar was rewritten to `/create?…` on every page except `/`. `/gallery` and `/share/<token>` were affected: the first render worked, but a refresh or a later re-render read the wrong path, so a share link could show "unavailable". | `writeUrl` in `useTemplateSelection.ts` only skipped `/`. Found when `/invite/<token>` reported an invalid link. | **Fixed.** The journey address is written only on `/create`; covered by a unit test. Not separately re-tested on hosted. |
+
 ## Status after this pass
 
 | ID | Status |

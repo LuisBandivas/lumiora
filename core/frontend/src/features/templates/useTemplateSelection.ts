@@ -38,14 +38,19 @@ export function resolveSelection(search: string): Selection {
   }
 }
 
-function writeUrl(selection: Selection, mode: 'push' | 'replace') {
-  if (window.location.pathname === '/') return
-
+/** The address for a selection, or null when the current page is not the creation journey and must keep its own address. */
+export function selectionUrl(selection: Selection, pathname: string): string | null {
+  if (pathname !== '/create') return null
   const params = new URLSearchParams({
     category: selection.category,
     template: selection.template.id,
   })
-  const url = `/create?${params.toString()}`
+  return `/create?${params.toString()}`
+}
+
+function writeUrl(selection: Selection, mode: 'push' | 'replace') {
+  const url = selectionUrl(selection, window.location.pathname)
+  if (!url) return
   if (mode === 'push') window.history.pushState(null, '', url)
   else window.history.replaceState(null, '', url)
 }

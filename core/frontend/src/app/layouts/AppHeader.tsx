@@ -8,9 +8,10 @@ interface Props {
   onTemplates?: () => void
   onLogin?: () => void
   onGallery?: () => void
+  onBusiness?: () => void
 }
 
-export function AppHeader({ onHome, isHome = false, onTemplates, onLogin, onGallery }: Props) {
+export function AppHeader({ onHome, isHome = false, onTemplates, onLogin, onGallery, onBusiness }: Props) {
   const { user, signOut } = useAuth()
   const [authNotice, setAuthNotice] = useState('')
   const [menuOpen, setMenuOpen] = useState(false)
@@ -58,6 +59,9 @@ export function AppHeader({ onHome, isHome = false, onTemplates, onLogin, onGall
           <div className="site-actions">
             {onGallery && <button type="button" onClick={() => { close(); onGallery() }} className="site-link">
               My gallery
+            </button>}
+            {user && onBusiness && <button type="button" onClick={() => { close(); onBusiness() }} className="site-link">
+              Business
             </button>}
             {!user && onLogin && <button type="button" onClick={() => { close(); onLogin() }} className="site-link site-link-muted">Sign in</button>}
             {user && <>

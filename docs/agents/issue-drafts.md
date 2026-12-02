@@ -30,10 +30,14 @@ The single JS chunk is about 727 kB. Lazy-load Gallery and SharedGallery. Do thi
 
 Add `workspaces` and `workspace_members` additively, create one personal workspace per user, add nullable `workspace_id` to the gallery tables and backfill deterministically. Keep `owner_id` and owner-based Storage policies until verified. Add pgTAP tests first. Depends on ADR 0001.
 
-## 8. Phases 4 to 9 (one issue each, later)
+## 8. Phase 4 follow-ups
 
-Business workspaces and roles; events and event galleries; unify gallery ownership and sharing; branding and white-label; custom domains; entitlements and billing. Each needs its own design pass. Open questions are listed in ADR 0001.
+Decide how invitations are delivered (an Edge Function that emails the link versus the current copied link); decide a limit on business workspaces per account; add a component-test setup so the Business screens are covered beyond the browser check; review the Business area on mobile widths and with a keyboard only. Apply the Phase 3 and 4 migrations to hosted and verify.
 
-## 9. Product decisions still open
+## 9. Phases 5 to 9 (one issue each, later)
+
+Events and event galleries with workspace-based Storage paths (including Storage cleanup when a workspace is deleted); unify gallery ownership and sharing; branding and white-label; custom domains; entitlements and billing. Each needs its own design pass. Open questions are listed in ADR 0001.
+
+## 10. Product decisions still open
 
 Kiosk or PIN mode; guest accounts and PIN-protected galleries; plans and pricing; badge-removal rule; template catalog sign-off; PNG format and dimensions; edit persistence across refresh; template change after capture; the "Surprise me" scope.

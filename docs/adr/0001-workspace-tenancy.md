@@ -61,6 +61,16 @@ Database layer implemented and verified locally in `20261202150000_business_work
 - **Open:** how invitations are delivered (email versus a copied link), a limit on business workspaces per account, and how a person who has not signed up yet accepts an invitation.
 - Tests: `supabase/tests/database/business_workspaces.test.sql` (84 assertions). A deliberate weakening of the permission table was caught by the suite.
 
+## Phase 4 frontend status (2026-12-02)
+
+A thin Business area is built on the Phase 4 functions and verified locally in a browser (create a workspace, invite, accept as the invited account). Not deployed.
+
+- **Routes:** `/business` (team and settings) and `/invite/<token>`. A signed-in user sees a quiet **Business** link in the header; the creation journey and My gallery are unchanged, and saving still always goes to the personal gallery.
+- **Code:** `src/platform/workspaces/` (API wrapper, provider, permission mirror used for UI hints only) and `src/features/team/`. The database re-checks every action.
+- **Invitations are copied links.** Ephemora does not send email. The inviter copies the link and sends it; it works only for the invited email address and expires after 7 days. A remembered invite survives a sign-in redirect in `sessionStorage`.
+- **Workspace switching** is a select on the Business page, which lists business workspaces only; the personal workspace is My gallery.
+- **Not built:** a save-destination choice on Export (nothing to choose until Phase 5), events, branding, and a leave-workspace path for the owner other than transfer or delete.
+
 ## Phases
 
 1. Audit. 2. Stabilize and verify. 3. Personal workspaces and backfill. 4. Business workspaces, membership and roles. 5. Events and event galleries. 6. Unify gallery ownership and sharing. 7. Branding and white-label. 8. Custom domains. 9. Entitlements and billing.

@@ -1,5 +1,19 @@
 import { describe, expect, it } from 'vitest'
-import { resolveSelection } from './useTemplateSelection'
+import { resolveSelection, selectionUrl } from './useTemplateSelection'
+
+describe('selectionUrl', () => {
+  const selection = resolveSelection('?category=frames&template=film-noir')
+
+  it('writes the selection into the creation journey address', () => {
+    expect(selectionUrl(selection, '/create')).toBe('/create?category=frames&template=film-noir')
+  })
+
+  it('leaves every other page at its own address', () => {
+    for (const path of ['/', '/gallery', '/business', '/share/abc', '/invite/abc']) {
+      expect(selectionUrl(selection, path)).toBeNull()
+    }
+  })
+})
 
 describe('resolveSelection', () => {
   it('restores a valid category and template', () => {
