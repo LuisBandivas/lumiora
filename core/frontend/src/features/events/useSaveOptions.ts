@@ -1,29 +1,30 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { can } from '../../platform/workspaces/permissions'
 import { useWorkspaces } from '../../platform/workspaces/workspaceContext'
-import { buildSaveOptions, listSaveTargets, type SaveOption } from './eventsApi'
-
-const PERSONAL_ONLY: SaveOption[] = [{ id: 'personal', label: 'My gallery', destination: { kind: 'personal' } }]
+import { buildSaveOptions, listSaveTargets, personalOption, type SaveOption } from './eventsApi'
 
 /**
  * Where a finished image can be saved. My gallery is always available; active events appear only for people who can
- * upload to them. If the lookup fails or is slow, the answer stays "My gallery", so saving never waits on business data.
+ * upload to them. If a lookup fails or is slow, the answer stays "My gallery" (under the older path when the personal
+ * workspace is not known yet), so saving never waits on business or workspace data.
  */
 export function useSaveOptions(): SaveOption[] {
-  const { businesses } = useWorkspaces()
+  const { businesses, personal } = useWorkspaces()
+  const personalId = personal?.id
+  const personalOnly = useMemo(() => [personalOption(personalId)], [personalId])
   const writable = businesses.filter((workspace) => can(workspace.role, 'content.write'))
-  const key = writable.map((workspace) => workspace.id).join(',')
+  const key = `${personalId ?? ''}|${writable.map((workspace) => workspace.id).join(',')}`
   const [loaded, setLoaded] = useState<{ key: string; options: SaveOption[] } | null>(null)
 
   useEffect(() => {
-    if (!key) return
-    let active = true
     const eligible = businesses.filter((workspace) => can(workspace.role, 'content.write'))
+    if (eligible.length === 0) return
+    let active = true
     listSaveTargets(eligible.map((workspace) => workspace.id))
-      .then(({ events, folderIds }) => { if (active) setLoaded({ key, options: buildSaveOptions(eligible, events, folderIds) }) })
-      .catch(() => { if (active) setLoaded({ key, options: PERSONAL_ONLY }) })
+      .then(({ events, folderIds }) => { if (active) setLoaded({ key, options: buildSaveOptions(eligible, events, folderIds, personalId) }) })
+      .catch(() => { if (active) setLoaded({ key, options: personalOnly }) })
     return () => { active = false }
-  }, [key, businesses])
+  }, [key, businesses, personalId, personalOnly])
 
-  return key && loaded?.key === key ? loaded.options : PERSONAL_ONLY
+  return loaded?.key === key ? loaded.options : personalOnly
 }

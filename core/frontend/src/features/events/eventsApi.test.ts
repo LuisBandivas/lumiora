@@ -1,6 +1,40 @@
 import { describe, expect, it } from 'vitest'
 import type { GalleryCreation } from '../gallery/galleryApi'
-import { buildSaveOptions, formatEventDate, toPage } from './eventsApi'
+import { buildSaveOptions, composeLinks, formatEventDate, toPage } from './eventsApi'
+
+describe('composeLinks', () => {
+  const folders = [{ id: 'f1', name: 'Wedding', event_id: 'e1' }, { id: 'f2', name: 'Old Gala', event_id: 'e2' }]
+  const events = [{ id: 'e1', status: 'active' as const }, { id: 'e2', status: 'archived' as const }]
+
+  it('labels event links by event name and photo links by photo title', () => {
+    const links = composeLinks(
+      [{ token: 'a', created_at: '2026-12-01', folder_id: 'f1', creation_id: null }, { token: 'b', created_at: '2026-12-02', folder_id: null, creation_id: 'c1' }],
+      folders, events, [{ id: 'c1', title: 'Cake table' }],
+    )
+    expect(links.find((link) => link.token === 'a')).toMatchObject({ kind: 'event', name: 'Wedding', archived: false })
+    expect(links.find((link) => link.token === 'b')).toMatchObject({ kind: 'photo', name: 'Cake table', archived: false })
+  })
+
+  it('orders links newest first', () => {
+    const links = composeLinks(
+      [{ token: 'old', created_at: '2026-11-01', folder_id: 'f1', creation_id: null }, { token: 'new', created_at: '2026-12-09', folder_id: 'f1', creation_id: null }, { token: 'mid', created_at: '2026-11-20', folder_id: 'f1', creation_id: null }],
+      folders, events, [],
+    )
+    expect(links.map((link) => link.token)).toEqual(['new', 'mid', 'old'])
+  })
+
+  it('flags links whose event is archived', () => {
+    const [link] = composeLinks([{ token: 'a', created_at: '2026-12-01', folder_id: 'f2', creation_id: null }], folders, events, [])
+    expect(link.archived).toBe(true)
+  })
+
+  it('does not hide a link whose target cannot be described', () => {
+    const links = composeLinks([{ token: 'x', created_at: '2026-12-01', folder_id: 'gone', creation_id: null }, { token: 'y', created_at: '2026-12-02', folder_id: null, creation_id: 'gone' }], [], [], [])
+    expect(links.map((link) => link.name).sort()).toEqual(['A photo', 'An event gallery'])
+  })
+
+  it('returns nothing for no shares', () => expect(composeLinks([], [], [], [])).toEqual([]))
+})
 
 const photo = (id: string, at: string): GalleryCreation => ({
   id, title: id, template_id: 't', folder_id: null, png_path: `${id}.png`, thumbnail_path: `${id}-t.png`, png_bytes: 1, created_at: at,
@@ -49,6 +83,11 @@ describe('buildSaveOptions', () => {
   it('always starts with My gallery', () => {
     const options = buildSaveOptions([], [], new Map())
     expect(options).toEqual([{ id: 'personal', label: 'My gallery', destination: { kind: 'personal' } }])
+  })
+
+  it('carries the personal workspace id on My gallery when it is known', () => {
+    const [mine] = buildSaveOptions([], [], new Map(), 'pw-1')
+    expect(mine.destination).toEqual({ kind: 'personal', workspaceId: 'pw-1' })
   })
 
   it('offers active events where the person may upload, and nothing else', () => {

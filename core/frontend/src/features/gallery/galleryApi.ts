@@ -7,8 +7,11 @@ const BUCKET = 'gallery-private'
 
 export interface GalleryFolder { id: string; name: string; created_at: string }
 export interface GalleryShare { token: string; creation_id: string | null; folder_id: string | null }
-/** Where a finished image is saved. The default, personal, is My gallery. */
-export type SaveDestination = { kind: 'personal' } | { kind: 'event'; workspaceId: string; folderId: string }
+/**
+ * Where a finished image is saved. The default, personal, is My gallery. A personal save names the person's personal
+ * workspace when it is known, so the files go under it; without it the older per-person path is used.
+ */
+export type SaveDestination = { kind: 'personal'; workspaceId?: string } | { kind: 'event'; workspaceId: string; folderId: string }
 
 export interface GalleryCreation {
   id: string
@@ -126,9 +129,12 @@ async function makeThumbnail(png: Blob) {
   } finally { image.close() }
 }
 
-/** Storage paths for a new image: personal files live under the person's id, event files under the workspace id. */
+/**
+ * Storage paths for a new image. Files always live under a workspace id when one is known (an event's workspace, or the
+ * person's personal workspace); the older per-person path is the fallback, and older files there keep working.
+ */
 export function savePaths(ownerId: string, imageId: string, destination: SaveDestination) {
-  const prefix = destination.kind === 'event' ? destination.workspaceId : ownerId
+  const prefix = destination.workspaceId ?? ownerId
   return { png: `${prefix}/${imageId}.png`, thumbnail: `${prefix}/${imageId}-thumb.png` }
 }
 

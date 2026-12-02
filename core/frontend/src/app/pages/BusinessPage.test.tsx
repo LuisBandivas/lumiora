@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, screen } from '@testing-library/react'
+import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { BusinessPage } from './BusinessPage'
@@ -16,6 +16,7 @@ vi.mock('../../platform/workspaces/workspacesApi', async (importOriginal) => ({
   createBusinessWorkspace: vi.fn(),
 }))
 vi.mock('../../features/events/EventsPanel', () => ({ EventsPanel: ({ workspace }: { workspace: Workspace }) => <p>events of {workspace.name}</p> }))
+vi.mock('../../features/events/LinksPanel', () => ({ LinksPanel: ({ workspace }: { workspace: Workspace }) => <p>links of {workspace.name}</p> }))
 vi.mock('../../features/team/TeamPanel', () => ({ TeamPanel: ({ workspace }: { workspace: Workspace }) => <p>team of {workspace.name}</p> }))
 vi.mock('../../features/team/SettingsPanel', () => ({ SettingsPanel: ({ workspace }: { workspace: Workspace }) => <p>settings of {workspace.name}</p> }))
 
@@ -99,6 +100,9 @@ describe('BusinessPage with a workspace', () => {
     open()
     screen.getByRole('tab', { name: 'Events' }).focus()
     await user.keyboard('{ArrowRight}')
+    expect(screen.getByRole('tab', { name: 'Links' })).toHaveFocus()
+    expect(screen.getByText('links of Booth Co')).toBeInTheDocument()
+    await user.keyboard('{ArrowRight}')
     expect(screen.getByRole('tab', { name: 'Team' })).toHaveFocus()
     expect(screen.getByText('team of Booth Co')).toBeInTheDocument()
     await user.keyboard('{End}')
@@ -108,6 +112,28 @@ describe('BusinessPage with a workspace', () => {
     expect(screen.getByRole('tab', { name: 'Events' })).toHaveFocus()
     expect(screen.getByRole('tab', { name: 'Events' })).toHaveAttribute('tabindex', '0')
     expect(screen.getByRole('tab', { name: 'Team' })).toHaveAttribute('tabindex', '-1')
+  })
+
+  it('shows the Links tab to owners and admins only', () => {
+    for (const [role, expected] of [['owner', true], ['admin', true], ['operator', false], ['viewer', false]] as const) {
+      const workspace = biz('w1', 'Booth Co', role)
+      setup({ businesses: [workspace], current: workspace })
+      expect(screen.queryByRole('tab', { name: 'Links' }) !== null, role).toBe(expected)
+      cleanup()
+    }
+  })
+
+  it('keeps the other sections for everyone, in the same order', () => {
+    const workspace = biz('w1', 'Booth Co', 'operator')
+    setup({ businesses: [workspace], current: workspace })
+    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Events', 'Team', 'Settings'])
+  })
+
+  it('shows the Links section with the current workspace', async () => {
+    open()
+    await userEvent.setup().click(screen.getByRole('tab', { name: 'Links' }))
+    expect(screen.getByText('links of Booth Co')).toBeInTheDocument()
+    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Events', 'Links', 'Team', 'Settings'])
   })
 
   it('links each tab to its panel for assistive technology', () => {

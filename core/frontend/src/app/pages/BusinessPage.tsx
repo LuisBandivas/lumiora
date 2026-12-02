@@ -3,14 +3,24 @@ import { useAuth } from '../../features/auth/authContext'
 import { navigateTabs } from '../../components/ui/tabNavigation'
 import { PromptDialog } from '../../features/gallery/Dialogs'
 import { EventsPanel } from '../../features/events/EventsPanel'
+import { LinksPanel } from '../../features/events/LinksPanel'
 import { SettingsPanel } from '../../features/team/SettingsPanel'
 import { TeamPanel } from '../../features/team/TeamPanel'
 import { useWorkspaces } from '../../platform/workspaces/workspaceContext'
-import { ROLE_LABELS } from '../../platform/workspaces/permissions'
-import { createBusinessWorkspace } from '../../platform/workspaces/workspacesApi'
+import { can, ROLE_LABELS } from '../../platform/workspaces/permissions'
+import { createBusinessWorkspace, type Workspace } from '../../platform/workspaces/workspacesApi'
 
-type Tab = 'events' | 'team' | 'settings'
-const tabs: { id: Tab; label: string }[] = [{ id: 'events', label: 'Events' }, { id: 'team', label: 'Team' }, { id: 'settings', label: 'Settings' }]
+type Tab = 'events' | 'links' | 'team' | 'settings'
+
+/** Links are for the people who can create them (owners and admins); everyone else never sees an empty, unusable tab. */
+function sectionsFor(role: Workspace['role']): { id: Tab; label: string }[] {
+  return [
+    { id: 'events', label: 'Events' },
+    ...(can(role, 'galleries.manage') ? [{ id: 'links' as const, label: 'Links' }] : []),
+    { id: 'team', label: 'Team' },
+    { id: 'settings', label: 'Settings' },
+  ]
+}
 
 export function BusinessPage({ onLogin, onGallery }: { onLogin: () => void; onGallery: () => void }) {
   const { user, loading: authLoading } = useAuth()
@@ -89,19 +99,29 @@ export function BusinessPage({ onLogin, onGallery }: { onLogin: () => void; onGa
               <button type="button" onClick={() => setCreating(true)} className="gallery-btn">New business workspace</button>
             </div>
 
-            <div role="tablist" aria-label="Workspace sections" onKeyDown={navigateTabs} className="mt-6 flex gap-2 border-b border-line pb-3">
-              {tabs.map((entry) => (
-                <button key={entry.id} type="button" role="tab" id={`business-tab-${entry.id}`} aria-selected={tab === entry.id} aria-controls="business-panel" tabIndex={tab === entry.id ? 0 : -1} onClick={() => setTab(entry.id)}
-                  className={`min-h-11 rounded-full border px-4 py-2 text-sm font-medium transition-colors sm:min-h-0 ${tab === entry.id ? 'border-accent bg-accent text-accent-ink' : 'border-line bg-surface text-muted hover:border-champagne hover:text-ink'}`}>
-                  {entry.label}
-                </button>
-              ))}
-            </div>
-            <div role="tabpanel" id="business-panel" aria-labelledby={`business-tab-${tab}`} className="mt-6">
-              {tab === 'events' ? <EventsPanel key={current.id} workspace={current} userId={user.id} />
-                : tab === 'team' ? <TeamPanel key={current.id} workspace={current} userId={user.id} onChanged={refresh} />
-                : <SettingsPanel key={current.id} workspace={current} userId={user.id} onChanged={refresh} />}
-            </div>
+            {(() => {
+              const sections = sectionsFor(current.role)
+              // After switching to a workspace where the chosen section is not available, fall back to Events.
+              const active: Tab = sections.some((section) => section.id === tab) ? tab : 'events'
+              return (
+                <>
+                  <div role="tablist" aria-label="Workspace sections" onKeyDown={navigateTabs} className="mt-6 flex flex-wrap gap-2 border-b border-line pb-3">
+                    {sections.map((entry) => (
+                      <button key={entry.id} type="button" role="tab" id={`business-tab-${entry.id}`} aria-selected={active === entry.id} aria-controls="business-panel" tabIndex={active === entry.id ? 0 : -1} onClick={() => setTab(entry.id)}
+                        className={`min-h-11 rounded-full border px-4 py-2 text-sm font-medium transition-colors sm:min-h-0 ${active === entry.id ? 'border-accent bg-accent text-accent-ink' : 'border-line bg-surface text-muted hover:border-champagne hover:text-ink'}`}>
+                        {entry.label}
+                      </button>
+                    ))}
+                  </div>
+                  <div role="tabpanel" id="business-panel" aria-labelledby={`business-tab-${active}`} className="mt-6">
+                    {active === 'events' ? <EventsPanel key={current.id} workspace={current} userId={user.id} />
+                      : active === 'links' ? <LinksPanel key={current.id} workspace={current} />
+                      : active === 'team' ? <TeamPanel key={current.id} workspace={current} userId={user.id} onChanged={refresh} />
+                      : <SettingsPanel key={current.id} workspace={current} userId={user.id} onChanged={refresh} />}
+                  </div>
+                </>
+              )
+            })()}
           </div>
         )}
       {creating && (
