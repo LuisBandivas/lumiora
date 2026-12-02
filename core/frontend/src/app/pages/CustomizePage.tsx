@@ -9,6 +9,7 @@ import { OverlayPanel } from '../../features/editor/OverlayPanel'
 import { CAPTION_MAX_LENGTH, filterPresets, framePresets } from '../../features/editor/presets'
 import { resolveEdits, type EditSession } from '../../features/editor/useEditSettings'
 import { fontPresets } from '../../features/editor/fonts'
+import { CustomAssetsPanel } from '../../features/editor/CustomAssetsPanel'
 
 interface Props {
   template: Template
@@ -133,6 +134,7 @@ export function CustomizePage({ template, photos, edits, onBack, onContinue }: P
               choices={filterChoices}
               onChange={(filterId) => update({ filterId })}
             />
+            <CustomAssetsPanel kind="background" edits={edits} />
           </div>
 
           <div id="panel-caption" role="tabpanel" aria-labelledby="tab-caption" className={panelClass('caption')}>
@@ -165,6 +167,7 @@ export function CustomizePage({ template, photos, edits, onBack, onContinue }: P
               selected={selected}
               onSelect={selectItem}
             />
+            <CustomAssetsPanel kind="sticker" edits={edits} onSelect={(id) => selectItem(id)} />
           </div>
 
           <div>

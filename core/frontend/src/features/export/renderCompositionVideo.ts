@@ -1,6 +1,6 @@
 import type { Template } from '../templates/catalog'
 import { drawCompositionFrame, type FrameSource } from '../editor/drawCompositionFrame'
-import { assertCanvasFilter, loadImage } from '../editor/renderComposition'
+import { assertCanvasFilter, loadEditImages, loadImage } from '../editor/renderComposition'
 import type { EditSettings } from '../editor/useEditSettings'
 import { recordingMimeType } from '../camera/recordClip'
 import type { CameraFacing, TimerSeconds } from '../camera/usePhotoSession'
@@ -60,6 +60,7 @@ export async function renderCompositionVideo(
     if (clips[index]) return loadVideo(clips[index])
     return photo ? loadImage(photo) : Promise.resolve(null)
   }))
+  const editImages = await loadEditImages(edits)
   const videos = sources.filter((source): source is HTMLVideoElement => source instanceof HTMLVideoElement)
   const stream = canvas.captureStream(VIDEO_FPS)
   let recorder: MediaRecorder
@@ -106,11 +107,11 @@ export async function renderCompositionVideo(
     void (async () => {
       try {
         await Promise.all(videos.map((video) => video.play()))
-        drawCompositionFrame(context, template, sources, edits, width, height, cameras)
+        drawCompositionFrame(context, template, sources, edits, width, height, cameras, editImages)
         recorder.start()
         const draw = () => {
           try {
-            drawCompositionFrame(context, template, sources, edits, width, height, cameras)
+            drawCompositionFrame(context, template, sources, edits, width, height, cameras, editImages)
             frameId = requestAnimationFrame(draw)
           } catch (error) {
             fail(error)

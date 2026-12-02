@@ -75,11 +75,11 @@ type Base = {
   color: string
 }
 
-export type OverlayItem = Base & ({ kind: 'sticker'; stickerId: string } | { kind: 'text'; text: string; fontId: string })
+export type OverlayItem = Base & ({ kind: 'sticker'; stickerId: string } | { kind: 'image'; src: string; name: string } | { kind: 'text'; text: string; fontId: string })
 
 export type OverlayPatch = Partial<Pick<Base, 'x' | 'y' | 'size' | 'rotation' | 'color'> & { text: string; fontId: string }>
 
-export const SIZE_RANGE = { sticker: { min: 8, max: 60 }, text: { min: 4, max: 16 } } as const
+export const SIZE_RANGE = { sticker: { min: 8, max: 60 }, image: { min: 8, max: 60 }, text: { min: 4, max: 16 } } as const
 export const TEXT_MAX_LENGTH = 24
 export const MAX_OVERLAYS = 20
 
@@ -112,5 +112,9 @@ export const createText = (color: string, count: number): OverlayItem => ({
   color,
 })
 
+export const createImageSticker = (src: string, name: string, count: number): OverlayItem => ({
+  id: nextId(), kind: 'image', src, name, ...spot(count), size: 18, rotation: 0, color: '#ffffff',
+})
+
 export const overlayLabel = (item: OverlayItem) =>
-  item.kind === 'sticker' ? `${findSticker(item.stickerId)?.label ?? 'Sticker'} sticker` : `Text: ${item.text}`
+  item.kind === 'sticker' ? `${findSticker(item.stickerId)?.label ?? 'Sticker'} sticker` : item.kind === 'image' ? `${item.name} sticker` : `Text: ${item.text}`

@@ -13,10 +13,11 @@ export interface EditSettings {
   filterId: string | null
   caption: string
   captionFontId: string
+  backgroundUrl: string | null
   overlays: OverlayItem[]
 }
 
-export const defaultEdits: EditSettings = { frameId: null, filterId: null, caption: '', captionFontId: 'default', overlays: [] }
+export const defaultEdits: EditSettings = { frameId: null, filterId: null, caption: '', captionFontId: 'default', backgroundUrl: null, overlays: [] }
 
 export const resolveEdits = (settings: EditSettings, template: Template) => ({
   frame:
@@ -32,7 +33,8 @@ export function useEditSettings() {
   const [settings, setSettings] = useState<EditSettings>(defaultEdits)
   return {
     settings,
-    update: (patch: Partial<Pick<EditSettings, 'frameId' | 'filterId' | 'caption' | 'captionFontId'>>) =>
+    restore: (value: EditSettings) => setSettings(value),
+    update: (patch: Partial<Pick<EditSettings, 'frameId' | 'filterId' | 'caption' | 'captionFontId' | 'backgroundUrl'>>) =>
       setSettings((s) => ({ ...s, ...patch })),
     addOverlay: (item: OverlayItem) => setSettings((s) => ({ ...s, overlays: [...s.overlays, item] })),
     updateOverlay: (id: string, patch: OverlayPatch) =>
@@ -48,6 +50,7 @@ export function useEditSettings() {
       settings.filterId === null &&
       settings.caption === '' &&
       settings.captionFontId === 'default' &&
+      settings.backgroundUrl === null &&
       settings.overlays.length === 0,
   }
 }

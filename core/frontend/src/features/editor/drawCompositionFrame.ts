@@ -8,7 +8,7 @@ import { fontFamilyFor } from './fonts'
 
 export type FrameSource = HTMLImageElement | HTMLVideoElement | null
 
-function drawOverlay(context: CanvasRenderingContext2D, item: OverlayItem, width: number, height: number) {
+function drawOverlay(context: CanvasRenderingContext2D, item: OverlayItem, width: number, height: number, editImages: Map<string, HTMLImageElement>) {
   const unit = width / 100
   context.save()
   context.filter = 'none'
@@ -23,6 +23,13 @@ function drawOverlay(context: CanvasRenderingContext2D, item: OverlayItem, width
       context.translate(-12, -12)
       context.fill(new Path2D(sticker.path), sticker.evenodd ? 'evenodd' : 'nonzero')
     }
+  } else if (item.kind === 'image') {
+    const image = editImages.get(item.src)
+    if (image) {
+      const imageWidth = item.size * unit
+      const imageHeight = imageWidth * image.naturalHeight / image.naturalWidth
+      context.drawImage(image, -imageWidth / 2, -imageHeight / 2, imageWidth, imageHeight)
+    }
   } else {
     context.textAlign = 'center'
     context.textBaseline = 'middle'
@@ -33,11 +40,20 @@ function drawOverlay(context: CanvasRenderingContext2D, item: OverlayItem, width
 }
 
 /** One frame of both PNG and video export, using the same geometry and edits. */
-export function drawCompositionFrame(context: CanvasRenderingContext2D, template: Template, sources: FrameSource[], edits: EditSettings, width: number, height: number, cameras: (CameraFacing | null)[] = []) {
+export function drawCompositionFrame(context: CanvasRenderingContext2D, template: Template, sources: FrameSource[], edits: EditSettings, width: number, height: number, cameras: (CameraFacing | null)[] = [], editImages = new Map<string, HTMLImageElement>()) {
   const { frame, filter, caption, overlays } = resolveEdits(edits, template)
   context.filter = 'none'
   context.fillStyle = frame.background
   context.fillRect(0, 0, width, height)
+  if (edits.backgroundUrl) {
+    const image = editImages.get(edits.backgroundUrl)
+    if (image) {
+      const scale = Math.max(width / image.naturalWidth, height / image.naturalHeight)
+      const sourceWidth = width / scale
+      const sourceHeight = height / scale
+      context.drawImage(image, (image.naturalWidth - sourceWidth) / 2, (image.naturalHeight - sourceHeight) / 2, sourceWidth, sourceHeight, 0, 0, width, height)
+    }
+  }
 
   const { layout } = template
   const { unit, padding, gap, captionHeight, columns, gridWidth, cellWidth, cellHeight } =
@@ -86,5 +102,5 @@ export function drawCompositionFrame(context: CanvasRenderingContext2D, template
     }
     context.fillText(captionText, width / 2, height - padding - captionHeight / 2)
   }
-  overlays.forEach((item) => drawOverlay(context, item, width, height))
+  overlays.forEach((item) => drawOverlay(context, item, width, height, editImages))
 }
