@@ -51,5 +51,8 @@ An opaque, revocable token granting view-only access to one gallery or one creat
 **Branding** _(stored in `workspace_settings`, business workspaces only)_:
 A business's logo, accent colour and welcome message, shown only on its clients' share pages. An event can replace the welcome message with its own (`events.welcome_message`). "Powered by Ephemora" always appears. Branding never changes what a link can access.
 
+**Custom domain** _(stored in `workspace_domains`, business workspaces only)_:
+A subdomain a business owns, such as photos.yourstudio.com, that serves its clients' share pages and nothing else. It is verified by two DNS records (a TXT challenge and a CNAME), and it changes only the host of a link: the share token still decides access.
+
 **Custom asset**:
 A background image or sticker uploaded by a person for use on the Customize screen. It is distinct from a finished creation in the gallery or a template's slot layout.

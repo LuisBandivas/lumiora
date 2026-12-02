@@ -1,14 +1,19 @@
 import { useEffect, useState } from 'react'
 import { BrandBand, PoweredBy, type Brand } from '../../features/branding/BrandBand'
+import { isAppHost } from '../../platform/hosts'
 
 interface SharedImage { id: string; title: string; created_at: string }
 interface SharedData { title: string; kind: 'folder' | 'image'; brand: Brand | null; images: SharedImage[] }
 
-export function SharedGalleryPage({ token }: { token: string }) {
+/**
+ * A page on a custom domain tells the function which host it is served from, so the function can refuse a link that
+ * belongs to a different business. Ephemora's own addresses send nothing extra.
+ */
+export function SharedGalleryPage({ token, host = window.location.hostname }: { token: string; host?: string }) {
   const [data, setData] = useState<SharedData | null>(null)
   const [error, setError] = useState('')
   const endpoint = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/shared-gallery`
-  const query = `token=${encodeURIComponent(token)}`
+  const query = `token=${encodeURIComponent(token)}${isAppHost(host) ? '' : `&host=${encodeURIComponent(host)}`}`
   useEffect(() => {
     const controller = new AbortController()
     fetch(`${endpoint}?${query}`, { signal: controller.signal, cache: 'no-store' })

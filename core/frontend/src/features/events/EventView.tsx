@@ -5,6 +5,7 @@ import { ConfirmDialog } from '../gallery/Dialogs'
 import {
   cachedUrl, deleteCreation, downloadCreation, shareTarget, signedUrls, stopSharing, type GalleryCreation, type GalleryCursor,
 } from '../gallery/galleryApi'
+import { verifiedHost } from '../domains/domainsApi'
 import { PhotoGrid } from '../gallery/PhotoGrid'
 import { PhotoViewer } from '../gallery/PhotoViewer'
 import { SharePanel } from '../gallery/SharePanel'
@@ -35,6 +36,7 @@ export function EventView({ event, workspace, userId, onBack, onChanged }: Props
   const canShare = can(workspace.role, 'galleries.manage')
   const [folderId, setFolderId] = useState<string | null>(null)
   const [shareToken, setShareToken] = useState<string | null>(null)
+  const [customHost, setCustomHost] = useState<string | null>(null)
   const [listing, setListing] = useState<Listing | null>(null)
   const [urls, setUrls] = useState<Record<string, string>>({})
   const [selectedId, setSelectedId] = useState<string | null>(null)
@@ -67,6 +69,14 @@ export function EventView({ event, workspace, userId, onBack, onChanged }: Props
     eventShareToken(folderId).then((token) => { if (active) setShareToken(token) }).catch(() => { /* the share control just stays off */ })
     return () => { active = false }
   }, [canShare, folderId])
+
+  // Only people who can create links look up the domain; it decides which address the link is shown on.
+  useEffect(() => {
+    if (!canShare) return
+    let active = true
+    verifiedHost(workspace.id).then((host) => { if (active) setCustomHost(host) })
+    return () => { active = false }
+  }, [canShare, workspace.id])
 
   useEffect(() => {
     let active = true
@@ -158,7 +168,7 @@ export function EventView({ event, workspace, userId, onBack, onChanged }: Props
           <h3 id="client-link-heading" className="text-lg">Client link</h3>
           <p className="mt-1 text-sm text-muted">Anyone with the link sees this event&apos;s photos and its name, not the date or client name.</p>
           {!shareToken && <button type="button" disabled={busy || !folderId} onClick={() => void toggleShare()} className="gallery-btn mt-3">Create client link</button>}
-          {shareToken && <SharePanel token={shareToken} label="folder" display="this event gallery" onStop={() => void toggleShare()} />}
+          {shareToken && <SharePanel token={shareToken} label="folder" display="this event gallery" customHost={customHost} onStop={() => void toggleShare()} />}
         </section>
       )}
 

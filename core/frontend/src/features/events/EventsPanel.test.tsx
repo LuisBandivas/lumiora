@@ -6,6 +6,7 @@ import { EventsPanel } from './EventsPanel'
 import type { BusinessEvent } from './eventsApi'
 import * as api from './eventsApi'
 import * as gallery from '../gallery/galleryApi'
+import { verifiedHost } from '../domains/domainsApi'
 import type { GalleryCreation } from '../gallery/galleryApi'
 import type { Workspace } from '../../platform/workspaces/workspacesApi'
 
@@ -29,8 +30,9 @@ vi.mock('../gallery/galleryApi', async (importOriginal) => ({
   shareTarget: vi.fn(),
   stopSharing: vi.fn(),
 }))
+vi.mock('../domains/domainsApi', () => ({ verifiedHost: vi.fn() }))
 // The real panel draws a QR code on a canvas, which jsdom does not have.
-vi.mock('../gallery/SharePanel', () => ({ SharePanel: ({ token, display }: { token: string; display?: string }) => <div role="region" aria-label={`Share ${display}`}>link {token}</div> }))
+vi.mock('../gallery/SharePanel', () => ({ SharePanel: ({ token, display, customHost }: { token: string; display?: string; customHost?: string | null }) => <div role="region" aria-label={`Share ${display}`}>link {token}{customHost ? ` on ${customHost}` : ''}</div> }))
 
 const event = (over: Partial<BusinessEvent>): BusinessEvent => ({
   id: 'e1', workspace_id: 'ws', name: 'Smith Wedding', event_date: '2026-12-12', client_name: 'Smith family', status: 'active', created_at: '2026-12-01T00:00:00Z', ...over,
@@ -48,6 +50,7 @@ beforeEach(() => {
   vi.mocked(api.listEventPhotos).mockResolvedValue({ items: [photo('mine', 'me'), photo('theirs', 'other')], next: null })
   vi.mocked(gallery.signedUrls).mockResolvedValue(new Map())
   vi.mocked(gallery.cachedUrl).mockReturnValue(undefined)
+  vi.mocked(verifiedHost).mockResolvedValue(null)
 })
 
 const renderPanel = (role: Workspace['role']) => render(<EventsPanel workspace={workspace(role)} userId="me" />)
@@ -171,6 +174,18 @@ describe('event page', () => {
     await user.click(await screen.findByRole('button', { name: 'Create client link' }))
     expect(gallery.shareTarget).toHaveBeenCalledWith(null, 'folder-1')
     expect(await screen.findByRole('region', { name: 'Share this event gallery' })).toHaveTextContent('tok-1')
+  })
+
+  it('builds the client link on the verified custom domain when the workspace has one', async () => {
+    vi.mocked(verifiedHost).mockResolvedValue('photos.studio.com')
+    vi.mocked(api.eventShareToken).mockResolvedValue('tok-9')
+    await open('owner')
+    expect(await screen.findByRole('region', { name: 'Share this event gallery' })).toHaveTextContent('link tok-9 on photos.studio.com')
+  })
+
+  it('does not look up a domain for an operator, who cannot create links', async () => {
+    await open('operator')
+    expect(verifiedHost).not.toHaveBeenCalled()
   })
 
   it('says an archived event takes no new photos and offers Reopen', async () => {

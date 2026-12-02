@@ -51,6 +51,33 @@ describe('a personal share (no brand)', () => {
   })
 })
 
+describe('which host is sent to the share function', () => {
+  const brand = { name: 'Golden Hour Booths', accent: null, welcome: null, hasLogo: true }
+
+  it('sends nothing extra on Ephemora\'s own address', async () => {
+    respond({ title: 'Smith Wedding', kind: 'folder', brand, images })
+    render(<SharedGalleryPage token={TOKEN} />)
+    await screen.findByRole('heading', { name: 'Smith Wedding' })
+    expect(vi.mocked(fetch).mock.calls[0][0]).not.toContain('host=')
+    expect(screen.getByRole('img', { name: 'Cake' }).getAttribute('src')).not.toContain('host=')
+  })
+
+  it('sends the custom domain with the page request, every thumbnail and the logo', async () => {
+    respond({ title: 'Smith Wedding', kind: 'folder', brand, images })
+    render(<SharedGalleryPage token={TOKEN} host="photos.studio.com" />)
+    await screen.findByRole('heading', { name: 'Smith Wedding' })
+    expect(vi.mocked(fetch).mock.calls[0][0]).toBe(`https://api.test/functions/v1/shared-gallery?token=${TOKEN}&host=photos.studio.com`)
+    expect(screen.getByRole('img', { name: 'Cake' })).toHaveAttribute('src', `https://api.test/functions/v1/shared-gallery?token=${TOKEN}&host=photos.studio.com&image=a&size=thumb`)
+    expect(screen.getByRole('img', { name: 'Golden Hour Booths logo' })).toHaveAttribute('src', `https://api.test/functions/v1/shared-gallery?token=${TOKEN}&host=photos.studio.com&asset=logo`)
+  })
+
+  it('shows the not-available message when the function refuses the host', async () => {
+    respond({ error: 'This link is no longer available' }, false)
+    render(<SharedGalleryPage token={TOKEN} host="photos.studio.com" />)
+    expect(await screen.findByRole('alert')).toHaveTextContent('This link is no longer available')
+  })
+})
+
 describe('a business share (brand)', () => {
   const brand = { name: 'Golden Hour Booths', accent: '#102a43', welcome: 'Thanks for celebrating with us', hasLogo: true }
 

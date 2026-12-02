@@ -5,10 +5,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { LinksPanel } from './LinksPanel'
 import { listWorkspaceLinks, type WorkspaceLink } from './eventsApi'
 import { stopSharing } from '../gallery/galleryApi'
+import { verifiedHost } from '../domains/domainsApi'
 import type { Workspace } from '../../platform/workspaces/workspacesApi'
 
 vi.mock('./eventsApi', async (importOriginal) => ({ ...(await importOriginal<typeof import('./eventsApi')>()), listWorkspaceLinks: vi.fn() }))
 vi.mock('../gallery/galleryApi', async (importOriginal) => ({ ...(await importOriginal<typeof import('../gallery/galleryApi')>()), stopSharing: vi.fn() }))
+vi.mock('../domains/domainsApi', () => ({ verifiedHost: vi.fn() }))
 
 const workspace: Workspace = { id: 'ws', kind: 'business', name: 'Booth Co', role: 'admin' }
 const links: WorkspaceLink[] = [
@@ -21,6 +23,7 @@ beforeEach(() => {
   vi.resetAllMocks()
   vi.mocked(listWorkspaceLinks).mockResolvedValue(links)
   vi.mocked(stopSharing).mockResolvedValue(undefined)
+  vi.mocked(verifiedHost).mockResolvedValue(null)
 })
 
 describe('LinksPanel', () => {
@@ -54,6 +57,18 @@ describe('LinksPanel', () => {
     await user.click(await screen.findByRole('button', { name: 'Copy link for Corporate Party' }))
     expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/share/t-new`)
     expect(await screen.findByRole('button', { name: 'Copy link for Corporate Party' })).toHaveTextContent('Copied')
+  })
+
+  it('copies the address on the workspace\'s verified custom domain when it has one', async () => {
+    vi.mocked(verifiedHost).mockResolvedValue('photos.studio.com')
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    const user = userEvent.setup()
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
+    render(<LinksPanel workspace={workspace} />)
+    await screen.findByText('Corporate Party')
+    await vi.waitFor(() => expect(verifiedHost).toHaveBeenCalledWith('ws'))
+    await user.click(screen.getByRole('button', { name: 'Copy link for Corporate Party' }))
+    expect(writeText).toHaveBeenCalledWith('https://photos.studio.com/share/t-new')
   })
 
   it('asks before stopping a link, and does nothing on Cancel', async () => {
