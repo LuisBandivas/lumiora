@@ -89,6 +89,18 @@ Implemented and verified locally in `20261202160000_business_events.sql`; **not 
 - **Frontend work this implies:** `saveCreation` counts rows visible to the user to enforce the personal limit and must count personal rows only; `deleteMyAccount` needs to show the 409 message; the Business page needs an Events tab and the Export page a "Save to" choice.
 - Tests: `events.test.sql` (92 assertions) and `tests/events-api.test.mjs` (12 API tests through the real Storage API and Edge Functions). Weakening one rule was caught by four assertions.
 
+## Phase 5 status: frontend (2026-12-02)
+
+Built and verified locally in a browser; not deployed. An owner created a business workspace and an event, saved a photo into it from the Export screen, saw it in the event gallery (and not in My gallery), created a client link, and opened that link signed out to see the event name and photo only.
+
+- **Business page:** a third tab, **Events**, is the default. It lists events newest date first. Owners and admins create, edit, archive and reopen, and delete events; every member opens an event's gallery. Photos load in pages with signed thumbnails; a viewer downloads, and deletes where permitted (owners and admins any photo, operators their own).
+- **Export:** a **Save to** choice appears only when the person can upload to an active event; it defaults to My gallery, and capture, editing and PNG export are unchanged. If the lookup fails, the choice stays My gallery.
+- **Client link:** owners and admins create and stop it from the event page.
+- **My gallery** stays personal: its share count is scoped to the personal workspace, and the personal save limit now counts personal photos only.
+- **Account deletion** shows the server's message when a business owner is refused.
+- Tests: 67 unit tests in total (new ones cover the save options, paging, event dates, storage paths, delete permission and error messages).
+- Not built: moving or editing a business photo, showing who uploaded a photo, per-event operator assignment, branding, and the trusted file-cleanup function.
+
 ## Phases
 
 1. Audit. 2. Stabilize and verify. 3. Personal workspaces and backfill. 4. Business workspaces, membership and roles. 5. Events and event galleries. 6. Unify gallery ownership and sharing. 7. Branding and white-label. 8. Custom domains. 9. Entitlements and billing.
