@@ -71,6 +71,24 @@ A thin Business area is built on the Phase 4 functions and verified locally in a
 - **Workspace switching** is a select on the Business page, which lists business workspaces only; the personal workspace is My gallery.
 - **Not built:** a save-destination choice on Export (nothing to choose until Phase 5), events, branding, and a leave-workspace path for the owner other than transfer or delete.
 
+## Phase 5 status: database layer (2026-12-02)
+
+Implemented and verified locally in `20261202160000_business_events.sql`; **not applied to hosted, and no frontend yet.** Design confirmed in a Q&A session before any code.
+
+- **Events:** `events` (name up to 60, optional date, optional client name up to 80, status `active` or `archived`). Each event owns exactly one gallery: a `gallery_folders` row with a unique `event_id`, created by `create_event` and renamed with the event. Owners and admins manage events (`create_event`, `update_event`, `set_event_status`, `delete_event`); operators run active events; viewers read.
+- **Business photos** belong to the workspace (`workspace_id`); `owner_id` records the uploader. Files live in the existing private bucket under `<workspace_id>/…`. Personal photos keep `<user_id>/…` paths and owner-based access. Members with `content.read` read; `content.write` uploads; owners and admins delete any photo; operators delete only their own.
+- **No moves** of business photos between galleries. A personal photo cannot be moved into an event gallery.
+- **The database chooses `workspace_id`** from the event gallery or the person's personal workspace. Clients never set it. Business photos can enter only through an active event.
+- **Replaced constraints:** the owner-composite foreign keys on creations and shares became workspace-composite, and the path checks accept either prefix, so a teammate's photo can live in a shared gallery. The owner-only RLS policies now apply to personal rows only, so a member who is removed keeps no access to what they uploaded.
+- **Limits:** personal stays at 25 per person and no longer counts business uploads. Business workspaces get an interim 500 photos each, **Open** until entitlements.
+- **Deleting** an event or workspace is blocked while it holds photos (`55006`), so no Storage files are orphaned. A trusted cleanup function remains Open.
+- **Sharing:** only owners and admins create business links (`galleries.manage`). `shared-gallery` now finds photos by workspace and still returns only the event name and photos (never the date or client name).
+- **My gallery** (`gallery_page`, `gallery_overview`) lists personal photos only.
+- **Accounts:** a business owner cannot delete their account (`delete-account` returns 409 before clearing anything). Business photos from a deleted uploader pass to the workspace owner. A workspace is no longer deleted when its creator's account is (`created_by` is now `ON DELETE SET NULL`).
+- **Existing test changed:** in `isolation.test.sql`, sharing another user's photo is now rejected by RLS (`42501`) instead of the old owner foreign key (`23503`). The outcome is unchanged; only the error code differs.
+- **Frontend work this implies:** `saveCreation` counts rows visible to the user to enforce the personal limit and must count personal rows only; `deleteMyAccount` needs to show the 409 message; the Business page needs an Events tab and the Export page a "Save to" choice.
+- Tests: `events.test.sql` (92 assertions) and `tests/events-api.test.mjs` (12 API tests through the real Storage API and Edge Functions). Weakening one rule was caught by four assertions.
+
 ## Phases
 
 1. Audit. 2. Stabilize and verify. 3. Personal workspaces and backfill. 4. Business workspaces, membership and roles. 5. Events and event galleries. 6. Unify gallery ownership and sharing. 7. Branding and white-label. 8. Custom domains. 9. Entitlements and billing.
