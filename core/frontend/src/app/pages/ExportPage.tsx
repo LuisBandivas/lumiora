@@ -10,6 +10,7 @@ import { renderCompositionVideo, VIDEO_WIDTH } from '../../features/export/rende
 import { useAuth } from '../../features/auth/authContext'
 import { MAX_SAVED_CREATIONS, saveCreation } from '../../features/gallery/galleryApi'
 import { ConfirmDialog } from '../../features/gallery/Dialogs'
+import { useSaveOptions } from '../../features/events/useSaveOptions'
 
 type Status = 'ready' | 'exporting' | 'downloaded' | 'error'
 
@@ -33,6 +34,10 @@ export function ExportPage({ template, photos, edits, onBack, onStartOver, onLog
   const [saveStatus, setSaveStatus] = useState<'ready' | 'saving' | 'saved' | 'error'>('ready')
   const [saveMessage, setSaveMessage] = useState('')
   const [confirmingReset, setConfirmingReset] = useState(false)
+  const [destinationId, setDestinationId] = useState('personal')
+  const options = useSaveOptions()
+  // The default is always My gallery; a chosen event that disappears (archived, access removed) falls back to it.
+  const chosen = options.find((option) => option.id === destinationId) ?? options[0]
   const filename = `ephemora-${template.id}.png`
 
   const saveOnline = async () => {
@@ -41,7 +46,7 @@ export function ExportPage({ template, photos, edits, onBack, onStartOver, onLog
     setSaveMessage('')
     try {
       const blob = await renderComposition(template, photos.slots, edits.settings)
-      await saveCreation(blob, `${template.name} creation`, template.id)
+      await saveCreation(blob, `${template.name} creation`, template.id, chosen.destination)
       setSaveStatus('saved')
     } catch (error) {
       setSaveMessage(error instanceof Error ? error.message : 'Could not save this creation. Please try again.')
@@ -150,9 +155,20 @@ export function ExportPage({ template, photos, edits, onBack, onStartOver, onLog
           )}
           <div className="mt-3 rounded-2xl border border-line bg-surface px-4 py-4 text-center">
             <p className="font-editorial text-xl">Keep it in your gallery</p>
-            <p className="mt-1 text-sm leading-relaxed text-muted">Optional online save · private by default · up to {MAX_SAVED_CREATIONS} creations and 25 MB each.</p>
-            <button type="button" disabled={saveStatus === 'saving' || saveStatus === 'saved'} onClick={() => void saveOnline()} className="mt-3 w-full rounded-full border border-line bg-canvas px-5 py-3 text-sm font-medium disabled:opacity-50">{saveStatus === 'saving' ? 'Saving…' : saveStatus === 'saved' ? 'Saved to gallery' : user ? 'Save to gallery' : 'Sign in to save'}</button>
-            <p role={saveStatus === 'error' ? 'alert' : 'status'} className="mt-2 text-xs text-muted">{saveStatus === 'error' ? saveMessage : saveStatus === 'saved' ? 'Your image is now in My gallery.' : ''}</p>
+            <p className="mt-1 text-sm leading-relaxed text-muted">
+              {chosen.destination.kind === 'event'
+                ? 'Optional online save · goes into the event gallery, where your team can see it · 25 MB each.'
+                : `Optional online save · private by default · up to ${MAX_SAVED_CREATIONS} creations and 25 MB each.`}
+            </p>
+            {user && options.length > 1 && (
+              <label className="mt-3 block text-left text-sm font-medium">Save to
+                <select value={chosen.id} disabled={saveStatus === 'saving'} onChange={(event) => { setDestinationId(event.target.value); setSaveStatus('ready'); setSaveMessage('') }} className="gallery-input mt-1 block w-full text-sm">
+                  {options.map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}
+                </select>
+              </label>
+            )}
+            <button type="button" disabled={saveStatus === 'saving' || saveStatus === 'saved'} onClick={() => void saveOnline()} className="mt-3 w-full rounded-full border border-line bg-canvas px-5 py-3 text-sm font-medium disabled:opacity-50">{saveStatus === 'saving' ? 'Saving…' : saveStatus === 'saved' ? `Saved to ${chosen.destination.kind === 'event' ? 'the event' : 'gallery'}` : user ? (chosen.destination.kind === 'event' ? 'Save to event' : 'Save to gallery') : 'Sign in to save'}</button>
+            <p role={saveStatus === 'error' ? 'alert' : 'status'} className="mt-2 text-sm text-muted">{saveStatus === 'error' ? saveMessage : saveStatus === 'saved' ? `Your image is now in ${chosen.label}.` : ''}</p>
           </div>
           <button type="button" onClick={onBack} className="rounded-full px-6 py-2 text-sm font-medium text-muted hover:text-ink">
             Back to Review

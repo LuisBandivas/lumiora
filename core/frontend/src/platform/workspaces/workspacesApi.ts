@@ -20,7 +20,7 @@ export function toWorkspaces(rows: MembershipRow[]): Workspace[] {
 export function friendlyMessage(error: { code?: string; message: string }): string {
   switch (error.code) {
     case '42501': return 'You do not have permission to do that.'
-    case '22023': case 'P0002': case '23505': return error.message
+    case '22023': case 'P0002': case '23505': case '55006': return error.message
     default: return 'Something went wrong. Please try again.'
   }
 }

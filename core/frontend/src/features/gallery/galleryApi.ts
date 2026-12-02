@@ -7,8 +7,13 @@ const BUCKET = 'gallery-private'
 
 export interface GalleryFolder { id: string; name: string; created_at: string }
 export interface GalleryShare { token: string; creation_id: string | null; folder_id: string | null }
+/** Where a finished image is saved. The default, personal, is My gallery. */
+export type SaveDestination = { kind: 'personal' } | { kind: 'event'; workspaceId: string; folderId: string }
+
 export interface GalleryCreation {
   id: string
+  /** The uploader. Business photos belong to the workspace; this only records who saved them. */
+  owner_id?: string
   title: string
   template_id: string
   folder_id: string | null
@@ -70,8 +75,10 @@ export async function listCreations({ scope, search, cursor }: GalleryQuery, sig
   return { items, next: rows.length > GALLERY_PAGE_SIZE && last ? { created_at: last.created_at, id: last.id } : null }
 }
 
-export async function listShares() {
-  const { data, error } = await client().from('gallery_shares').select('token,creation_id,folder_id')
+/** Share links, scoped to one workspace when its id is known so My gallery never counts a business workspace's links. */
+export async function listShares(workspaceId?: string | null) {
+  const query = client().from('gallery_shares').select('token,creation_id,folder_id')
+  const { data, error } = await (workspaceId ? query.eq('workspace_id', workspaceId) : query)
   assertOk(error)
   return (data ?? []) as GalleryShare[]
 }
@@ -89,9 +96,19 @@ export async function stopSharing(token: string) {
   assertOk(error)
 }
 
+/** The message an Edge Function sent in its JSON body, or the library's generic message when there is none. */
+export async function functionErrorMessage(error: { message: string; context?: unknown }): Promise<string> {
+  const context = error.context as { json?: () => Promise<{ error?: unknown }> } | undefined
+  try {
+    const body = await context?.json?.()
+    if (typeof body?.error === 'string' && body.error) return body.error
+  } catch { /* the body was not JSON; use the generic message */ }
+  return error.message
+}
+
 export async function deleteMyAccount() {
   const { error } = await client().functions.invoke('delete-account', { method: 'POST' })
-  assertOk(error)
+  if (error) throw new Error(await functionErrorMessage(error))
   await client().auth.signOut({ scope: 'local' })
 }
 
@@ -109,21 +126,28 @@ async function makeThumbnail(png: Blob) {
   } finally { image.close() }
 }
 
-export async function saveCreation(png: Blob, title: string, templateId: string) {
+/** Storage paths for a new image: personal files live under the person's id, event files under the workspace id. */
+export function savePaths(ownerId: string, imageId: string, destination: SaveDestination) {
+  const prefix = destination.kind === 'event' ? destination.workspaceId : ownerId
+  return { png: `${prefix}/${imageId}.png`, thumbnail: `${prefix}/${imageId}-thumb.png` }
+}
+
+export async function saveCreation(png: Blob, title: string, templateId: string, destination: SaveDestination = { kind: 'personal' }) {
   const owner = await ownerId()
   if (png.type !== 'image/png') throw new Error('Only PNG creations can be saved.')
   if (png.size > MAX_SAVED_PNG_BYTES) throw new Error('This PNG is larger than the 25 MB gallery limit. Download it instead.')
-  const { count, error: countError } = await client().from('gallery_creations').select('id', { count: 'exact', head: true })
-  assertOk(countError)
-  if ((count ?? 0) >= MAX_SAVED_CREATIONS) throw new Error('Your gallery has reached its 25-creation limit.')
+  // The personal limit counts personal images only; an event's limit is enforced by the database.
+  if (destination.kind === 'personal' && (await getOverview()).total >= MAX_SAVED_CREATIONS) throw new Error('Your gallery has reached its 25-creation limit.')
   const id = crypto.randomUUID()
-  const pngPath = `${owner}/${id}.png`
-  const thumbnailPath = `${owner}/${id}-thumb.png`
+  const { png: pngPath, thumbnail: thumbnailPath } = savePaths(owner, id, destination)
   const thumbnail = await makeThumbnail(png)
   const storage = client().storage.from(BUCKET)
   const uploaded: string[] = []
   try {
-    const { error: rowError } = await client().from('gallery_creations').insert({ id, owner_id: owner, title: title.trim().slice(0, 80), template_id: templateId, png_path: pngPath, thumbnail_path: thumbnailPath, png_bytes: png.size })
+    const { error: rowError } = await client().from('gallery_creations').insert({
+      id, owner_id: owner, title: title.trim().slice(0, 80), template_id: templateId, png_path: pngPath, thumbnail_path: thumbnailPath, png_bytes: png.size,
+      ...(destination.kind === 'event' ? { folder_id: destination.folderId } : {}),
+    })
     assertOk(rowError)
     assertOk((await storage.upload(pngPath, png, { contentType: 'image/png', upsert: false })).error)
     uploaded.push(pngPath)

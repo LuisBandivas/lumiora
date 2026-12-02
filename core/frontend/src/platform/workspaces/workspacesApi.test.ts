@@ -25,6 +25,7 @@ describe('friendlyMessage', () => {
     expect(friendlyMessage({ code: '22023', message: 'Enter a valid email address' })).toBe('Enter a valid email address')
     expect(friendlyMessage({ code: 'P0002', message: 'This invitation is invalid or has expired' })).toBe('This invitation is invalid or has expired')
     expect(friendlyMessage({ code: '23505', message: 'That person is already a member' })).toBe('That person is already a member')
+    expect(friendlyMessage({ code: '55006', message: 'Delete the photos in this event first' })).toBe('Delete the photos in this event first')
   })
   it('hides unexpected errors', () => {
     expect(friendlyMessage({ message: 'TypeError: Failed to fetch' })).toBe('Something went wrong. Please try again.')

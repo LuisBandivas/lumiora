@@ -94,7 +94,6 @@ export function TeamPanel({ workspace, userId, onChanged }: Props) {
       <section aria-labelledby="your-role">
         <h2 id="your-role" className="text-xl">Your role: {ROLE_LABELS[workspace.role]}</h2>
         <p className="mt-1 text-sm text-muted">{ROLE_SUMMARIES[workspace.role]}</p>
-        <p className="mt-1 text-sm text-muted">Events and client galleries are not available yet. Roles apply to them when they arrive.</p>
       </section>
 
       {notice && <p role={notice.tone === 'error' ? 'alert' : 'status'} className={`rounded-xl border px-4 py-3 text-sm ${notice.tone === 'error' ? 'border-red-200 bg-red-50 text-red-800' : 'border-line bg-surface text-ink'}`}>{notice.text}</p>}

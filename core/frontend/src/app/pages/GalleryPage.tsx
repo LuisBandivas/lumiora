@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { FiPlus, FiFolderPlus, FiTrash2, FiDownload, FiEdit2, FiFolder, FiGrid, FiLink, FiMaximize2, FiImage, FiSearch, FiShare2, FiList, FiSettings, FiX, FiInbox } from 'react-icons/fi'
 import { useAuth } from '../../features/auth/authContext'
+import { useWorkspaces } from '../../platform/workspaces/workspaceContext'
 import { downloadBlob } from '../../features/export/downloadBlob'
 import { deleteMyAccount, downloadCreation, type GalleryCreation } from '../../features/gallery/galleryApi'
 import { CreationViewer } from '../../features/gallery/CreationViewer'
@@ -25,7 +26,9 @@ function IconButton({ label, onClick, disabled, active, danger, children }: { la
 
 export function GalleryPage({ onCreate, onLogin }: { onCreate: () => void; onLogin: () => void }) {
   const { user, loading: authLoading } = useAuth()
-  const gallery = useGallery(!!user)
+  const { personal, loading: workspacesLoading } = useWorkspaces()
+  // Waits briefly for the workspace list so the share count is scoped to My gallery; if the list fails the gallery still loads.
+  const gallery = useGallery(!!user && !workspacesLoading, personal?.id ?? null)
   const { overview, items, scope, hasMore, loadMore } = gallery
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [dialog, setDialog] = useState<DialogState | null>(null)

@@ -1,5 +1,21 @@
 import { describe, expect, it } from 'vitest'
-import { assignableRoles, can, canManageMember, type WorkspaceAction, type WorkspaceRole } from './permissions'
+import { assignableRoles, can, canDeletePhoto, canManageMember, type WorkspaceAction, type WorkspaceRole } from './permissions'
+
+describe('canDeletePhoto', () => {
+  it('lets owners and admins delete any photo', () => {
+    expect(canDeletePhoto('owner', 'me', 'someone-else')).toBe(true)
+    expect(canDeletePhoto('admin', 'me', 'someone-else')).toBe(true)
+  })
+  it('lets an operator delete only their own photo', () => {
+    expect(canDeletePhoto('operator', 'me', 'me')).toBe(true)
+    expect(canDeletePhoto('operator', 'me', 'someone-else')).toBe(false)
+    expect(canDeletePhoto('operator', 'me', undefined)).toBe(false)
+  })
+  it('never lets a viewer or a non-member delete', () => {
+    expect(canDeletePhoto('viewer', 'me', 'me')).toBe(false)
+    expect(canDeletePhoto(null, 'me', 'me')).toBe(false)
+  })
+})
 
 describe('can', () => {
   it('matches the database permission table', () => {
