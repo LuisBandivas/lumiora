@@ -111,7 +111,12 @@ Implemented and verified locally in `20261202170000_unified_gallery_access.sql`;
 - **Storage:** no new policy was needed. The Phase 5 rules already accept `<workspace_id>/…` for any member, including a personal workspace, so new personal files can use the personal workspace id. Legacy `<user_id>/…` files keep working through the legacy rules, and nothing is moved or deleted. Moving legacy files and dropping those rules is **Open** and unscheduled.
 - **Account deletion:** `delete-account` now clears files under both the personal workspace id and the user id.
 - **Tests:** `galleries.test.sql` (46 assertions, mostly characterization tests for personal behavior) and `tests/galleries-api.test.mjs` (7 API tests through the real Storage API and Edge Functions). No existing test changed, not even an error code. Weakening three rules was caught; a fourth weakening (allowing photo edits in business workspaces) exposed a missing assertion, which was added and then caught.
-- **Still to do:** frontend (shared photo grid and viewer with tests first, a "Links" tab for owners and admins, and saving personal photos under the workspace prefix with a legacy fallback).
+- **Frontend (built and verified locally in a browser; not deployed):**
+  - **Shared pieces:** one `PhotoGrid` and one `PhotoViewer` now serve My gallery and event galleries. My gallery's behavior was pinned first with 25 characterization tests written against the unchanged code; they passed unchanged after the refactor. Event galleries gained photo-to-photo navigation.
+  - **Personal saves:** new personal photos are stored under the personal workspace id when it is known, and under the older per-person path otherwise, so saving never waits on workspace data. Checked in the browser: the saved photo's files sit under the personal workspace id, and My gallery reads them back.
+  - **Links tab:** owners and admins see a fourth tab, **Links**, listing every active client link (event or single photo) with when it was created and whether its event is archived, with Copy link and a confirmed Stop sharing. Operators and viewers never see the tab. The Business interface still offers links for whole event galleries only.
+  - **Also fixed:** the duplicated photo count in template subtitles (U9) was fixed in the earlier hardening pass and shows correctly here.
+  - Tests: 170 unit and component tests in total. Weakening three new rules (Links tab for everyone, personal files ignoring the workspace prefix, Stop sharing doing nothing) each failed the right tests.
 
 ## Phases
 

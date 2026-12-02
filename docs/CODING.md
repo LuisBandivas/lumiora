@@ -37,7 +37,7 @@ npm run build
 npm test
 ```
 
-`npm run build` includes TypeScript checking. `npm test` runs the unit and component tests (115 at the last count): the template catalog and its geometry, selection URL validation, photo slot placement, edit and overlay data, upload overlap/cancellation/error recovery, role permissions, and the Team, Events, Business and Export screens. Backend checks (`supabase test db` and `npm test` in `core/backend`) are described in `core/backend/README.md`. On Windows with PowerShell script execution disabled, use `npm.cmd` for these commands. Report any check that could not run and why.
+`npm run build` includes TypeScript checking. `npm test` runs the unit and component tests (170 at the last count): the template catalog and its geometry, selection URL validation, photo slot placement, edit and overlay data, upload overlap/cancellation/error recovery, role permissions, and the Team, Events, Links, Business, Export and My gallery screens with their shared photo grid and viewer. Backend checks (`supabase test db` and `npm test` in `core/backend`) are described in `core/backend/README.md`. On Windows with PowerShell script execution disabled, use `npm.cmd` for these commands. Report any check that could not run and why.
 
 There is no automated browser test in the repository. The camera, upload, drag, export and responsive behavior were checked once by hand-driving Edge with Playwright and a fake camera (26 steps across the whole journey on desktop and a 390 px phone, including a real PNG download compared with the preview). That script is not committed. Adding browser automation to the project is still **Open**; until then, repeat that pass in a real browser after changes to capture, the editor or export.
 
