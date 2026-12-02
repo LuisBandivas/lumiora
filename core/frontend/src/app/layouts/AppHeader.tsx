@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+﻿import { useEffect, useState } from 'react'
 import { useAuth } from '../../features/auth/authContext'
 import { BrandMark } from './BrandMark'
 
@@ -38,7 +38,7 @@ export function AppHeader({ onHome, isHome = false, onTemplates, onLogin, onGall
         Skip to content
       </a>
       <div className="site-nav">
-        <button type="button" onClick={() => { close(); onHome() }} aria-label="Ephemora, return to start" className="group flex min-w-0 items-center gap-3 rounded-xl text-left">
+        <button type="button" onClick={() => { close(); onHome() }} aria-label="Ephemora, return to start" className="site-brand group flex min-w-0 items-center gap-3 rounded-lg text-left">
           <BrandMark />
           <span className="flex min-w-0 flex-col">
             <span className="font-editorial text-xl leading-tight group-hover:text-accent sm:text-2xl">Ephemora</span>
@@ -55,23 +55,24 @@ export function AppHeader({ onHome, isHome = false, onTemplates, onLogin, onGall
           <span aria-hidden="true" className="site-menu-icon" />
         </button>
         <div id="site-menu" className="site-menu" data-open={menuOpen}>
-          {isHome && <nav aria-label="Main navigation" className="landing-nav-links">
-            <a href="#how-it-works" onClick={close}>How it works</a>
-            <a href="#templates" onClick={close}>Templates</a>
-          </nav>}
           <div className="site-actions">
-            {onGallery && <button type="button" onClick={() => { close(); onGallery() }} className="site-link">My gallery</button>}
+            {onGallery && <button type="button" onClick={() => { close(); onGallery() }} className="site-link">
+              My gallery
+            </button>}
             {!user && onLogin && <button type="button" onClick={() => { close(); onLogin() }} className="site-link site-link-muted">Sign in</button>}
             {user && <>
-              <span className="site-user-email" title={user.email ?? undefined}>{user.email}</span>
-              <button type="button" onClick={() => { close(); void handleSignOut() }} className="site-link site-link-outline">Sign out</button>
+              <span className="site-user" title={user.email ?? undefined}>
+                <span aria-hidden="true" className="site-avatar">{(user.email ?? '?').charAt(0)}</span>
+                <span className="site-user-email">{user.email}</span>
+              </span>
+              <button type="button" onClick={() => { close(); void handleSignOut() }} className="site-link site-link-outline">
+                Sign out
+              </button>
             </>}
-            <p className="site-privacy-pill" title="Photos stay here until you choose to save online">
-              <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-sage" />
-              <span className="xl:hidden">Private by default</span>
-              <span className="hidden xl:inline">Photos stay here until you choose to save online</span>
-            </p>
-            {isHome && onTemplates && <button type="button" onClick={() => { close(); onTemplates() }} className="landing-nav-cta">Get started <span aria-hidden="true">↗</span></button>}
+            {isHome && onTemplates && <button type="button" onClick={() => { close(); onTemplates() }} className="landing-nav-cta">
+              Get started
+              <span aria-hidden="true" className="landing-nav-cta-arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14" /><path d="m13 6 6 6-6 6" /></svg></span>
+            </button>}
           </div>
         </div>
       </div>
