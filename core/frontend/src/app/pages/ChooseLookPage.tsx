@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { categories, photoCountLabel } from '../../features/templates/catalog'
+import { categories, nameShowsCount, photoCountLabel, templateSummary } from '../../features/templates/catalog'
 import { TemplatePreview } from '../../features/templates/TemplatePreview'
 import { useTemplateSelection } from '../../features/templates/useTemplateSelection'
 import { navigateTabs } from '../../components/ui/tabNavigation'
@@ -119,7 +119,7 @@ export function ChooseLookPage({ selection, onContinue }: Props) {
         <div className="mt-6 text-center" aria-live="polite">
           <p className="journey-template-name text-xl">{template.name}</p>
           <p className="text-sm text-muted">
-            {photoCountLabel(template.photoCount)} · {index + 1} / {options.length}
+            {nameShowsCount(template) ? '' : `${photoCountLabel(template.photoCount)} · `}{index + 1} / {options.length}
           </p>
         </div>
 
@@ -129,7 +129,7 @@ export function ChooseLookPage({ selection, onContinue }: Props) {
               <button
                 type="button"
                 onClick={() => selectTemplate(t)}
-                aria-label={`${t.name}, ${photoCountLabel(t.photoCount)}`}
+                aria-label={templateSummary(t)}
                 aria-current={t.id === template.id}
                 className="grid size-11 place-items-center rounded-full"
               >

@@ -9,7 +9,10 @@ export default defineConfig({
     tailwindcss(),
   ],
   test: {
+    // Logic tests run in node. A component test opts in to a browser-like DOM with
+    // `// @vitest-environment jsdom` on its first line.
     environment: 'node',
-    include: ['src/**/*.test.ts'],
+    include: ['src/**/*.test.{ts,tsx}'],
+    setupFiles: ['./src/test/setup.ts'],
   },
 })

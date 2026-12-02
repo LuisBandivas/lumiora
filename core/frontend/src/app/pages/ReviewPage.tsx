@@ -1,6 +1,6 @@
 import { motion } from 'motion/react'
 import type { PhotoSession } from '../../features/camera/usePhotoSession'
-import { photoCountLabel, type Template } from '../../features/templates/catalog'
+import { templateSummary, type Template } from '../../features/templates/catalog'
 import { CompositionPreview } from '../../features/editor/CompositionPreview'
 import type { EditSession } from '../../features/editor/useEditSettings'
 import { useMotionPlayback } from '../../features/camera/useMotionPlayback'
@@ -23,7 +23,7 @@ export function ReviewPage({ template, photos, edits, onEdit, onContinue }: Prop
           Review
         </h1>
         <p className="mt-2 text-muted">
-          {photos.hasMotion ? 'Preview your image and motion clip.' : 'Preview your image.'} {template.name} · {photoCountLabel(template.photoCount)}.
+          {photos.hasMotion ? 'Preview your image and motion clip.' : 'Preview your image.'} {templateSummary(template)}.
         </p>
       </div>
 

@@ -1,6 +1,28 @@
 import { describe, expect, it } from 'vitest'
 import { filterPresets, framePresets } from '../editor/presets'
-import { categories, findTemplate, templates, templatesIn } from './catalog'
+import { categories, findTemplate, nameShowsCount, templateSummary, templates, templatesIn } from './catalog'
+
+describe('templateSummary', () => {
+  it('shows the photo count exactly once for every template', () => {
+    for (const t of templates) {
+      const summary = templateSummary(t)
+      const counts = summary.match(/\b\d+ photos?\b/g) ?? []
+      expect(counts, summary).toHaveLength(1)
+    }
+  })
+
+  it('does not repeat a count the name already carries', () => {
+    const blank = templates.find((t) => t.id === 'blank-1')!
+    expect(nameShowsCount(blank)).toBe(true)
+    expect(templateSummary(blank)).toBe('Blank · 1 photo')
+  })
+
+  it('adds the count to names that do not carry one', () => {
+    const strip = templates.find((t) => t.id === '2-cut')!
+    expect(nameShowsCount(strip)).toBe(false)
+    expect(templateSummary(strip)).toBe('2-cut strip · 2 photos')
+  })
+})
 import { aspectFor, compositionGeometry, DEFAULT_LAYOUT } from './layout'
 
 describe('template catalog', () => {

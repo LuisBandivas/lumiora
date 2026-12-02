@@ -96,3 +96,10 @@ export const findTemplate = (id: string | null) => templates.find((t) => t.id ==
 export const findCategory = (id: string | null) => categories.find((c) => c.id === id)
 
 export const photoCountLabel = (n: number) => (n === 1 ? '1 photo' : `${n} photos`)
+
+/** Names such as "Blank · 2 photos" already carry the count; others, such as "2-cut strip", do not. */
+export const nameShowsCount = (t: Pick<Template, 'name' | 'photoCount'>) => t.name.includes(photoCountLabel(t.photoCount))
+
+/** A name with the photo count exactly once. */
+export const templateSummary = (t: Pick<Template, 'name' | 'photoCount'>) =>
+  nameShowsCount(t) ? t.name : `${t.name} · ${photoCountLabel(t.photoCount)}`
