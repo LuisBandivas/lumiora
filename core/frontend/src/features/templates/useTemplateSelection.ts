@@ -22,7 +22,7 @@ export function resolveSelection(search: string): Selection {
   const rawCategory = params.get('category')
   const rawTemplate = params.get('template')
 
-  const category = findCategory(rawCategory)?.id ?? 'create'
+  const category = findCategory(rawCategory)?.id ?? 'photostrips'
   const requested = findTemplate(rawTemplate)
   const options = templatesIn(category)
   const template = requested && requested.category === category ? requested : options[0]
@@ -38,14 +38,19 @@ export function resolveSelection(search: string): Selection {
   }
 }
 
-function writeUrl(selection: Selection, mode: 'push' | 'replace') {
-  if (window.location.pathname === '/') return
-
+/** The address for a selection, or null when the current page is not the creation journey and must keep its own address. */
+export function selectionUrl(selection: Selection, pathname: string): string | null {
+  if (pathname !== '/create') return null
   const params = new URLSearchParams({
     category: selection.category,
     template: selection.template.id,
   })
-  const url = `/create?${params.toString()}`
+  return `/create?${params.toString()}`
+}
+
+function writeUrl(selection: Selection, mode: 'push' | 'replace') {
+  const url = selectionUrl(selection, window.location.pathname)
+  if (!url) return
   if (mode === 'push') window.history.pushState(null, '', url)
   else window.history.replaceState(null, '', url)
 }
@@ -94,5 +99,6 @@ export function useTemplateSelection() {
     next: () => step(1),
     previous: () => step(-1),
     selectTemplate: (template: Template) => update(selection.category, template),
+    restoreTemplate: (template: Template) => update(template.category, template),
   }
 }

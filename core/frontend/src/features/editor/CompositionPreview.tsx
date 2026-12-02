@@ -54,6 +54,9 @@ export function CompositionPreview({
           width: '100%',
           aspectRatio: String(template.aspect),
           background: frame.background,
+          backgroundImage: edits.backgroundUrl ? `url(${JSON.stringify(edits.backgroundUrl)})` : undefined,
+          backgroundSize: 'cover',
+          backgroundPosition: 'center',
           containerType: 'inline-size',
         }}
       >

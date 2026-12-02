@@ -128,13 +128,13 @@ export function OverlayPanel({ edits, textColor, selected, onSelect }: Props) {
             />
           </div>
 
-          <ChoiceGroup
+          {selected.kind !== 'image' && <ChoiceGroup
             legend="Color"
             name="overlay-color"
             value={selected.color}
             choices={colorChoices}
             onChange={(color) => updateOverlay(selected.id, { color })}
-          />
+          />}
 
           <div>
             <button

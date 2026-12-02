@@ -4,7 +4,7 @@
 
 ## Main journey
 
-**Authentication:** Sign in opens a modal over the current app screen; direct `/login` and `/signup` links open the matching dialog over the home screen. The dialog supports email/password sign-in and Google OAuth. Sign-up collects first name, last name, username, email, and password; when email confirmation is enabled, it tells the person to check their inbox. Closing the dialog returns to the screen behind it. Authenticated users can sign out from the app header. Sign-in is optional and does not gate the browser-local photo journey. Enterprise SSO remains **Open**.
+**Authentication:** Sign in opens a modal over the current app screen; direct `/login` and `/signup` links open the matching dialog over the home screen. The dialog supports email/password sign-in and shows Google OAuth only when the active Supabase environment enables that provider. Sign-up collects first name, last name, username, email, and password; when email confirmation is enabled, it tells the person to check their inbox. Closing the dialog returns to the screen behind it. Authenticated users can sign out from the app header. Sign-in is optional and does not gate the browser-local photo journey. Enterprise SSO remains **Open**.
 
 ```mermaid
 flowchart LR
@@ -28,7 +28,11 @@ flowchart LR
 | Capture or upload | Source choice, camera preview or local file input, filled slots | Permission request, ready, counting, capturing, file validation, denied, unavailable, error |
 | Customize | Strip preview and editing controls | Default, edited, processing error |
 | Review | Final preview and back/continue actions | Ready, rendering error |
-| Export | Download action; later gallery and sharing actions if approved | Ready, exporting, export error, downloaded |
+| Export | Separate Download and Save to gallery actions; gallery and sharing actions follow when connected | Ready, exporting, export error, downloaded; online save and failure |
+
+**Gallery direction (implemented locally, cloud deployment pending):** The gallery is a private history with owner-managed folders and an All creations view, including empty, loading, and error states. Uploaded backgrounds and stickers appear in Customize instead of the gallery. Export has separate Download and Save to gallery actions; there is no save checkbox. A guest who chooses Save signs in, returns to Export with their creation intact, then confirms Save to upload. A save stores the finished PNG and thumbnail. A QR code opens a view-only page for one image or a selected folder without recipient sign-in. A share stays active until revoked. Deleting a folder makes its images unfiled; deleting an image removes its stored files and disables its share link.
+
+**Gallery navigation and organization:** Put My gallery in the header. A guest selecting it sees a sign-in prompt. Each saved creation belongs to at most one folder, and new saves start unfiled. All creations includes images from every folder. Owners can create and rename folders, move images between them, and delete folders without deleting their images. A shared folder page reflects current contents, including later additions; the share UI must make that effect clear before enabling it.
 
 **Implemented capture clip behavior:** Camera capture pairs the still photo in a slot with a silent clip of the three-second countdown. Uploaded photos have no capture clip. Filled camera slots loop their capture clips together on the Capture screen. Review loops one roughly three-second composition clip with all captured slots moving simultaneously and still-only slots remaining still. The composition clip matches the PNG's frame, filter, caption, and stickers. Export offers that clip alongside the PNG only when at least one slot has motion. If clip recording fails but the photo succeeds, show that the slot has a photo without a clip and offer a retake. The download controls are separate actions.
 
@@ -78,7 +82,7 @@ The shell uses an Ephemora wordmark and a small photo-frame mark. The header giv
 - Consistent spacing and type scale, with readable labels before decorative typography.
 - Motion can make the countdown and screen changes feel playful; respect reduced motion settings.
 
-The chosen color and type tokens live in `core/frontend/src/index.css`. Spacing, radius and focus treatment can be refined after desktop and mobile visual review.
+The chosen color and type tokens live in `core/frontend/src/styles/index.css`. Spacing, radius and focus treatment can be refined after desktop and mobile visual review.
 
 ## Accessibility review for every screen
 

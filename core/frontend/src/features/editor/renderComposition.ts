@@ -34,8 +34,15 @@ export function assertCanvasFilter(template: Template, edits: EditSettings) {
 
 export function loadImage(url: string) {
   const image = new Image()
+  image.crossOrigin = 'anonymous'
   image.src = url
   return image.decode().then(() => image)
+}
+
+export async function loadEditImages(edits: EditSettings) {
+  const urls = [edits.backgroundUrl, ...edits.overlays.filter((item) => item.kind === 'image').map((item) => item.src)].filter((url): url is string => Boolean(url))
+  const images = await Promise.all([...new Set(urls)].map(async (url) => [url, await loadImage(url)] as const))
+  return new Map(images)
 }
 
 /** Renders the composition to a PNG from the original photos and edit choices. */
@@ -50,7 +57,8 @@ export async function renderComposition(template: Template, slots: (string | nul
   const context = canvas.getContext('2d')
   if (!context) throw new Error('Canvas is unavailable')
   const images = await Promise.all(slots.map((url) => (url ? loadImage(url) : null)))
-  drawCompositionFrame(context, template, images, edits, width, height)
+  const editImages = await loadEditImages(edits)
+  drawCompositionFrame(context, template, images, edits, width, height, [], editImages)
   return new Promise((resolve, reject) => {
     canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('Could not encode the image'))), 'image/png')
   })

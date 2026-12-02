@@ -135,6 +135,12 @@ export function usePhotoSession(template: Template) {
 
   return {
     clearAll,
+    restore: (id: string, restored: { photos: Slots; clips: Slots; cameras: (CameraFacing | null)[]; timer: TimerSeconds }) => {
+      setStore((s) => ({ ...s, [id]: restored.photos }))
+      setClipStore((s) => ({ ...s, [id]: restored.clips }))
+      setCameraStore((s) => ({ ...s, [id]: restored.cameras }))
+      setTimerStore((s) => ({ ...s, [id]: restored.timer }))
+    },
     slots,
     clips,
     cameras,

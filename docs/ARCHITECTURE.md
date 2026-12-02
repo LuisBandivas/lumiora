@@ -58,11 +58,19 @@ Do not put service credentials in client code. Public client configuration, if l
 
 Supabase Auth is an optional identity layer. The current frontend supports email/password signup and sign-in plus Google OAuth. Signup metadata includes first name, last name, and username; account profile persistence and username uniqueness are not implemented. Sign-in and signup render in a modal over the app; OAuth and email confirmation return to `/login` to reopen that modal. The photo journey remains available without an account, and photos are not sent to Supabase.
 
-The frontend reads `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` from `core/frontend/.env.local`. Keep `.env.local` ignored and commit only `.env.example`. Configure the Supabase Site URL and allowed redirect URLs for each deployment, and configure Google's OAuth callback to the Supabase project's `/auth/v1/callback` endpoint. The Supabase publishable key is intended for browser use; a service-role key is not.
+The frontend reads `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` from `core/frontend/.env.local` and connects directly to the hosted Supabase project during development. Keep `.env.local` ignored and commit only `.env.example`. Configure the Supabase Site URL and allowed redirect URLs for each deployment, and configure Google's OAuth callback to the Supabase project's `/auth/v1/callback` endpoint. The Supabase publishable key is intended for browser use; a service-role key is not.
 
 ## Future service boundary
 
-An optional account/gallery/sharing phase may add authentication, database metadata, and image storage. Keep the client-facing operations explicit, such as `saveStrip`, `listStrips`, and `deleteStrip`, so the browser-only flow does not depend on cloud availability. Storage permissions and share-link lifetime need a separate decision before implementation.
+The gallery/sharing phase uses the existing Supabase project for private gallery records and image storage, adding trusted server code where sharing or account deletion requires it. Keep the client-facing operations explicit, such as `saveCreation`, `listCreations`, and `deleteCreation`, so the browser-only flow does not depend on cloud availability. An online save happens only after Save to gallery is confirmed. Creations remain private by default; view-only image and folder links remain active until revoked. Deleting a creation must remove its PNG and thumbnail and disable sharing. Account deletion must also remove saved images, folders, and share links. Private access is enforced with owner-scoped database and Storage policies; sharing access still needs a trusted boundary.
+
+**Gallery implementation (deployment pending):** `core/backend/supabase/migrations/` creates owner-scoped folder, creation, share, and custom-asset tables plus private Storage buckets and row-level policies. The database enforces 25 saved creations; the gallery bucket enforces 25 MB PNGs. The browser renders and uploads a finished PNG and thumbnail only after Save to gallery. Share tokens live in owner-only records; the public `shared-gallery` Edge Function checks the token on every metadata and image request and uses no-store responses, so revoked links cannot request images again. The `delete-account` function verifies the caller, removes their Storage objects, then deletes their Auth user so database rows cascade. Neither function exposes the service key to the browser.
+
+For redirect-based sign-in from Export, the current photo, clip, and edit data are temporarily stored in this browser's IndexedDB and restored after the redirect. This local draft is removed after restoration; it is never sent to Supabase by signing in. A person still confirms Save to gallery after returning.
+
+## Tenancy direction (approved, not built)
+
+The target is workspace-based multi-tenancy in the existing Supabase modular monolith: workspaces own content, membership and fixed roles are enforced in Postgres RLS and Edge Functions, and workspaces are save destinations that camera, editor and export never depend on. Today ownership is `owner_id` on gallery tables and `<user_id>/` Storage paths; those stay until a verified replacement exists. Details and phases are in [ADR 0001](adr/0001-workspace-tenancy.md). Local verification of RLS and Edge Functions is described in [core/backend/README.md](../core/backend/README.md).
 
 ## Open decisions
 
@@ -70,4 +78,4 @@ An optional account/gallery/sharing phase may add authentication, database metad
 - Whether enterprise SSO (such as SAML) is needed; the current Google OAuth integration is social login, not enterprise SSO.
 - Image representation during editing and maximum in-memory image size.
 - Whether local draft persistence is useful, and its privacy implications.
-- Cloud image retention, access control, link expiry, and deletion semantics.
+- Production verification of gallery access policies, share revocation, and account deletion. The intended semantics are settled in [Features](FEATURES.md); the Supabase migrations and functions have not yet been exercised against the hosted project.

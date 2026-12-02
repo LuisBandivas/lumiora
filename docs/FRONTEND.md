@@ -10,8 +10,9 @@ The app lives in `core/frontend`. `package.json` provides `dev`, `build`, `lint`
 
 The shell follows the [UI](UI.md) journey. The root path (`/`) opens a four-section landing page with a hero, how-it-works steps, template showcase, and closing CTA. The hero and top navigation offer template entry; the hero also offers a blank-layout entry. The showcase cycles through three illustrative sample compositions using keyboard-accessible controls. Choosing either entry opens `/create` and the five-step journey; `/create` restores valid category and template query parameters. No router is installed.
 
-- `src/App.tsx` holds the landing state and journey step (`home`, `select`, `source`, `customize`, `review`, `export`) in React state and owns the template selection hook, so the choice survives step changes. `features/templates/StartPage.tsx` renders the landing sections and interactive sample-composition selector. `components/layout/AppHeader.tsx` shows landing-specific section links and the top-bar CTA on `/`.
-- `src/app/journey.ts` defines the five steps. `components/layout/` holds `AppHeader`, `StepIndicator` (earlier steps are clickable, later ones disabled) and `AppFooter`.
+- `src/app/App.tsx` holds the landing state and journey step (`home`, `select`, `source`, `customize`, `review`, `export`) in React state and owns the template selection hook, so the choice survives step changes. `src/app/pages/` contains the landing page and the five journey screens. These page components compose domain UI and behavior from `features/` without owning feature logic.
+- `src/app/journey.ts` defines the five steps. `src/app/layouts/` holds `AppHeader`, `StepIndicator` (earlier steps are clickable, later ones disabled), `AppFooter`, and their shared `BrandMark`.
+- `src/components/ui/` holds generic reusable controls and keyboard navigation helpers. `src/features/` keeps domain components, hooks, pure logic and colocated tests grouped by auth, camera, editor, export and templates. `src/features/auth/supabaseClient.ts` owns the browser auth client. `src/styles/index.css` contains global application styles; `src/main.tsx` is the browser entry point.
 - `features/templates/` holds:
   - `catalog.ts`, the 18-template first-release catalog (see [Features](FEATURES.md#first-release-template-catalog)). Each template has its photo count, columns, a layout, a derived export aspect ratio and default frame and filter IDs.
   - `layout.ts`, the layout proportions (padding, gap, caption band and font size as a percent of composition width) and `aspectFor`, which derives a template's aspect ratio from the photo shape. Previews and the export renderer both read these, so they stay in step.
@@ -19,11 +20,11 @@ The shell follows the [UI](UI.md) journey. The root path (`/`) opens a four-sect
   - `TemplatePreview.tsx`, which draws a template with empty slots through `CompositionPreview`, so the preview shows its real geometry and default look.
   - `ChooseLook.tsx`, the landing and Choose look screen; an empty selection URL defaults to Create Your Own and Blank · 1 photo.
 - All five journey screens are implemented. The placeholder page was removed.
-- `features/auth/AuthProvider.tsx` owns the optional Supabase Auth session and exposes email/password, signup, Google OAuth, and sign-out operations to the login dialog and app header. `features/auth/LoginScreen.tsx` is rendered as a native modal dialog, preserving the current home or creation screen underneath it. Direct `/login` and `/signup` URLs open the corresponding modal over home. `lib/supabase.ts` creates the browser client from the frontend's public Vite environment variables. Auth does not gate the photo journey or upload photos.
-- `features/editor/ReviewScreen.tsx` shows the final `CompositionPreview` with **Continue to export** and **Edit**.
+- `features/auth/AuthProvider.tsx` owns the optional Supabase Auth session and exposes email/password, signup, Google OAuth, and sign-out operations to the login dialog and app header. `features/auth/LoginScreen.tsx` is rendered as a native modal dialog, preserving the current home or creation screen underneath it. Direct `/login` and `/signup` URLs open the corresponding modal over home. Auth does not gate the photo journey or upload photos.
+- `src/app/pages/ReviewPage.tsx` shows the final `CompositionPreview` with **Continue to export** and **Edit**.
 - `features/export/` implements Export. `ExportScreen.tsx` has the states `ready`, `exporting`, `downloaded` and `error`, with **Try again** on failure. `editor/renderComposition.ts` draws the PNG on a canvas from the original photos and the edits, using the same proportions as the preview (`templates/layout.ts`). It also draws stickers and text. `downloadBlob.ts` triggers the download. **Start over** releases every photo and resets the edits.
 - Export checks that the browser's canvas really applies filters, because Safari accepts `ctx.filter` without applying it. If it does not, an export with a filter fails with a message instead of producing an image that differs from the preview.
-- Application UI tokens (colors, font, radius, focus ring, reduced motion) are in `src/index.css`. They are a first pass pending wireframe review.
+- Application UI tokens (colors, font, radius, focus ring, reduced motion) are in `src/styles/index.css`. They are a first pass pending wireframe review.
 - The landing page's paper, blush and garden accents carry into the five-step creation flow through shared `journey-screen` styles. Choose look places the selected preview on a soft paper stage; Capture or upload separates the source controls and photo slots into lightly tinted cards. The composition and camera imagery remain the visual focus.
 - `features/camera/` implements Capture or upload:
   - `usePhotoSession.ts` keeps image slots per template ID as object URLs, with an active slot. Switching template neither loses photos nor mismatches slot counts. Slots are not persisted, so a refresh clears them.
@@ -75,6 +76,8 @@ Create files when the feature needs them. Keep code for a feature together, incl
 
 ## State and flow
 
+**Gallery and custom asset client:** `/gallery` is outside the five-step creation journey. Signed-in users can save, list, download, organize, delete, and share creations or folders; QR links open a view-only `/share/<token>` page. Export renders the PNG and a browser-local thumbnail only after Save to gallery. Customize lets signed-in users upload PNG or WebP background and sticker assets, then apply them to the preview and export. Account deletion is available from the gallery. The Supabase migrations and Edge Functions in `core/backend/supabase/` must be deployed before these cloud actions work. The local editing journey still requires no account.
+
 Start with local React state for isolated controls. A session-wide model should hold the selected template ID, ordered image slots, and edit settings. The template catalog defines stable IDs, category, slot count, geometry, and defaults. Keep user edits separate from those defaults; changing a frame color or filter does not change the template's photo count. Add a state library only if cross-screen state becomes hard to maintain with the simpler model. Keep temporary UI state, such as an open panel, separate from image data and export settings.
 
 Prefer explicit journey states (`select`, `source`, `customize`, `review`, `export`) and explicit capture states (`requesting`, `ready`, `counting`, `capturing`, `error`) over several unrelated booleans. Preserve enough information to retry camera acquisition or one photo slot after failure.
@@ -96,7 +99,7 @@ Tailwind is installed. Introduce design tokens for the minimal, light-themed app
 
 ## Environment
 
-Use Vite client environment variables only for values safe to expose in a built browser bundle. `core/frontend/.env.example` lists the Supabase URL and publishable key names. Keep real values in the ignored `core/frontend/.env.local`; never put a service-role key in a Vite variable. The photo journey still works without cloud credentials.
+Use Vite client environment variables only for values safe to expose in a built browser bundle. `core/frontend/.env.example` lists the Supabase URL and publishable key names. Keep the hosted project values in the ignored `core/frontend/.env.local`; never put a service-role key in a Vite variable. Run the frontend with `npm.cmd run dev` from `core/frontend`; it connects directly to hosted Supabase without a local backend process. The photo journey still works without cloud credentials.
 
 ## Open choices
 

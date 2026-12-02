@@ -19,3 +19,7 @@ pnpm-debug.log*
 .scratch/
 .browser-cache.local/
 .browser-check.local/
+
+# Supabase CLI local state
+core/backend/supabase/.branches/
+core/backend/supabase/.temp/

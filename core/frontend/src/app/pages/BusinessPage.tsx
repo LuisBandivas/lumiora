@@ -1,0 +1,111 @@
+import { useState, type FormEvent } from 'react'
+import { useAuth } from '../../features/auth/authContext'
+import { navigateTabs } from '../../components/ui/tabNavigation'
+import { PromptDialog } from '../../features/gallery/Dialogs'
+import { SettingsPanel } from '../../features/team/SettingsPanel'
+import { TeamPanel } from '../../features/team/TeamPanel'
+import { useWorkspaces } from '../../platform/workspaces/workspaceContext'
+import { ROLE_LABELS } from '../../platform/workspaces/permissions'
+import { createBusinessWorkspace } from '../../platform/workspaces/workspacesApi'
+
+type Tab = 'team' | 'settings'
+const tabs: { id: Tab; label: string }[] = [{ id: 'team', label: 'Team' }, { id: 'settings', label: 'Settings' }]
+
+export function BusinessPage({ onLogin, onGallery }: { onLogin: () => void; onGallery: () => void }) {
+  const { user, loading: authLoading } = useAuth()
+  const { businesses, current, loading, error, setCurrent, refresh } = useWorkspaces()
+  const [tab, setTab] = useState<Tab>('team')
+  const [creating, setCreating] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [createError, setCreateError] = useState('')
+  const [firstName, setFirstName] = useState('')
+
+  async function create(name: string) {
+    setBusy(true)
+    setCreateError('')
+    try {
+      const id = await createBusinessWorkspace(name)
+      setCurrent(id)
+      await refresh()
+      setTab('team')
+      setCreating(false)
+      setFirstName('')
+    } catch (reason) {
+      setCreateError(reason instanceof Error ? reason.message : 'Could not create the workspace.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const submitFirst = (event: FormEvent) => {
+    event.preventDefault()
+    if (firstName.trim()) void create(firstName.trim())
+  }
+
+  return (
+    <section className="gallery-page flex w-full flex-1 flex-col px-3 py-6 sm:px-6 sm:py-10 lg:px-10" aria-labelledby="business-heading">
+      {authLoading || (user && loading && businesses.length === 0) ? <div className="gallery-state" role="status">Loading your workspaces…</div>
+        : !user ? (
+          <div className="gallery-state gallery-state-compact">
+            <h1 id="business-heading" className="text-3xl">Ephemora for photo booth businesses</h1>
+            <p className="mt-2 max-w-md text-muted">Sign in to create a business workspace and invite your team. Your personal creations stay separate and private.</p>
+            <button type="button" onClick={onLogin} className="gallery-btn gallery-btn-primary gallery-btn-lg mt-5">Sign in</button>
+          </div>
+        ) : error ? (
+          <div className="gallery-state gallery-state-compact" role="alert">
+            <h1 id="business-heading" className="text-3xl">Workspaces could not load</h1>
+            <p className="mt-2 text-sm text-muted">{error}</p>
+            <button type="button" onClick={() => void refresh()} className="gallery-btn gallery-btn-primary mt-5">Try again</button>
+          </div>
+        ) : !current ? (
+          <div className="mx-auto w-full max-w-xl">
+            <p className="text-xs font-semibold uppercase tracking-[.22em] text-[#a26f65]">Business</p>
+            <h1 id="business-heading" className="mt-3 text-3xl sm:text-4xl">Run photo booths with a team</h1>
+            <p className="mt-3 text-muted">A business workspace lets you invite operators and keep client work apart from your personal gallery. Event tools and client galleries are not available yet; today you can set up the workspace and your team.</p>
+            <form onSubmit={submitFirst} className="mt-6 flex flex-wrap items-end gap-2">
+              <label className="min-w-0 flex-1 text-sm font-medium">Business name
+                <input value={firstName} onChange={(event) => setFirstName(event.target.value)} maxLength={80} placeholder="For example, Golden Hour Booths" className="gallery-input mt-1 w-full" />
+              </label>
+              <button type="submit" disabled={busy || !firstName.trim()} className="gallery-btn gallery-btn-primary gallery-btn-lg">{busy ? 'Creating…' : 'Create workspace'}</button>
+            </form>
+            {createError && <p role="alert" className="mt-3 text-sm text-red-800">{createError}</p>}
+            <p className="mt-6 text-sm text-muted">Your personal gallery is not part of a business workspace. <button type="button" onClick={onGallery} className="font-medium text-ink underline underline-offset-4">Go to My gallery</button></p>
+          </div>
+        ) : (
+          <div className="mx-auto w-full max-w-3xl">
+            <p className="text-xs font-semibold uppercase tracking-[.22em] text-[#a26f65]">Business</p>
+            <h1 id="business-heading" className="mt-2 text-3xl sm:text-4xl">{current.name}</h1>
+            <p className="mt-1 text-sm text-muted">You are {/^[aeiou]/i.test(ROLE_LABELS[current.role]) ? 'an' : 'a'} {ROLE_LABELS[current.role].toLowerCase()} here. Your personal gallery stays private to you.</p>
+
+            <div className="mt-5 flex flex-wrap items-end gap-2">
+              {businesses.length > 1 && (
+                <label className="text-sm font-medium">Workspace
+                  <select value={current.id} onChange={(event) => { setCurrent(event.target.value); setTab('team') }} className="gallery-input mt-1 block">
+                    {businesses.map((workspace) => <option key={workspace.id} value={workspace.id}>{workspace.name}</option>)}
+                  </select>
+                </label>
+              )}
+              <button type="button" onClick={() => setCreating(true)} className="gallery-btn">New business workspace</button>
+            </div>
+
+            <div role="tablist" aria-label="Workspace sections" onKeyDown={navigateTabs} className="mt-6 flex gap-2 border-b border-line pb-3">
+              {tabs.map((entry) => (
+                <button key={entry.id} type="button" role="tab" id={`business-tab-${entry.id}`} aria-selected={tab === entry.id} aria-controls="business-panel" tabIndex={tab === entry.id ? 0 : -1} onClick={() => setTab(entry.id)}
+                  className={`rounded-full border px-4 py-2 text-sm font-medium transition-colors ${tab === entry.id ? 'border-accent bg-accent text-accent-ink' : 'border-line bg-surface text-muted hover:border-champagne hover:text-ink'}`}>
+                  {entry.label}
+                </button>
+              ))}
+            </div>
+            <div role="tabpanel" id="business-panel" aria-labelledby={`business-tab-${tab}`} className="mt-6">
+              {tab === 'team'
+                ? <TeamPanel key={current.id} workspace={current} userId={user.id} onChanged={refresh} />
+                : <SettingsPanel key={current.id} workspace={current} userId={user.id} onChanged={refresh} />}
+            </div>
+          </div>
+        )}
+      {creating && (
+        <PromptDialog title="New business workspace" description={createError || 'Name your business. You become its owner and can invite a team.'} confirmLabel={busy ? 'Creating…' : 'Create'} onClose={() => { setCreating(false); setCreateError('') }} onSubmit={(value) => void create(value)} />
+      )}
+    </section>
+  )
+}

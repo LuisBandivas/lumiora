@@ -114,6 +114,8 @@ export function OverlayLayer({ items, controls }: Props) {
               >
                 <path d={sticker.path} fill={item.color} fillRule={sticker.evenodd ? 'evenodd' : 'nonzero'} />
               </svg>
+            ) : item.kind === 'image' ? (
+              <img src={item.src} alt="" style={{ width: `${item.size}cqw`, height: 'auto', display: 'block' }} />
             ) : item.kind === 'text' ? (
               <span
                 style={{

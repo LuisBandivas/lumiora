@@ -1,5 +1,19 @@
 import { describe, expect, it } from 'vitest'
-import { resolveSelection } from './useTemplateSelection'
+import { resolveSelection, selectionUrl } from './useTemplateSelection'
+
+describe('selectionUrl', () => {
+  const selection = resolveSelection('?category=frames&template=film-noir')
+
+  it('writes the selection into the creation journey address', () => {
+    expect(selectionUrl(selection, '/create')).toBe('/create?category=frames&template=film-noir')
+  })
+
+  it('leaves every other page at its own address', () => {
+    for (const path of ['/', '/gallery', '/business', '/share/abc', '/invite/abc']) {
+      expect(selectionUrl(selection, path)).toBeNull()
+    }
+  })
+})
 
 describe('resolveSelection', () => {
   it('restores a valid category and template', () => {
@@ -9,10 +23,10 @@ describe('resolveSelection', () => {
     expect(s.notice).toBeNull()
   })
 
-  it('defaults to the blank category and first blank template with no notice for an empty URL', () => {
+  it('defaults to the photostrips category and its first template with no notice for an empty URL', () => {
     const s = resolveSelection('')
-    expect(s.category).toBe('create')
-    expect(s.template.id).toBe('blank-1')
+    expect(s.category).toBe('photostrips')
+    expect(s.template.id).toBe('2-cut')
     expect(s.notice).toBeNull()
   })
 
@@ -25,7 +39,7 @@ describe('resolveSelection', () => {
 
   it('falls back with a notice for an unknown category', () => {
     const s = resolveSelection('?category=gone&template=3-cut')
-    expect(s.category).toBe('create')
+    expect(s.category).toBe('photostrips')
     expect(s.notice).not.toBeNull()
   })
 

@@ -1,5 +1,12 @@
 {
+  "scripts": {
+    "test": "node --test",
+    "test:db": "supabase test db"
+  },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.2"
+  },
+  "devDependencies": {
+    "supabase": "^3.4.0"
   }
 }
