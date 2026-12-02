@@ -1,10 +1,12 @@
-import { useEffect, useState } from 'react'
-import { FiArrowLeft, FiDownload, FiTrash2, FiX } from 'react-icons/fi'
+import { useEffect, useRef, useState } from 'react'
+import { FiArrowLeft, FiDownload, FiTrash2 } from 'react-icons/fi'
 import { downloadBlob } from '../export/downloadBlob'
-import { ConfirmDialog, Modal } from '../gallery/Dialogs'
+import { ConfirmDialog } from '../gallery/Dialogs'
 import {
   cachedUrl, deleteCreation, downloadCreation, shareTarget, signedUrls, stopSharing, type GalleryCreation, type GalleryCursor,
 } from '../gallery/galleryApi'
+import { PhotoGrid } from '../gallery/PhotoGrid'
+import { PhotoViewer } from '../gallery/PhotoViewer'
 import { SharePanel } from '../gallery/SharePanel'
 import { EventFormDialog } from './EventFormDialog'
 import {
@@ -28,38 +30,6 @@ type Dialog = { kind: 'edit' } | { kind: 'delete-event' } | { kind: 'delete-phot
 const NO_ITEMS: GalleryCreation[] = []
 const messageOf = (error: unknown, fallback: string) => error instanceof Error ? error.message : fallback
 
-function PhotoViewer({ item, canDelete, busy, onClose, onDownload, onDelete }: {
-  item: GalleryCreation; canDelete: boolean; busy: boolean; onClose: () => void; onDownload: () => void; onDelete: () => void
-}) {
-  const [full, setFull] = useState<{ path: string; url: string } | null>(null)
-  const url = full?.path === item.png_path ? full.url : cachedUrl(item.thumbnail_path)
-  useEffect(() => {
-    let active = true
-    void signedUrls([item.png_path]).then((signed) => {
-      const next = signed.get(item.png_path)
-      if (active && next) setFull({ path: item.png_path, url: next })
-    })
-    return () => { active = false }
-  }, [item.png_path])
-  return (
-    <Modal label={`${item.title}`} onClose={onClose} className="gallery-dialog-wide">
-      <div className="p-4 sm:p-6">
-        <div className="flex items-start justify-between gap-3">
-          <h2 className="text-2xl">{item.title}</h2>
-          <button type="button" aria-label="Close" onClick={onClose} className="gallery-icon-btn"><FiX /></button>
-        </div>
-        <div className="mt-4 flex justify-center rounded-xl bg-canvas p-2">
-          {url ? <img src={url} alt={item.title} className="max-h-[65vh] max-w-full object-contain" /> : <span className="gallery-spinner" role="status" aria-label="Loading image" />}
-        </div>
-        <div className="mt-4 flex flex-wrap gap-2">
-          <button type="button" disabled={busy} onClick={onDownload} className="gallery-btn gallery-btn-primary"><FiDownload aria-hidden="true" /> Download</button>
-          {canDelete && <button type="button" disabled={busy} onClick={onDelete} className="gallery-btn gallery-btn-danger-quiet"><FiTrash2 aria-hidden="true" /> Delete photo</button>}
-        </div>
-      </div>
-    </Modal>
-  )
-}
-
 export function EventView({ event, workspace, userId, onBack, onChanged }: Props) {
   const manages = can(workspace.role, 'events.manage')
   const canShare = can(workspace.role, 'galleries.manage')
@@ -67,12 +37,16 @@ export function EventView({ event, workspace, userId, onBack, onChanged }: Props
   const [shareToken, setShareToken] = useState<string | null>(null)
   const [listing, setListing] = useState<Listing | null>(null)
   const [urls, setUrls] = useState<Record<string, string>>({})
-  const [selected, setSelected] = useState<GalleryCreation | null>(null)
+  const [selectedId, setSelectedId] = useState<string | null>(null)
   const [loadingMore, setLoadingMore] = useState(false)
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState('')
   const [formError, setFormError] = useState('')
   const [dialog, setDialog] = useState<Dialog | null>(null)
+  const headingRef = useRef<HTMLHeadingElement>(null)
+
+  // The row that opened this page is gone, so move keyboard focus to the new heading instead of losing it.
+  useEffect(() => { headingRef.current?.focus({ preventScroll: true }) }, [])
 
   // The listing belongs to one event; while it belongs to another, this one is "loading".
   const key = event.id
@@ -143,10 +117,17 @@ export function EventView({ event, workspace, userId, onBack, onChanged }: Props
   const removePhoto = (item: GalleryCreation) => act(async () => {
     await deleteCreation(item)
     setListing((current) => current ? { ...current, items: current.items.filter((entry) => entry.id !== item.id) } : current)
-    setSelected(null)
+    setSelectedId(null)
   })
 
   const urlFor = (path: string) => urls[path] ?? cachedUrl(path)
+  const selectedIndex = items.findIndex((entry) => entry.id === selectedId)
+  const selected = selectedIndex >= 0 ? items[selectedIndex] : undefined
+  const step = (direction: -1 | 1) => {
+    const target = items[selectedIndex + direction]
+    if (target) setSelectedId(target.id)
+    else if (direction === 1) loadMore()
+  }
   const archived = event.status === 'archived'
   const date = formatEventDate(event.event_date)
 
@@ -155,7 +136,7 @@ export function EventView({ event, workspace, userId, onBack, onChanged }: Props
       <button type="button" onClick={onBack} className="gallery-btn gallery-btn-sm"><FiArrowLeft aria-hidden="true" /> All events</button>
       <div className="mt-4 flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="text-2xl sm:text-3xl">{event.name}</h2>
+<h2 ref={headingRef} tabIndex={-1} className="text-2xl sm:text-3xl">{event.name}</h2>
           <p className="mt-1 text-sm text-muted">
             {[date, event.client_name, archived ? 'Archived' : 'Active'].filter(Boolean).join(' · ')}
           </p>
@@ -190,29 +171,22 @@ export function EventView({ event, workspace, userId, onBack, onChanged }: Props
             <p className="gallery-state gallery-state-compact mt-3">No photos yet. {archived ? 'This event is archived.' : can(workspace.role, 'content.write') ? 'Make a photo and choose this event under “Save to” on the Export screen.' : 'Operators and admins save photos here.'}</p>
           ) : (
             <>
-              <ul className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-                {items.map((item) => (
-                  <li key={item.id}>
-                    <button type="button" onClick={() => setSelected(item)} aria-label={`Open ${item.title}`} className="block w-full overflow-hidden rounded-xl border border-line bg-white">
-                      {urlFor(item.thumbnail_path)
-                        ? <img src={urlFor(item.thumbnail_path)} alt={item.title} loading="lazy" decoding="async" className="aspect-4/3 w-full bg-canvas object-contain" />
-                        : <span className="block aspect-4/3 w-full bg-canvas" aria-hidden="true" />}
-                    </button>
-                  </li>
-                ))}
-              </ul>
+              <div className="mt-3"><PhotoGrid items={items} urlFor={urlFor} onOpen={(item) => setSelectedId(item.id)} /></div>
               {next && <button type="button" disabled={loadingMore} onClick={loadMore} className="gallery-btn mt-4">{loadingMore ? 'Loading…' : 'Load more'}</button>}
             </>
           )}
       </section>
 
       {selected && (
-        <PhotoViewer item={selected} busy={busy} canDelete={canDeletePhoto(workspace.role, userId, selected.owner_id)} onClose={() => setSelected(null)}
-          onDownload={() => void act(async () => downloadBlob(await downloadCreation(selected), `ephemora-${selected.template_id}.png`))}
-          onDelete={() => setDialog({ kind: 'delete-photo', item: selected })} />
+        <PhotoViewer title={selected.title} pngPath={selected.png_path} thumbUrl={urlFor(selected.thumbnail_path)} position={selectedIndex} total={items.length} onStep={step} onClose={() => setSelectedId(null)}>
+          <div className="mt-5 flex flex-wrap gap-2">
+            <button type="button" disabled={busy} onClick={() => void act(async () => downloadBlob(await downloadCreation(selected), `ephemora-${selected.template_id}.png`))} className="gallery-btn gallery-btn-primary"><FiDownload aria-hidden="true" /> Download</button>
+            {canDeletePhoto(workspace.role, userId, selected.owner_id) && <button type="button" disabled={busy} onClick={() => setDialog({ kind: 'delete-photo', item: selected })} className="gallery-btn gallery-btn-danger-quiet"><FiTrash2 aria-hidden="true" /> Delete photo</button>}
+          </div>
+        </PhotoViewer>
       )}
       {dialog?.kind === 'edit' && (
-        <EventFormDialog title="Edit event" confirmLabel="Save changes" initial={{ name: event.name, date: event.event_date, clientName: event.client_name }} busy={busy} error={formError} onSubmit={saveEdit} onClose={() => setDialog(null)} />
+        <EventFormDialog title="Edit event" confirmLabel="Save changes" initial={{ name: event.name, date: event.event_date, clientName: event.client_name, welcomeMessage: event.welcome_message ?? null }} busy={busy} error={formError} onSubmit={saveEdit} onClose={() => setDialog(null)} />
       )}
       {dialog?.kind === 'delete-event' && (
         <ConfirmDialog title={`Delete ${event.name}?`} description="This removes the event and its empty gallery. An event that still has photos cannot be deleted: remove the photos first." confirmLabel="Delete event" danger onClose={() => setDialog(null)}

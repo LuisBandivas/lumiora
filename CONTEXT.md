@@ -28,20 +28,28 @@ A collection the account owner creates and names to organize saved creations. A 
 **Ephemora / Lumiora**:
 Ephemora is the user-facing product name. Lumiora is the repository and codename.
 
-**Workspace** _(proposed, not built)_:
-The ownership boundary for saved content. Every account has a personal workspace; a person can also create or join business workspaces. See [ADR 0001](docs/adr/0001-workspace-tenancy.md).
+**Workspace**:
+The ownership boundary for saved content (`workspace_id` on photos, galleries and shares). Every account has a personal workspace; a person can also create or join business workspaces. Access follows membership and role, the same rules for personal and business. See [ADR 0001](docs/adr/0001-workspace-tenancy.md).
 
-**Business workspace** _(proposed)_:
-A workspace for a photobooth business. It owns its events, galleries, branding and business media.
+**Business workspace**:
+A workspace for a photobooth business. It owns its events, their galleries and photos, and its team.
 
-**Operator** _(proposed)_:
-A signed-in business member who runs events and uploads to them. Cannot manage members or branding.
+**Operator**:
+A signed-in business member who runs events and saves photos into them. Cannot manage the team or events.
 
-**Event** _(proposed)_:
-A business booking (date, client, operators). It owns exactly one gallery.
+**Event**:
+A business booking (name, optional date and client name, active or archived). It owns exactly one gallery.
 
-**Share link** _(current as `gallery_shares`)_:
-An opaque, revocable token granting view-only access to one gallery or one creation, never to a workspace.
+**Gallery**, in the data model, is a `gallery_folders` row. A personal gallery is a folder the person created; an event gallery is a folder tied to one event and managed only through the event functions. (The table keeps its name; renaming it is not planned.)
+
+**Uploader**:
+The person who saved a photo, recorded in `owner_id` on `gallery_creations`. Despite the column name it does not decide who owns the photo: the photo's `workspace_id` does.
+
+**Share link** _(stored in `gallery_shares`)_:
+An opaque, revocable token granting view-only access to one gallery or one creation, never to a workspace. Owners and admins create them; clients need no account.
+
+**Branding** _(stored in `workspace_settings`, business workspaces only)_:
+A business's logo, accent colour and welcome message, shown only on its clients' share pages. An event can replace the welcome message with its own (`events.welcome_message`). "Powered by Ephemora" always appears. Branding never changes what a link can access.
 
 **Custom asset**:
 A background image or sticker uploaded by a person for use on the Customize screen. It is distinct from a finished creation in the gallery or a template's slot layout.

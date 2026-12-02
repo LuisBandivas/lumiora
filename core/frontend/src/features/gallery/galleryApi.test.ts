@@ -2,8 +2,12 @@ import { describe, expect, it } from 'vitest'
 import { functionErrorMessage, savePaths } from './galleryApi'
 
 describe('savePaths', () => {
-  it('keeps personal files under the person id, as before', () => {
+  it('falls back to the person id when the personal workspace is not known', () => {
     expect(savePaths('user-1', 'img', { kind: 'personal' })).toEqual({ png: 'user-1/img.png', thumbnail: 'user-1/img-thumb.png' })
+  })
+
+  it('puts personal files under the personal workspace id when it is known', () => {
+    expect(savePaths('user-1', 'img', { kind: 'personal', workspaceId: 'pw-1' })).toEqual({ png: 'pw-1/img.png', thumbnail: 'pw-1/img-thumb.png' })
   })
 
   it('puts event files under the workspace id', () => {

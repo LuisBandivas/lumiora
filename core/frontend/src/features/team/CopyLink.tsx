@@ -15,7 +15,7 @@ export function CopyLink({ link, label }: { link: string; label: string }) {
     <div className="flex flex-wrap items-center gap-2">
       <input readOnly value={link} aria-label={label} onFocus={(event) => event.currentTarget.select()} className="gallery-input min-w-0 flex-1 text-sm" />
       <button type="button" onClick={() => void copy()} className="gallery-btn gallery-btn-primary">{state === 'copied' ? 'Copied' : 'Copy link'}</button>
-      <span role="status" className="w-full text-xs text-muted">
+      <span role="status" className="w-full text-sm text-muted">
         {state === 'copied' && 'Link copied.'}
         {state === 'failed' && 'Could not copy automatically. Select the link and copy it.'}
       </span>

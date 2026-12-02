@@ -91,7 +91,7 @@ Implemented and verified locally in `20261202160000_business_events.sql`; **not 
 
 ## Phase 5 status: frontend (2026-12-02)
 
-Built and verified locally in a browser; not deployed. An owner created a business workspace and an event, saved a photo into it from the Export screen, saw it in the event gallery (and not in My gallery), created a client link, and opened that link signed out to see the event name and photo only.
+Built and verified locally in a browser, then **deployed to `https://ephemora.vercel.app` and verified live by the project owner on 2026-12-02** (the Phase 5 migration and both Edge Functions were applied to hosted first). Local run: an owner created a business workspace and an event, saved a photo into it from the Export screen, saw it in the event gallery (and not in My gallery), created a client link, and opened that link signed out to see the event name and photo only.
 
 - **Business page:** a third tab, **Events**, is the default. It lists events newest date first. Owners and admins create, edit, archive and reopen, and delete events; every member opens an event's gallery. Photos load in pages with signed thumbnails; a viewer downloads, and deletes where permitted (owners and admins any photo, operators their own).
 - **Export:** a **Save to** choice appears only when the person can upload to an active event; it defaults to My gallery, and capture, editing and PNG export are unchanged. If the lookup fails, the choice stays My gallery.
@@ -100,6 +100,39 @@ Built and verified locally in a browser; not deployed. An owner created a busine
 - **Account deletion** shows the server's message when a business owner is refused.
 - Tests: 67 unit tests in total (new ones cover the save options, paging, event dates, storage paths, delete permission and error messages).
 - Not built: moving or editing a business photo, showing who uploaded a photo, per-event operator assignment, branding, and the trusted file-cleanup function.
+
+## Phase 6 status: database layer (2026-12-02)
+
+Implemented and verified locally in `20261202170000_unified_gallery_access.sql`. The migration was applied to hosted by the owner and the frontend was merged to `main` (reported 2026-12-02; hosted policy counts and the `delete-account` redeploy were not reported back to me). Design confirmed in a Q&A session before any code.
+
+- **Scope:** unify behavior, not names. `gallery_folders`, `gallery_creations` and `gallery_shares` keep their names (a "gallery" is a `gallery_folders` row), no new tables were added, and `domains` waits for Phase 8. No `created_by` column was added: `owner_id` is documented as the uploader and can be revisited when it can be dropped.
+- **One rule set:** the separate personal (owner-based) and business (membership-based) policies were replaced by membership-based ones for every row. Folders: one read rule and one personal-management rule. Photos: read, save, update and delete. Shares: one rule (owners and admins, which includes a person's own personal workspace). A person owns their personal workspace, so personal behavior is unchanged.
+- **What still differs:** a business gallery exists only as an event gallery (`create_event`) and cannot be edited or deleted directly, a business photo can enter only an active event and is never edited or moved, and personal galleries and photos stay free-form. New helper: `is_business_workspace`.
+- **Storage:** no new policy was needed. The Phase 5 rules already accept `<workspace_id>/…` for any member, including a personal workspace, so new personal files can use the personal workspace id. Legacy `<user_id>/…` files keep working through the legacy rules, and nothing is moved or deleted. Moving legacy files and dropping those rules is **Open** and unscheduled.
+- **Account deletion:** `delete-account` now clears files under both the personal workspace id and the user id.
+- **Tests:** `galleries.test.sql` (46 assertions, mostly characterization tests for personal behavior) and `tests/galleries-api.test.mjs` (7 API tests through the real Storage API and Edge Functions). No existing test changed, not even an error code. Weakening three rules was caught; a fourth weakening (allowing photo edits in business workspaces) exposed a missing assertion, which was added and then caught.
+- **Frontend (built and verified locally in a browser; not deployed):**
+  - **Shared pieces:** one `PhotoGrid` and one `PhotoViewer` now serve My gallery and event galleries. My gallery's behavior was pinned first with 25 characterization tests written against the unchanged code; they passed unchanged after the refactor. Event galleries gained photo-to-photo navigation.
+  - **Personal saves:** new personal photos are stored under the personal workspace id when it is known, and under the older per-person path otherwise, so saving never waits on workspace data. Checked in the browser: the saved photo's files sit under the personal workspace id, and My gallery reads them back.
+  - **Links tab:** owners and admins see a fourth tab, **Links**, listing every active client link (event or single photo) with when it was created and whether its event is archived, with Copy link and a confirmed Stop sharing. Operators and viewers never see the tab. The Business interface still offers links for whole event galleries only.
+  - **Also fixed:** the duplicated photo count in template subtitles (U9) was fixed in the earlier hardening pass and shows correctly here.
+  - Tests: 170 unit and component tests in total. Weakening three new rules (Links tab for everyone, personal files ignoring the workspace prefix, Stop sharing doing nothing) each failed the right tests.
+
+## Phase 7 status: branding (2026-12-02)
+
+Built and verified locally in `20261202180000_branding.sql`, the `shared-gallery` function and the frontend; **not applied to hosted, not deployed.** Design confirmed in a Q&A session before any code.
+
+- **What a business can brand:** a logo, one accent colour and a welcome message (200 characters). Nothing else (no fonts, themes or cover images). The workspace name is the display name.
+- **Where it shows:** only on client share pages (`/share/<token>`) for a business workspace's galleries and single photos. Personal shares and the app itself keep the Ephemora look. "Powered by Ephemora" is on every branded page; rules for removing it wait for Phase 9 entitlements.
+- **Layering:** event message, then workspace default, then Ephemora default. The only per-gallery override is the welcome message (`events.welcome_message`); the logo and colour are workspace-wide.
+- **Data:** one table, `workspace_settings` (members read; written only through `update_workspace_branding` and `set_workspace_logo`, which need `branding.manage`, so owners and admins). Hex colours are validated and stored lower-case. `set_event_message` needs `events.manage`. A missing row means Ephemora defaults; nothing was backfilled. Personal workspaces are refused (22023).
+- **Logo storage:** a new private bucket, `workspace-branding`, 1 MB, PNG/JPEG/WebP only (no SVG, which can carry scripts). One fixed file name per workspace (`<workspace_id>/logo`), so a new upload replaces the old one. Members read; owners and admins upload, replace and remove.
+- **Public response:** `shared-gallery` adds `brand: { name, accent, welcome, hasLogo }` for business shares (`null` for personal ones) and serves the logo at `?token=…&asset=logo`. The token is checked on every request, responses are `no-store`, and stopping a link stops its logo too. Nothing else about the workspace is exposed.
+- **Frontend:** a branding section in Business → Settings (colour picker and hex field, message with a counter, logo upload and remove, and a live preview); operators and viewers see a read-only note. The event welcome message is in the **Edit event** dialog only. The client page uses a shared `BrandBand`.
+- **Deviation from the plan:** the plan said the editor would block colours that fail 4.5:1 contrast. Text on the band is chosen automatically as black or white, and the better of the two always reaches at least 4.5:1, so no colour can fail; this is tested across a colour grid. The editor therefore validates the format only. The share page has no buttons yet, so the accent colours the band only.
+- **Tests:** `branding.test.sql` (65 assertions), `tests/branding-api.test.mjs` (10 API tests through real Storage and the Edge Function), and 41 frontend tests (colour logic, the share page, Settings branding, the event dialog). Storage refuses direct SQL deletes, so removing the logo is covered by the API tests. Weakening three database rules and four frontend rules was caught (one frontend weakening, text colour, first slipped through because the test colour was dark; a light-colour case was added and then caught).
+- **Browser check (local stack):** saved branding in Settings, set an event message, created a client link and opened it. The page showed the accent band, business name, the event message instead of the workspace one, and "Powered by Ephemora". **Not checked:** logo upload in a browser (the tool could not upload a file; covered by API and component tests), phone width (the window resize did not change the viewport), real devices, screen readers.
+- **Not built:** hosted deployment, removing the Ephemora credit, per-gallery logo or colour, cleaning up logo files when a workspace is deleted (the trusted file-cleanup function is still **Open**), and the event message on the Create event dialog (edit only).
 
 ## Phases
 

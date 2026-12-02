@@ -25,7 +25,7 @@ For AI-assisted work, give the agent a concrete outcome, relevant files or docs,
 
 Use test-first development when behavior can be specified before UI implementation: session transitions, template selection and URL validation, slot geometry, retake logic, and export composition are good candidates. Start with a failing behavior test, implement it, then refactor. For exploratory visual work, build a small slice, inspect it in the browser, and add focused tests around stable behavior afterward.
 
-Vitest is the unit test runner (node environment, `src/**/*.test.ts`). Pull logic that can be tested out of components into pure functions, as with `resolveSelection`, `placePhotos` and `compositionGeometry`, and test those. Favor tests of behavior and visible outcomes over tests that repeat the code's internal structure. Browser and device checks are needed for permission handling, responsive layout, and download behavior; unit tests alone cannot cover those browser interactions.
+Vitest is the test runner (`src/**/*.test.{ts,tsx}`). Logic tests run in node. A component test (`*.test.tsx`) starts with `// @vitest-environment jsdom` and uses React Testing Library and `user-event` (set up in `src/test/setup.ts`, which also gives jsdom a minimal `<dialog>`); mock the API modules with `vi.mock` and assert on what a person sees and can do, including keyboard use. Component tests cover the Business, Events and Export screens. Pull logic that can be tested out of components into pure functions, as with `resolveSelection`, `placePhotos` and `compositionGeometry`, and test those. Favor tests of behavior and visible outcomes over tests that repeat the code's internal structure. Browser and device checks are needed for permission handling, responsive layout, and download behavior; unit tests alone cannot cover those browser interactions.
 
 ## Available checks today
 
@@ -37,7 +37,7 @@ npm run build
 npm test
 ```
 
-`npm run build` includes TypeScript checking. `npm test` runs 30 unit tests covering the template catalog and its geometry, selection URL validation, photo slot placement, edit and overlay data, and upload overlap/cancellation/error recovery. On Windows with PowerShell script execution disabled, use `npm.cmd` for these commands. Report any check that could not run and why.
+`npm run build` includes TypeScript checking. `npm test` runs the unit and component tests (211 at the last count): the template catalog and its geometry, selection URL validation, photo slot placement, edit and overlay data, upload overlap/cancellation/error recovery, role permissions, and the colour and logo rules for branding, and the Team, Events, Links, Business, Branding settings, client share page, Export and My gallery screens with their shared photo grid and viewer. Backend checks (`supabase test db` and `npm test` in `core/backend`) are described in `core/backend/README.md`. On Windows with PowerShell script execution disabled, use `npm.cmd` for these commands. Report any check that could not run and why.
 
 There is no automated browser test in the repository. The camera, upload, drag, export and responsive behavior were checked once by hand-driving Edge with Playwright and a fake camera (26 steps across the whole journey on desktop and a 390 px phone, including a real PNG download compared with the preview). That script is not committed. Adding browser automation to the project is still **Open**; until then, repeat that pass in a real browser after changes to capture, the editor or export.
 

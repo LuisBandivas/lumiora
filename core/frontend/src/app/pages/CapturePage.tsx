@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { motion } from 'motion/react'
-import { photoCountLabel, type Template } from '../../features/templates/catalog'
+import { templateSummary, type Template } from '../../features/templates/catalog'
 import { CameraPanel } from '../../features/camera/CameraPanel'
 import { SlotStrip } from '../../features/camera/SlotStrip'
 import { UploadPanel } from '../../features/camera/UploadPanel'
@@ -36,7 +36,7 @@ export function CapturePage({ template, session, onBack, onContinue }: Props) {
           Capture or upload
         </h1>
         <p className="mt-2 text-muted">
-          {template.name} · {photoCountLabel(template.photoCount)}. Select a slot to retake or replace it.
+          {templateSummary(template)}. Select a slot to retake or replace it.
         </p>
       </div>
 

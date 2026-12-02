@@ -5,6 +5,7 @@ import { useWorkspaces } from '../../platform/workspaces/workspaceContext'
 import { downloadBlob } from '../../features/export/downloadBlob'
 import { deleteMyAccount, downloadCreation, type GalleryCreation } from '../../features/gallery/galleryApi'
 import { CreationViewer } from '../../features/gallery/CreationViewer'
+import { PhotoGrid } from '../../features/gallery/PhotoGrid'
 import { ConfirmDialog, Modal, PromptDialog } from '../../features/gallery/Dialogs'
 import { SharePanel } from '../../features/gallery/SharePanel'
 import { useGallery } from '../../features/gallery/useGallery'
@@ -159,19 +160,7 @@ export function GalleryPage({ onCreate, onLogin }: { onCreate: () => void; onLog
             {gallery.listError ? <div className="gallery-state" role="alert"><h3 className="text-2xl">Gallery could not load</h3><p className="mt-2 text-sm text-muted">{gallery.listError}</p><button type="button" onClick={gallery.retry} className="gallery-btn gallery-btn-primary mt-5">Try again</button></div>
               : gallery.loading ? <div className={view === 'grid' ? 'gallery-grid' : 'gallery-feed'} role="status" aria-label="Loading your gallery">{Array.from({ length: view === 'grid' ? 12 : 2 }, (_, index) => <div key={index} className={view === 'grid' ? 'gallery-tile gallery-skeleton' : 'gallery-post gallery-skeleton'} aria-hidden="true" />)}</div>
               : items.length === 0 ? <div className="gallery-state"><FiImage aria-hidden="true" className="text-4xl text-muted" /><h3 className="mt-3 text-2xl">{searching ? 'No matches' : 'No saved moments here yet'}</h3><p className="mt-2 text-sm text-muted">{searching ? 'Try a different title.' : 'Save a creation from Export to find it here.'}</p>{!searching && <button type="button" onClick={onCreate} className="gallery-btn gallery-btn-primary gallery-btn-lg mt-5">Make a creation</button>}</div>
-              : view === 'grid' ? <ul className="gallery-grid">
-                {items.map((item) => {
-                  const url = gallery.urlFor(item.thumbnail_path)
-                  const shared = !!gallery.sharedFor(item.id, null)
-                  return <li key={item.id}>
-                    <button type="button" onClick={() => setSelectedId(item.id)} className="gallery-tile" aria-label={`Open ${item.title}`}>
-                      {url ? <img src={url} alt="" loading="lazy" decoding="async" /> : <span className="gallery-skeleton absolute inset-0" />}
-                      {shared && <span className="gallery-badge" aria-label="Shared"><FiLink aria-hidden="true" /></span>}
-                      <span className="gallery-tile-overlay"><span className="truncate">{item.title}</span></span>
-                    </button>
-                  </li>
-                })}
-              </ul>
+              : view === 'grid' ? <PhotoGrid items={items} urlFor={gallery.urlFor} onOpen={(item) => setSelectedId(item.id)} isShared={(item) => !!gallery.sharedFor(item.id, null)} />
               : <ul className="gallery-feed">
                 {items.map((item) => {
                   const url = gallery.urlFor(item.thumbnail_path)

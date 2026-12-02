@@ -18,8 +18,21 @@ Deno.serve(async (request) => {
   if (error) return json({ error: 'Could not open this link' }, 500)
   if (!share) return json({ error: 'This link is no longer available' }, 404)
 
+  // Branding exists only for business workspaces; a personal share keeps the Ephemora look.
+  const { data: workspace } = await db.from('workspaces').select('name,kind').eq('id', share.workspace_id).maybeSingle()
+  const isBusiness = workspace?.kind === 'business'
+  const { data: settings } = isBusiness ? await db.from('workspace_settings').select('accent,welcome,logo_path').eq('workspace_id', share.workspace_id).maybeSingle() : { data: null }
+
+  if (params.get('asset') === 'logo') {
+    const logoTypes = ['image/png', 'image/jpeg', 'image/webp']
+    if (!isBusiness || !settings?.logo_path) return json({ error: 'No logo' }, 404)
+    const { data: logo, error: logoError } = await db.storage.from('workspace-branding').download(settings.logo_path)
+    if (logoError || !logo || !logoTypes.includes(logo.type)) return json({ error: 'No logo' }, 404)
+    return new Response(logo, { headers: { ...headers, 'Content-Type': logo.type, 'Content-Disposition': 'inline', 'X-Content-Type-Options': 'nosniff' } })
+  }
+
   // Scoped by workspace, not uploader: a business gallery holds photos from several people.
-  let query = db.from('gallery_creations').select('id,title,created_at,png_path,thumbnail_path').eq('workspace_id', share.workspace_id)
+  let query = db.from('gallery_creations').select('id,title,created_at,png_path,thumbnail_path,folder_id').eq('workspace_id', share.workspace_id)
   query = share.creation_id ? query.eq('id', share.creation_id) : query.eq('folder_id', share.folder_id)
   const { data: items, error: itemsError } = await query.order('created_at', { ascending: false })
   if (itemsError) return json({ error: 'Could not load shared images' }, 500)
@@ -33,10 +46,22 @@ Deno.serve(async (request) => {
     return new Response(data, { headers: { ...headers, 'Content-Type': 'image/png', 'Content-Disposition': 'inline' } })
   }
   let title = 'Shared image'
+  let eventId: string | null = null
   if (share.folder_id) {
-    const { data: folder } = await db.from('gallery_folders').select('name').eq('id', share.folder_id).eq('workspace_id', share.workspace_id).maybeSingle()
+    const { data: folder } = await db.from('gallery_folders').select('name,event_id').eq('id', share.folder_id).eq('workspace_id', share.workspace_id).maybeSingle()
     if (!folder) return json({ error: 'This link is no longer available' }, 404)
     title = folder.name
+    eventId = folder.event_id
+  } else if (items?.[0]?.folder_id) {
+    const { data: folder } = await db.from('gallery_folders').select('event_id').eq('id', items[0].folder_id).eq('workspace_id', share.workspace_id).maybeSingle()
+    eventId = folder?.event_id ?? null
   }
-  return json({ title, kind: share.folder_id ? 'folder' : 'image', images: (items ?? []).map(({ id, title, created_at }) => ({ id, title, created_at })) })
+  // Event message first, then the workspace default.
+  let eventMessage: string | null = null
+  if (isBusiness && eventId) {
+    const { data: event } = await db.from('events').select('welcome_message').eq('id', eventId).eq('workspace_id', share.workspace_id).maybeSingle()
+    eventMessage = event?.welcome_message ?? null
+  }
+  const brand = isBusiness ? { name: workspace.name, accent: settings?.accent ?? null, welcome: eventMessage ?? settings?.welcome ?? null, hasLogo: Boolean(settings?.logo_path) } : null
+  return json({ title, kind: share.folder_id ? 'folder' : 'image', brand, images: (items ?? []).map(({ id, title, created_at }) => ({ id, title, created_at })) })
 })

@@ -29,7 +29,12 @@ Deno.serve(async (request) => {
     .select('workspace_id, workspaces!inner(kind)').eq('user_id', data.user.id).eq('role', 'owner').eq('workspaces.kind', 'business')
   if (ownedError) return json({ error: 'Account deletion could not start. Please try again.' }, 500)
   if (owned?.length) return json({ error: 'Transfer or delete your business workspaces before deleting your account.' }, 409)
+  // Personal files live under the person's id (older photos) or their personal workspace id (newer photos).
+  // Look the workspace up now: the database removes it as part of deleting the account.
+  const { data: personal, error: personalError } = await db.from('workspaces').select('id').eq('created_by', data.user.id).eq('kind', 'personal').maybeSingle()
+  if (personalError) return json({ error: 'Account deletion could not start. Please try again.' }, 500)
   try {
+    if (personal?.id) await clearBucket('gallery-private', personal.id)
     await clearBucket('gallery-private', data.user.id)
     await clearBucket('custom-assets', data.user.id)
     const { error: deleteError } = await db.auth.admin.deleteUser(data.user.id)

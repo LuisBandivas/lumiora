@@ -74,6 +74,21 @@ Severity: **High** = security or data loss, **Medium** = weakens a stated requir
 | --- | --- | --- | --- | --- |
 | U10 | Medium | The address bar was rewritten to `/create?…` on every page except `/`. `/gallery` and `/share/<token>` were affected: the first render worked, but a refresh or a later re-render read the wrong path, so a share link could show "unavailable". | `writeUrl` in `useTemplateSelection.ts` only skipped `/`. Found when `/invite/<token>` reported an invalid link. | **Fixed.** The journey address is written only on `/create`; covered by a unit test. Not separately re-tested on hosted. |
 
+### Hardening pass (2026-12-02)
+
+| Area | Result |
+| --- | --- |
+| U9 duplicated photo count | **Fixed.** One helper (`templateSummary`) is used on Choose look, Capture and Review; a test checks every template shows the count exactly once. |
+| Component tests | **Added.** jsdom and Testing Library (`src/test/setup.ts`); 45 new tests cover the Team panel, Events (list, create, event page, photo permissions, client link), the Business page (states, onboarding, tabs, workspace switcher) and the Export "Save to" panel. Deliberately breaking three safety rules (operators deleting any photo, admins inviting admins, everyone seeing "New event") each failed the right tests. |
+| Mobile (390 px frame) | Reviewed the sign-in dialog, Business onboarding, Events list, an event page and its photo viewer, Team, Settings, the mobile menu and the invite page. Layouts held with no clipping or horizontal scrolling. |
+| Touch targets | **Fixed.** Small buttons, icon buttons and the Business tabs are now 44 px tall on phones and touch screens; desktop keeps the compact sizes. |
+| Small text | **Fixed.** The 12 px helper lines in the invite form, owner note, link-copy status and event form are now 14 px. Pill labels stay at 12 px. |
+| Keyboard | Opening an event moves focus to its heading and going back returns focus to its row (previously it was lost). Tabs respond to Arrow, Home and End with one tab stop; Escape closes dialogs and the photo viewer. Covered by component tests. |
+
+Not covered by this pass: the Export "Save to" panel at phone width, signed-in My gallery at phone width, camera capture and real-device touch behaviour, screen readers, and Safari and Firefox.
+
+**Dependency note.** `npm audit` reports a critical advisory for `cross-spawn` 7.0.6 (command injection when spawning batch files on Windows). It arrives through `eslint`, a development tool, and was already in the lockfile before the hardening pass. Production dependencies have no advisories. Updating the lint toolchain is a separate, low-urgency task.
+
 ## Status after this pass
 
 | ID | Status |
@@ -89,7 +104,7 @@ Severity: **High** = security or data loss, **Medium** = weakens a stated requir
 | U5 | **Fixed.** `/create` and unknown categories default to Photostrips; the landing page's blank-page link is unchanged. |
 | U6 | **Partly fixed.** Helper copy on Capture and Export is 14 px. Customize still shows every control at once on desktop; progressive disclosure is deferred. |
 | U7 | **Fixed.** Review says "motion clip" only when a clip exists. |
-| U9 | **Open.** |
+| U9 | **Fixed** in the hardening pass. |
 | T5, S3, S4 | Deferred to later phases. |
 
 ### Deviations from the agreed plan
