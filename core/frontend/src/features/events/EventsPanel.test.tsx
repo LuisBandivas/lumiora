@@ -174,6 +174,29 @@ describe('event page', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Delete the photos in this event first')
   })
 
+  it('moves keyboard focus to the event heading when it opens, and back to its row on return', async () => {
+    const user = await open('admin')
+    expect(screen.getByRole('heading', { name: 'Smith Wedding' })).toHaveFocus()
+    await user.click(screen.getByRole('button', { name: 'All events' }))
+    expect(await screen.findByRole('button', { name: /Smith Wedding/ })).toHaveFocus()
+  })
+
+  it('can be opened and left using only the keyboard', async () => {
+    const user = userEvent.setup()
+    renderPanel('operator')
+    const row = await screen.findByRole('button', { name: /Smith Wedding/ })
+    row.focus()
+    await user.keyboard('{Enter}')
+    expect(await screen.findByRole('button', { name: 'All events' })).toBeInTheDocument()
+    // Focus starts on the heading (after the Back button), so Shift+Tab reaches Back and Tab moves on to the photos.
+    await user.tab()
+    expect(screen.getByRole('button', { name: 'Open Photo mine' })).toHaveFocus()
+    await user.tab({ shift: true })
+    expect(screen.getByRole('button', { name: 'All events' })).toHaveFocus()
+    await user.keyboard('{Enter}')
+    expect(await screen.findByRole('button', { name: /Smith Wedding/ })).toHaveFocus()
+  })
+
   it('shows an empty gallery with guidance suited to the role', async () => {
     vi.mocked(api.listEventPhotos).mockResolvedValue({ items: [], next: null })
     await open('operator')

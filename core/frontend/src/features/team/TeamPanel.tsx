@@ -120,7 +120,7 @@ export function TeamPanel({ workspace, userId, onChanged }: Props) {
               </label>
               <button type="submit" disabled={busy || !email.trim()} className="gallery-btn gallery-btn-primary gallery-btn-lg">Create invite link</button>
             </form>
-            <p className="mt-2 text-xs text-muted">{ROLE_SUMMARIES[inviteRole]}</p>
+            <p className="mt-2 text-sm text-muted">{ROLE_SUMMARIES[inviteRole]}</p>
             {freshLink && (
               <div className="mt-4 rounded-xl border border-line bg-surface p-4">
                 <p className="text-sm font-medium">Invite link for {freshLink.email}</p>
@@ -174,7 +174,7 @@ export function TeamPanel({ workspace, userId, onChanged }: Props) {
                 })}
               </ul>
             )}
-            {workspace.role === 'owner' && <p className="mt-2 text-xs text-muted">To leave as the owner, transfer ownership in Settings first.</p>}
+            {workspace.role === 'owner' && <p className="mt-2 text-sm text-muted">To leave as the owner, transfer ownership in Settings first.</p>}
           </section>
         </>
       )}

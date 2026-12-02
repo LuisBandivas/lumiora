@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { FiArrowLeft, FiDownload, FiTrash2, FiX } from 'react-icons/fi'
 import { downloadBlob } from '../export/downloadBlob'
 import { ConfirmDialog, Modal } from '../gallery/Dialogs'
@@ -73,6 +73,10 @@ export function EventView({ event, workspace, userId, onBack, onChanged }: Props
   const [notice, setNotice] = useState('')
   const [formError, setFormError] = useState('')
   const [dialog, setDialog] = useState<Dialog | null>(null)
+  const headingRef = useRef<HTMLHeadingElement>(null)
+
+  // The row that opened this page is gone, so move keyboard focus to the new heading instead of losing it.
+  useEffect(() => { headingRef.current?.focus({ preventScroll: true }) }, [])
 
   // The listing belongs to one event; while it belongs to another, this one is "loading".
   const key = event.id
@@ -155,7 +159,7 @@ export function EventView({ event, workspace, userId, onBack, onChanged }: Props
       <button type="button" onClick={onBack} className="gallery-btn gallery-btn-sm"><FiArrowLeft aria-hidden="true" /> All events</button>
       <div className="mt-4 flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="text-2xl sm:text-3xl">{event.name}</h2>
+<h2 ref={headingRef} tabIndex={-1} className="text-2xl sm:text-3xl">{event.name}</h2>
           <p className="mt-1 text-sm text-muted">
             {[date, event.client_name, archived ? 'Archived' : 'Active'].filter(Boolean).join(' · ')}
           </p>

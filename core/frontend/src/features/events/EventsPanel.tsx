@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { EventFormDialog } from './EventFormDialog'
 import { EventView } from './EventView'
 import { createEvent, formatEventDate, listEvents, type BusinessEvent, type EventInput } from './eventsApi'
@@ -19,6 +19,8 @@ export function EventsPanel({ workspace, userId }: Props) {
   const [creating, setCreating] = useState(false)
   const [busy, setBusy] = useState(false)
   const [formError, setFormError] = useState('')
+  // Going back to the list returns keyboard focus to the event that was open.
+  const returnFocusId = useRef<string | null>(null)
 
   useEffect(() => {
     let active = true
@@ -40,7 +42,10 @@ export function EventsPanel({ workspace, userId }: Props) {
   }
 
   const open = openId ? events?.find((event) => event.id === openId) : undefined
-  if (open) return <EventView key={open.id} event={open} workspace={workspace} userId={userId} onBack={() => setOpenId(null)} onChanged={reload} />
+  if (open) {
+    const back = () => { returnFocusId.current = open.id; setOpenId(null) }
+    return <EventView key={open.id} event={open} workspace={workspace} userId={userId} onBack={back} onChanged={reload} />
+  }
 
   return (
     <div>
@@ -66,7 +71,8 @@ export function EventsPanel({ workspace, userId }: Props) {
           <ul className="mt-4 divide-y divide-line rounded-xl border border-line bg-surface">
             {events.map((event) => (
               <li key={event.id}>
-                <button type="button" onClick={() => setOpenId(event.id)} className="flex w-full flex-wrap items-center gap-3 px-4 py-3 text-left hover:bg-canvas">
+                <button type="button" onClick={() => setOpenId(event.id)} className="flex w-full flex-wrap items-center gap-3 px-4 py-3 text-left hover:bg-canvas"
+                  ref={(node) => { if (node && returnFocusId.current === event.id) { returnFocusId.current = null; node.focus() } }}>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-medium">{event.name}</span>
                     <span className="block text-sm text-muted">{[formatEventDate(event.event_date), event.client_name].filter(Boolean).join(' · ') || 'No date'}</span>

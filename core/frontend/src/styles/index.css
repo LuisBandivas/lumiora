@@ -65,6 +65,11 @@ body::before {
 .gallery-btn-danger-quiet { border-color: #e4c3bd; color: #8a3028; }
 .gallery-btn-danger-quiet:hover:not(:disabled) { border-color: #cf9f97; background: #fdf1ee; }
 .gallery-btn-sm { min-height: 2rem; padding: 0 .75rem; font-size: .75rem; }
+/* Comfortable touch targets (44 px) on phones and touch screens; desktop keeps the compact sizes. */
+@media (max-width: 640px), (pointer: coarse) {
+  .gallery-btn-sm { min-height: 2.75rem; padding: 0 1rem; font-size: .8125rem; }
+  .gallery-icon-btn { width: 2.75rem; height: 2.75rem; }
+}
 .gallery-btn-lg { min-height: 2.75rem; padding: 0 1.25rem; font-weight: 500; }
 .gallery-icon-btn { display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; width: 2.5rem; height: 2.5rem; border: 0; border-radius: .5rem; background: transparent; color: var(--color-ink); font-size: 1.25rem; cursor: pointer; transition: background-color .15s ease, color .15s ease; }
 .gallery-icon-btn:hover:not(:disabled) { background: #00000010; }

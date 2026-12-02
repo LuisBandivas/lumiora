@@ -37,7 +37,7 @@ export function EventFormDialog({ title, confirmLabel, initial, busy, error, onS
         <label className="mt-3 block text-sm font-medium">Client name <span className="font-normal text-muted">(optional, internal)</span>
           <input value={client} onChange={(event) => setClient(event.target.value)} maxLength={80} className="gallery-input mt-1 w-full" />
         </label>
-        <p className="mt-2 text-xs text-muted">The event name is the title clients see on a shared link. The date and client name stay inside your workspace.</p>
+        <p className="mt-2 text-sm text-muted">The event name is the title clients see on a shared link. The date and client name stay inside your workspace.</p>
         {error && <p role="alert" className="mt-3 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p>}
         <div className="mt-5 flex justify-end gap-2">
           <button type="button" onClick={onClose} className="gallery-btn">Cancel</button>

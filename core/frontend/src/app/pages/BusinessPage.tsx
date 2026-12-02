@@ -92,7 +92,7 @@ export function BusinessPage({ onLogin, onGallery }: { onLogin: () => void; onGa
             <div role="tablist" aria-label="Workspace sections" onKeyDown={navigateTabs} className="mt-6 flex gap-2 border-b border-line pb-3">
               {tabs.map((entry) => (
                 <button key={entry.id} type="button" role="tab" id={`business-tab-${entry.id}`} aria-selected={tab === entry.id} aria-controls="business-panel" tabIndex={tab === entry.id ? 0 : -1} onClick={() => setTab(entry.id)}
-                  className={`rounded-full border px-4 py-2 text-sm font-medium transition-colors ${tab === entry.id ? 'border-accent bg-accent text-accent-ink' : 'border-line bg-surface text-muted hover:border-champagne hover:text-ink'}`}>
+                  className={`min-h-11 rounded-full border px-4 py-2 text-sm font-medium transition-colors sm:min-h-0 ${tab === entry.id ? 'border-accent bg-accent text-accent-ink' : 'border-line bg-surface text-muted hover:border-champagne hover:text-ink'}`}>
                   {entry.label}
                 </button>
               ))}
