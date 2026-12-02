@@ -48,5 +48,8 @@ The person who saved a photo, recorded in `owner_id` on `gallery_creations`. Des
 **Share link** _(stored in `gallery_shares`)_:
 An opaque, revocable token granting view-only access to one gallery or one creation, never to a workspace. Owners and admins create them; clients need no account.
 
+**Branding** _(stored in `workspace_settings`, business workspaces only)_:
+A business's logo, accent colour and welcome message, shown only on its clients' share pages. An event can replace the welcome message with its own (`events.welcome_message`). "Powered by Ephemora" always appears. Branding never changes what a link can access.
+
 **Custom asset**:
 A background image or sticker uploaded by a person for use on the Customize screen. It is distinct from a finished creation in the gallery or a template's slot layout.

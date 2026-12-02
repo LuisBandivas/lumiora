@@ -12,8 +12,11 @@ export interface BusinessEvent {
   client_name: string | null
   status: EventStatus
   created_at: string
+  /** Replaces the workspace welcome message on this event's client link. */
+  welcome_message?: string | null
 }
-export interface EventInput { name: string; date: string | null; clientName: string | null }
+/** `welcomeMessage` is set only when editing; leaving it out changes nothing. */
+export interface EventInput { name: string; date: string | null; clientName: string | null; welcomeMessage?: string | null }
 export interface EventPage { items: GalleryCreation[]; next: GalleryCursor | null }
 export interface SaveOption { id: string; label: string; destination: SaveDestination }
 
@@ -67,7 +70,7 @@ export function buildSaveOptions(
 }
 
 export async function listEvents(workspaceId: string): Promise<BusinessEvent[]> {
-  const { data, error } = await client().from('events').select('id,workspace_id,name,event_date,client_name,status,created_at')
+  const { data, error } = await client().from('events').select('id,workspace_id,name,event_date,client_name,status,created_at,welcome_message')
     .eq('workspace_id', workspaceId).order('event_date', { ascending: false, nullsFirst: false }).order('created_at', { ascending: false })
   assertOk(error)
   return (data ?? []) as BusinessEvent[]
@@ -102,6 +105,11 @@ export async function createEvent(workspaceId: string, input: EventInput): Promi
 
 export async function updateEvent(eventId: string, input: EventInput) {
   assertOk((await client().rpc('update_event', { p_event_id: eventId, p_name: input.name, p_event_date: input.date, p_client_name: input.clientName })).error)
+  if (input.welcomeMessage !== undefined) await setEventMessage(eventId, input.welcomeMessage)
+}
+
+export async function setEventMessage(eventId: string, message: string | null) {
+  assertOk((await client().rpc('set_event_message', { p_event_id: eventId, p_message: message })).error)
 }
 
 export async function setEventStatus(eventId: string, status: EventStatus) {

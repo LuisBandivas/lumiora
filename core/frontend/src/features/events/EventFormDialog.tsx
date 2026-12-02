@@ -17,11 +17,14 @@ export function EventFormDialog({ title, confirmLabel, initial, busy, error, onS
   const [name, setName] = useState(initial?.name ?? '')
   const [date, setDate] = useState(initial?.date ?? '')
   const [client, setClient] = useState(initial?.clientName ?? '')
+  const [message, setMessage] = useState(initial?.welcomeMessage ?? '')
   const valid = name.trim().length > 0
+  // The welcome message belongs to an existing event's client link, so it is offered only when editing.
+  const editing = initial !== undefined
 
   const submit = (event: FormEvent) => {
     event.preventDefault()
-    if (valid) onSubmit({ name: name.trim(), date: date || null, clientName: client.trim() || null })
+    if (valid) onSubmit({ name: name.trim(), date: date || null, clientName: client.trim() || null, ...(editing ? { welcomeMessage: message.trim() || null } : {}) })
   }
 
   return (
@@ -37,6 +40,14 @@ export function EventFormDialog({ title, confirmLabel, initial, busy, error, onS
         <label className="mt-3 block text-sm font-medium">Client name <span className="font-normal text-muted">(optional, internal)</span>
           <input value={client} onChange={(event) => setClient(event.target.value)} maxLength={80} className="gallery-input mt-1 w-full" />
         </label>
+        {editing && (
+          <>
+            <label className="mt-3 block text-sm font-medium">Welcome message for this event
+              <textarea value={message} onChange={(event) => setMessage(event.target.value)} maxLength={200} rows={2} placeholder="Optional" className="gallery-input mt-1 w-full" />
+            </label>
+            <p className="mt-1 text-sm text-muted">Shown on this event&apos;s client link. It replaces the workspace welcome message; leave it empty to use that one.</p>
+          </>
+        )}
         <p className="mt-2 text-sm text-muted">The event name is the title clients see on a shared link. The date and client name stay inside your workspace.</p>
         {error && <p role="alert" className="mt-3 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p>}
         <div className="mt-5 flex justify-end gap-2">

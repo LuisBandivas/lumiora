@@ -103,7 +103,7 @@ Built and verified locally in a browser, then **deployed to `https://ephemora.ve
 
 ## Phase 6 status: database layer (2026-12-02)
 
-Implemented and verified locally in `20261202170000_unified_gallery_access.sql`; **not applied to hosted; the frontend is unchanged so far.** Design confirmed in a Q&A session before any code.
+Implemented and verified locally in `20261202170000_unified_gallery_access.sql`. The migration was applied to hosted by the owner and the frontend was merged to `main` (reported 2026-12-02; hosted policy counts and the `delete-account` redeploy were not reported back to me). Design confirmed in a Q&A session before any code.
 
 - **Scope:** unify behavior, not names. `gallery_folders`, `gallery_creations` and `gallery_shares` keep their names (a "gallery" is a `gallery_folders` row), no new tables were added, and `domains` waits for Phase 8. No `created_by` column was added: `owner_id` is documented as the uploader and can be revisited when it can be dropped.
 - **One rule set:** the separate personal (owner-based) and business (membership-based) policies were replaced by membership-based ones for every row. Folders: one read rule and one personal-management rule. Photos: read, save, update and delete. Shares: one rule (owners and admins, which includes a person's own personal workspace). A person owns their personal workspace, so personal behavior is unchanged.
@@ -117,6 +117,22 @@ Implemented and verified locally in `20261202170000_unified_gallery_access.sql`;
   - **Links tab:** owners and admins see a fourth tab, **Links**, listing every active client link (event or single photo) with when it was created and whether its event is archived, with Copy link and a confirmed Stop sharing. Operators and viewers never see the tab. The Business interface still offers links for whole event galleries only.
   - **Also fixed:** the duplicated photo count in template subtitles (U9) was fixed in the earlier hardening pass and shows correctly here.
   - Tests: 170 unit and component tests in total. Weakening three new rules (Links tab for everyone, personal files ignoring the workspace prefix, Stop sharing doing nothing) each failed the right tests.
+
+## Phase 7 status: branding (2026-12-02)
+
+Built and verified locally in `20261202180000_branding.sql`, the `shared-gallery` function and the frontend; **not applied to hosted, not deployed.** Design confirmed in a Q&A session before any code.
+
+- **What a business can brand:** a logo, one accent colour and a welcome message (200 characters). Nothing else (no fonts, themes or cover images). The workspace name is the display name.
+- **Where it shows:** only on client share pages (`/share/<token>`) for a business workspace's galleries and single photos. Personal shares and the app itself keep the Ephemora look. "Powered by Ephemora" is on every branded page; rules for removing it wait for Phase 9 entitlements.
+- **Layering:** event message, then workspace default, then Ephemora default. The only per-gallery override is the welcome message (`events.welcome_message`); the logo and colour are workspace-wide.
+- **Data:** one table, `workspace_settings` (members read; written only through `update_workspace_branding` and `set_workspace_logo`, which need `branding.manage`, so owners and admins). Hex colours are validated and stored lower-case. `set_event_message` needs `events.manage`. A missing row means Ephemora defaults; nothing was backfilled. Personal workspaces are refused (22023).
+- **Logo storage:** a new private bucket, `workspace-branding`, 1 MB, PNG/JPEG/WebP only (no SVG, which can carry scripts). One fixed file name per workspace (`<workspace_id>/logo`), so a new upload replaces the old one. Members read; owners and admins upload, replace and remove.
+- **Public response:** `shared-gallery` adds `brand: { name, accent, welcome, hasLogo }` for business shares (`null` for personal ones) and serves the logo at `?token=…&asset=logo`. The token is checked on every request, responses are `no-store`, and stopping a link stops its logo too. Nothing else about the workspace is exposed.
+- **Frontend:** a branding section in Business → Settings (colour picker and hex field, message with a counter, logo upload and remove, and a live preview); operators and viewers see a read-only note. The event welcome message is in the **Edit event** dialog only. The client page uses a shared `BrandBand`.
+- **Deviation from the plan:** the plan said the editor would block colours that fail 4.5:1 contrast. Text on the band is chosen automatically as black or white, and the better of the two always reaches at least 4.5:1, so no colour can fail; this is tested across a colour grid. The editor therefore validates the format only. The share page has no buttons yet, so the accent colours the band only.
+- **Tests:** `branding.test.sql` (65 assertions), `tests/branding-api.test.mjs` (10 API tests through real Storage and the Edge Function), and 41 frontend tests (colour logic, the share page, Settings branding, the event dialog). Storage refuses direct SQL deletes, so removing the logo is covered by the API tests. Weakening three database rules and four frontend rules was caught (one frontend weakening, text colour, first slipped through because the test colour was dark; a light-colour case was added and then caught).
+- **Browser check (local stack):** saved branding in Settings, set an event message, created a client link and opened it. The page showed the accent band, business name, the event message instead of the workspace one, and "Powered by Ephemora". **Not checked:** logo upload in a browser (the tool could not upload a file; covered by API and component tests), phone width (the window resize did not change the viewport), real devices, screen readers.
+- **Not built:** hosted deployment, removing the Ephemora credit, per-gallery logo or colour, cleaning up logo files when a workspace is deleted (the trusted file-cleanup function is still **Open**), and the event message on the Create event dialog (edit only).
 
 ## Phases
 

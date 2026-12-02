@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { ConfirmDialog, PromptDialog } from '../gallery/Dialogs'
+import { BrandingPanel } from '../branding/BrandingPanel'
 import { can } from '../../platform/workspaces/permissions'
 import {
   deleteWorkspace, listMembers, renameWorkspace, transferOwnership, type Member, type Workspace,
@@ -71,6 +72,8 @@ export function SettingsPanel({ workspace, userId, onChanged }: Props) {
           </form>
         ) : <p className="mt-2 text-sm text-muted">Only owners and admins can change the workspace name.</p>}
       </section>
+
+      <BrandingPanel workspace={workspace} />
 
       {isOwner ? (
         <>

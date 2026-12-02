@@ -186,7 +186,7 @@ export function EventView({ event, workspace, userId, onBack, onChanged }: Props
         </PhotoViewer>
       )}
       {dialog?.kind === 'edit' && (
-        <EventFormDialog title="Edit event" confirmLabel="Save changes" initial={{ name: event.name, date: event.event_date, clientName: event.client_name }} busy={busy} error={formError} onSubmit={saveEdit} onClose={() => setDialog(null)} />
+        <EventFormDialog title="Edit event" confirmLabel="Save changes" initial={{ name: event.name, date: event.event_date, clientName: event.client_name, welcomeMessage: event.welcome_message ?? null }} busy={busy} error={formError} onSubmit={saveEdit} onClose={() => setDialog(null)} />
       )}
       {dialog?.kind === 'delete-event' && (
         <ConfirmDialog title={`Delete ${event.name}?`} description="This removes the event and its empty gallery. An event that still has photos cannot be deleted: remove the photos first." confirmLabel="Delete event" danger onClose={() => setDialog(null)}
