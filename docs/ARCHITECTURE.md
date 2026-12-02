@@ -68,6 +68,10 @@ The gallery/sharing phase uses the existing Supabase project for private gallery
 
 For redirect-based sign-in from Export, the current photo, clip, and edit data are temporarily stored in this browser's IndexedDB and restored after the redirect. This local draft is removed after restoration; it is never sent to Supabase by signing in. A person still confirms Save to gallery after returning.
 
+## Tenancy direction (approved, not built)
+
+The target is workspace-based multi-tenancy in the existing Supabase modular monolith: workspaces own content, membership and fixed roles are enforced in Postgres RLS and Edge Functions, and workspaces are save destinations that camera, editor and export never depend on. Today ownership is `owner_id` on gallery tables and `<user_id>/` Storage paths; those stay until a verified replacement exists. Details and phases are in [ADR 0001](adr/0001-workspace-tenancy.md). Local verification of RLS and Edge Functions is described in [core/backend/README.md](../core/backend/README.md).
+
 ## Open decisions
 
 - Whether the project needs a custom backend or only managed services for later features.

@@ -74,6 +74,10 @@ Gallery and sharing depend on product and privacy decisions in [Architecture](AR
 - Controls should work with keyboard and touch; countdown status and errors need text equivalents.
 - Captured images and generated strips should not leave the device without an explicit user action.
 
+## Customer segments (approved direction, not built)
+
+Ephemora serves consumers (create, save to a personal gallery, share) and photobooth businesses (events, operators, client galleries, branded galleries) on one platform and one gallery engine. Creation stays local-first for both. Ownership, roles, sharing scope and the phased rollout are in [ADR 0001](adr/0001-workspace-tenancy.md). Business features, custom domains, billing and kiosk mode are **Open** until their phase is designed.
+
 ## Open decisions
 
 | Decision | Why it matters |
