@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
 import { ConfirmDialog } from '../gallery/Dialogs'
 import { stopSharing } from '../gallery/galleryApi'
+import { shareUrl } from '../domains/domainLogic'
+import { verifiedHost } from '../domains/domainsApi'
 import { listWorkspaceLinks, type WorkspaceLink } from './eventsApi'
 import type { Workspace } from '../../platform/workspaces/workspacesApi'
 
 const date = (iso: string) => new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
-const linkUrl = (token: string) => `${window.location.origin}/share/${token}`
 
 /** Every active client link in the workspace, so none is forgotten (for example one on an archived event). */
 export function LinksPanel({ workspace }: { workspace: Workspace }) {
@@ -17,6 +18,14 @@ export function LinksPanel({ workspace }: { workspace: Workspace }) {
   const [stopping, setStopping] = useState<WorkspaceLink | null>(null)
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState('')
+  const [customHost, setCustomHost] = useState<string | null>(null)
+  const linkUrl = (token: string) => shareUrl(token, window.location.origin, customHost)
+
+  useEffect(() => {
+    let active = true
+    verifiedHost(workspace.id).then((host) => { if (active) setCustomHost(host) })
+    return () => { active = false }
+  }, [workspace.id])
 
   useEffect(() => {
     let active = true

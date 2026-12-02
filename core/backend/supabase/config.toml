@@ -5,3 +5,10 @@ verify_jwt = false
 
 [functions.delete-account]
 verify_jwt = true
+
+[functions.verify-domain]
+verify_jwt = true
+
+# Local development only: lets API tests point verify-domain at a stub DNS resolver. Unset means the real resolver.
+[edge_runtime.secrets]
+DNS_RESOLVER_URL = "env(DNS_RESOLVER_URL)"

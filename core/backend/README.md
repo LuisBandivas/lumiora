@@ -22,7 +22,11 @@ Use a local stack to test migrations, RLS and the Edge Functions without touchin
 
 1. `npx.cmd supabase start`.
 2. `npx.cmd supabase db reset`. Always reset before verifying: `start` can restore an older local volume that is missing recent migrations and make checks pass or fail for the wrong reason.
-3. `npx.cmd supabase test db` runs the pgTAP tests in `supabase/tests/database/` (two-user isolation, Storage policies, limits, workspaces, events, galleries and branding). Storage refuses direct SQL deletes, so file removal is covered by the API tests in `tests/` (`npm.cmd test`).
+3. `npx.cmd supabase test db` runs the pgTAP tests in `supabase/tests/database/` (two-user isolation, Storage policies, limits, workspaces, events, galleries and branding). Storage refuses direct SQL deletes, so file removal is covered by the API tests in `tests/` (`npm.cmd test`). Run pgTAP on a freshly reset database (`supabase db reset`); leftovers from API tests can make it fail.
+
+The custom-domain API tests (`tests/domains-api.test.mjs`) check DNS against a stub resolver instead of the internet. Create the git-ignored `supabase/.env` with `DNS_RESOLVER_URL=http://host.docker.internal:54399/dns-query`, then restart the stack (`npx.cmd supabase stop`, `npx.cmd supabase start`); `config.toml` passes it to the function. A newly added function also needs a stack restart. After editing an existing function, `docker restart supabase_edge_runtime_lumiora` is enough.
+
+For custom domains on hosted, deploy `verify-domain` (`npx.cmd supabase functions deploy verify-domain`) and redeploy `shared-gallery`. Optional function settings: `DNS_RESOLVER_URL` (default Cloudflare DNS-over-HTTPS), `DOMAIN_CNAME_TARGET` (default `cname.vercel-dns.com`) and `APP_HOSTS` (extra hostnames that count as Ephemora's own). A verified domain must also be added by hand in the Vercel project's Domains page; see ADR 0001, Phase 8.
 4. `npm.cmd test` runs the files in `tests/` against the running stack: `edge-functions.test.mjs` (share tokens, revocation, no-store headers, account deletion), `workspaces-api.test.mjs` (business workspaces over the real API) and `events-api.test.mjs` (events, business photos, Storage rules and client links). They refuse to run against a non-local URL.
 5. **After editing a function in `supabase/functions/`, run `docker restart supabase_edge_runtime_lumiora`.** On Windows the local runtime can keep serving the old code, and tests then fail for no visible reason. `supabase db reset` restarts it too.
 

@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { ConfirmDialog, PromptDialog } from '../gallery/Dialogs'
 import { BrandingPanel } from '../branding/BrandingPanel'
+import { DomainPanel } from '../domains/DomainPanel'
 import { can } from '../../platform/workspaces/permissions'
 import {
   deleteWorkspace, listMembers, renameWorkspace, transferOwnership, type Member, type Workspace,
@@ -74,6 +75,8 @@ export function SettingsPanel({ workspace, userId, onChanged }: Props) {
       </section>
 
       <BrandingPanel workspace={workspace} />
+
+      <DomainPanel workspace={workspace} />
 
       {isOwner ? (
         <>

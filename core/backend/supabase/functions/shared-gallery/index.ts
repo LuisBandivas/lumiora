@@ -5,6 +5,9 @@ const key = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
 const db = createClient(url, key)
 const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, OPTIONS', 'Access-Control-Allow-Headers': 'authorization, apikey, content-type', 'Cache-Control': 'no-store' }
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...headers, 'Content-Type': 'application/json' } })
+// Hosts that are Ephemora's own: local development, Vercel deployments (custom domains may not use these), and any extras.
+const extraAppHosts = (Deno.env.get('APP_HOSTS') ?? '').split(',').map((entry) => entry.trim().toLowerCase()).filter(Boolean)
+const isAppHost = (host: string) => host === 'localhost' || host === '127.0.0.1' || host.endsWith('.vercel.app') || extraAppHosts.includes(host)
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 Deno.serve(async (request) => {
@@ -17,6 +20,15 @@ Deno.serve(async (request) => {
   const { data: share, error } = await db.from('gallery_shares').select('workspace_id,creation_id,folder_id').eq('token', token).maybeSingle()
   if (error) return json({ error: 'Could not open this link' }, 500)
   if (!share) return json({ error: 'This link is no longer available' }, 404)
+
+  // A page served from a custom domain sends its host. That host must be a verified domain of this link's own workspace,
+  // so one business's domain never shows another business's gallery. Ephemora's own hosts (and a direct call with no
+  // host) work for any valid token, as before. The token remains the only capability; the host never widens access.
+  const host = params.get('host')?.trim().toLowerCase()
+  if (host && !isAppHost(host)) {
+    const { data: domain } = await db.from('workspace_domains').select('workspace_id').eq('host', host).eq('status', 'verified').maybeSingle()
+    if (!domain || domain.workspace_id !== share.workspace_id) return json({ error: 'This link is no longer available' }, 404)
+  }
 
   // Branding exists only for business workspaces; a personal share keeps the Ephemora look.
   const { data: workspace } = await db.from('workspaces').select('name,kind').eq('id', share.workspace_id).maybeSingle()

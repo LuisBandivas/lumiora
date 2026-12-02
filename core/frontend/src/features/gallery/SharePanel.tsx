@@ -1,12 +1,16 @@
 import { useEffect, useState } from 'react'
 import QRCode from 'qrcode'
+import { shareUrl } from '../domains/domainLogic'
 
-/** `display` is the wording shown to people; `label` still decides the folder-specific note. */
-export function SharePanel({ token, label, onStop, display = label }: { token: string; label: string; onStop: () => void; display?: string }) {
+/**
+ * `display` is the wording shown to people; `label` still decides the folder-specific note. `customHost` is the
+ * workspace's verified custom domain, when it has one: the link and QR code then use it.
+ */
+export function SharePanel({ token, label, onStop, display = label, customHost = null }: { token: string; label: string; onStop: () => void; display?: string; customHost?: string | null }) {
   const [qr, setQr] = useState('')
   const [copied, setCopied] = useState(false)
   const [copyError, setCopyError] = useState(false)
-  const url = `${window.location.origin}/share/${token}`
+  const url = shareUrl(token, window.location.origin, customHost)
   useEffect(() => {
     let active = true
     void QRCode.toDataURL(url, { width: 220, margin: 2 }).then((value) => { if (active) setQr(value) })
