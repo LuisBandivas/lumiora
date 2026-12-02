@@ -25,5 +25,23 @@ A finished photo composition the person opted to keep in their online gallery. I
 **Gallery folder**:
 A collection the account owner creates and names to organize saved creations. A creation belongs to at most one folder; All creations shows every creation.
 
+**Ephemora / Lumiora**:
+Ephemora is the user-facing product name. Lumiora is the repository and codename.
+
+**Workspace** _(proposed, not built)_:
+The ownership boundary for saved content. Every account has a personal workspace; a person can also create or join business workspaces. See [ADR 0001](docs/adr/0001-workspace-tenancy.md).
+
+**Business workspace** _(proposed)_:
+A workspace for a photobooth business. It owns its events, galleries, branding and business media.
+
+**Operator** _(proposed)_:
+A signed-in business member who runs events and uploads to them. Cannot manage members or branding.
+
+**Event** _(proposed)_:
+A business booking (date, client, operators). It owns exactly one gallery.
+
+**Share link** _(current as `gallery_shares`)_:
+An opaque, revocable token granting view-only access to one gallery or one creation, never to a workspace.
+
 **Custom asset**:
 A background image or sticker uploaded by a person for use on the Customize screen. It is distinct from a finished creation in the gallery or a template's slot layout.
