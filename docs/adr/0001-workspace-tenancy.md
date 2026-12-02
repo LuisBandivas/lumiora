@@ -63,7 +63,7 @@ Database layer implemented and verified locally in `20261202150000_business_work
 
 ## Phase 4 frontend status (2026-12-02)
 
-A thin Business area is built on the Phase 4 functions and verified locally in a browser (create a workspace, invite, accept as the invited account). Not deployed.
+A thin Business area is built on the Phase 4 functions and verified locally in a browser (create a workspace, invite, accept as the invited account). **Deployed to `https://ephemora.vercel.app` and verified there on 2026-12-02:** a business workspace was created in one account, a member was invited, and a second account accepted it. Deployment needed a `vercel.json` rewrite (direct loads of `/business`, `/invite/…`, `/share/…` and `/login` returned 404 without it) and the Supabase Auth Site URL and redirect URLs set to the live address.
 
 - **Routes:** `/business` (team and settings) and `/invite/<token>`. A signed-in user sees a quiet **Business** link in the header; the creation journey and My gallery are unchanged, and saving still always goes to the personal gallery.
 - **Code:** `src/platform/workspaces/` (API wrapper, provider, permission mirror used for UI hints only) and `src/features/team/`. The database re-checks every action.
