@@ -37,7 +37,7 @@ Additive migrations and deterministic backfills only. Do not drop or repurpose `
 
 ## Phase 3 status (2026-12-02)
 
-Implemented and verified locally in `20261202140000_personal_workspaces.sql`; **not yet applied to the hosted project**.
+Implemented and verified locally in `20261202140000_personal_workspaces.sql`. **Applied to the hosted project on 2026-12-02 and verified there:** the backfill covered all 6 existing users with no gallery rows left without a `workspace_id`, and a new sign-up received its personal workspace through the trigger (7 users, 7 personal workspaces). Phase 4's `20261202150000_business_workspaces.sql` was applied the same way and all 13 functions exist. Both were run through the SQL editor, so the CLI migration history still needs `supabase migration repair`.
 
 - `workspaces` (kind `personal` or `business`) and `workspace_members` (roles owner, admin, operator, viewer), read-only for clients. One personal workspace per user and one owner per workspace are enforced by unique indexes.
 - A trigger on `auth.users` creates each new user's personal workspace. `backfill_personal_workspaces()` is idempotent and covers existing users. Workspace ids are derived from the user id (`md5('workspace:personal:' || user_id)::uuid`), so every environment matches.
