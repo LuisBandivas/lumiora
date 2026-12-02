@@ -130,9 +130,23 @@ describe('event page', () => {
     const user = await open('operator')
     await user.click(await screen.findByRole('button', { name: 'Open Photo theirs' }))
     expect(screen.queryByRole('button', { name: 'Delete photo' })).not.toBeInTheDocument()
-    await user.click(within(screen.getByRole('dialog', { name: 'Photo theirs' })).getByRole('button', { name: 'Close' }))
+    await user.click(within(screen.getByRole('dialog', { name: 'Photo theirs details' })).getByRole('button', { name: 'Close' }))
     await user.click(screen.getByRole('button', { name: 'Open Photo mine' }))
     expect(screen.getByRole('button', { name: 'Delete photo' })).toBeInTheDocument()
+  })
+
+  it('lets people step through an event\'s photos with the buttons and the keyboard', async () => {
+    const user = await open('operator')
+    await user.click(await screen.findByRole('button', { name: 'Open Photo mine' }))
+    const dialog = () => screen.getByRole('dialog')
+    expect(within(dialog()).getByText('1 of 2')).toBeInTheDocument()
+    expect(within(dialog()).getByRole('button', { name: 'Previous image' })).toBeDisabled()
+    await user.click(within(dialog()).getByRole('button', { name: 'Next image' }))
+    expect(within(dialog()).getByRole('heading', { name: 'Photo theirs' })).toBeInTheDocument()
+    expect(within(dialog()).getByText('2 of 2')).toBeInTheDocument()
+    expect(within(dialog()).getByRole('button', { name: 'Next image' })).toBeDisabled()
+    await user.keyboard('{ArrowLeft}')
+    expect(within(dialog()).getByRole('heading', { name: 'Photo mine' })).toBeInTheDocument()
   })
 
   it('lets an admin delete any photo, after a confirmation', async () => {
