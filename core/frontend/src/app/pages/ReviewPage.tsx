@@ -23,7 +23,7 @@ export function ReviewPage({ template, photos, edits, onEdit, onContinue }: Prop
           Review
         </h1>
         <p className="mt-2 text-muted">
-          Preview your image and motion clip. {template.name} · {photoCountLabel(template.photoCount)}.
+          {photos.hasMotion ? 'Preview your image and motion clip.' : 'Preview your image.'} {template.name} · {photoCountLabel(template.photoCount)}.
         </p>
       </div>
 

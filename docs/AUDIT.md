@@ -61,6 +61,37 @@ Severity: **High** = security or data loss, **Medium** = weakens a stated requir
 | U7 | Low | Review subtitle says "image and motion clip" even when photos were uploaded and no clip exists. | Review screenshot (upload-only session). | Show the clip wording only when `photos.hasMotion`. |
 | U8 | Info | Local-only versus online is explained well: footer, Capture note, and the Export "Optional online save · private by default" panel. | Screenshots. | Keep. Once business workspaces exist, Export needs an explicit save destination. |
 
+### Added during fixes
+
+| ID | Sev | Finding | Evidence | Status |
+| --- | --- | --- | --- | --- |
+| U9 | Low | Subtitles repeat the photo count for blank templates: "Blank · 1 photo · 1 photo." | Review page text. Template names such as "Blank · 1 photo" already include the count, and `photoCountLabel` adds it again on Capture, Customize and Review. | Open |
+| U6a | Info | Muted text (#776957 on #f8f2e8) computes to about 4.8:1, which passes WCAG AA for normal text. The real problem is 12 px helper copy, not contrast. | Computed from the CSS tokens; not measured in a browser. | Helper copy raised to 14 px |
+
+## Status after this pass
+
+| ID | Status |
+| --- | --- |
+| S1 | **Fixed.** Image responses are `no-store`; covered by `tests/edge-functions.test.mjs`. |
+| S2 | **Fixed.** Migration `20261202130000` caps custom assets at 25 per account; covered by `limits.test.sql`. |
+| S5 / T3 | **Done.** 25 pgTAP assertions and 10 Node integration tests, run against the local stack. |
+| T1, T2, T4 | **Fixed.** README local-verification section; CLI folders ignored. |
+| U1 | **Fixed.** No ring on programmatic heading focus; keyboard focus rings are unchanged. |
+| U2 | **Fixed.** Start over asks for confirmation; Cancel is focused by default. |
+| U3 | **Fixed.** Compact signed-out gallery that says what saving means and offers "Make something first". |
+| U4 | **Fixed.** Countdown shows only on the camera tab. |
+| U5 | **Fixed.** `/create` and unknown categories default to Photostrips; the landing page's blank-page link is unchanged. |
+| U6 | **Partly fixed.** Helper copy on Capture and Export is 14 px. Customize still shows every control at once on desktop; progressive disclosure is deferred. |
+| U7 | **Fixed.** Review says "motion clip" only when a clip exists. |
+| U9 | **Open.** |
+| T5, S3, S4 | Deferred to later phases. |
+
+### Deviations from the agreed plan
+
+- Edge Function tests use Node's built-in test runner (`npm test` in `core/backend`) instead of Deno, because Deno is not installed here and tests that cannot be run were not committed.
+- No new component tests: the repo has no component-test setup (jsdom), and adding one was out of scope. UI fixes were verified in the browser instead.
+- The anon role holds Supabase's default table grants; RLS returns no rows rather than raising an error. This is safe, and the tests assert on visible rows.
+
 ## Prioritized plan for this pass
 
 1. **Verification tests (security first).** Commit pgTAP tests for RLS and Storage, and Deno tests for `shared-gallery` and `delete-account`, derived from the probe. Fix T1, T2, T4.

@@ -42,18 +42,23 @@ export function CapturePage({ template, session, onBack, onContinue }: Props) {
 
       <div className="journey-capture-grid mx-auto mt-8 grid w-full max-w-5xl flex-1 gap-6 px-4 lg:grid-cols-2 lg:items-start">
         <div className="journey-capture-card min-w-0">
-          <fieldset className="journey-timer mb-4 flex justify-center gap-4" aria-describedby="timer-help">
-            <legend className="mb-2 w-full text-center text-sm font-medium">A little countdown</legend>
-            {([0, 3, 5] as const).map((seconds) => (
-              <label key={seconds} className="flex items-center gap-2 text-sm">
-                <input type="radio" name="capture-timer" value={seconds} checked={session.timer === seconds}
-                  disabled={session.timerLocked} onChange={() => session.setTimer(seconds)} />
-                {seconds === 0 ? 'Off' : `${seconds} seconds`}
-              </label>
-            ))}
-            <span id="timer-help" className="sr-only">{session.timerLocked ? 'Remove all camera photos to change the timer.' : 'One timer applies to all camera photos in this template.'}</span>
-          </fieldset>
-          {session.timerLocked && <p className="mb-3 text-center text-xs text-muted">Timer locked while this template has camera photos. Remove them to change it.</p>}
+          {/* The countdown only applies to camera photos, so it is hidden while uploading. */}
+          {source === 'camera' && (
+            <>
+              <fieldset className="journey-timer mb-4 flex justify-center gap-4" aria-describedby="timer-help">
+                <legend className="mb-2 w-full text-center text-sm font-medium">A little countdown</legend>
+                {([0, 3, 5] as const).map((seconds) => (
+                  <label key={seconds} className="flex items-center gap-2 text-sm">
+                    <input type="radio" name="capture-timer" value={seconds} checked={session.timer === seconds}
+                      disabled={session.timerLocked} onChange={() => session.setTimer(seconds)} />
+                    {seconds === 0 ? 'Off' : `${seconds} seconds`}
+                  </label>
+                ))}
+                <span id="timer-help" className="sr-only">{session.timerLocked ? 'Remove all camera photos to change the timer.' : 'One timer applies to all camera photos in this template.'}</span>
+              </fieldset>
+              {session.timerLocked && <p className="mb-3 text-center text-sm text-muted">Timer locked while this template has camera photos. Remove them to change it.</p>}
+            </>
+          )}
           <div role="tablist" onKeyDown={navigateTabs} aria-label="Photo source" className="journey-source-tabs mb-4 flex justify-center gap-2">
             {sources.map((s) => (
               <button
@@ -105,7 +110,7 @@ export function CapturePage({ template, session, onBack, onContinue }: Props) {
         </div>
       </div>
 
-      <p className="mx-auto mt-6 max-w-5xl px-4 text-center text-xs text-muted">
+      <p className="mx-auto mt-6 max-w-5xl px-4 text-center text-sm text-muted">
         Photos and clips stay in this browser tab and are lost if you refresh or close it.
       </p>
 

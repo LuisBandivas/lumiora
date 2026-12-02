@@ -22,7 +22,7 @@ export function resolveSelection(search: string): Selection {
   const rawCategory = params.get('category')
   const rawTemplate = params.get('template')
 
-  const category = findCategory(rawCategory)?.id ?? 'create'
+  const category = findCategory(rawCategory)?.id ?? 'photostrips'
   const requested = findTemplate(rawTemplate)
   const options = templatesIn(category)
   const template = requested && requested.category === category ? requested : options[0]

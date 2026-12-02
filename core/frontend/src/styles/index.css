@@ -39,6 +39,7 @@ body::before {
 
 .gallery-page { min-height: calc(100dvh - var(--header-h)); background: #f8f2e8; }
 .gallery-state { display: flex; flex: 1; min-height: 19rem; flex-direction: column; align-items: center; justify-content: center; border: 1px dashed #cbb9a6; border-radius: 1.25rem; background: #fffaf2b8; padding: 2rem; text-align: center; }
+.gallery-state.gallery-state-compact { flex: 0 1 auto; min-height: 0; margin: 2rem auto 0; width: min(100%, 40rem); padding: 3rem 1.5rem; }
 .gallery-sample-art { display: flex; gap: .35rem; width: 47%; height: 69%; padding: .55rem; background: #fffaf2; box-shadow: 0 12px 25px #483a2e32; transform: rotate(-5deg); }
 .gallery-sample-art span { flex: 1; background: linear-gradient(150deg, #b3aa9b 10%, #e5d3bc 55%, #8f9782 100%); }
 .gallery-sample-art span:nth-child(2) { background: linear-gradient(140deg, #c9897e 10%, #e9cfb5 55%, #a9ae94 100%); }
@@ -152,6 +153,9 @@ h1, h2, .font-editorial {
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;
 }
+
+/* Step headings take focus programmatically when a screen changes; they are not operable, so no ring. */
+h1[tabindex="-1"]:focus-visible { outline: none; }
 
 @media (prefers-reduced-motion: reduce) {
   *,

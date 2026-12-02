@@ -88,7 +88,7 @@ export function GalleryPage({ onCreate, onLogin }: { onCreate: () => void; onLog
   return (
     <section className="gallery-page flex w-full flex-1 flex-col px-3 py-6 sm:px-6 sm:py-10 lg:px-10" aria-labelledby="gallery-heading">
       {authLoading ? <div className="gallery-state" role="status">Checking your account…</div>
-        : !user ? <div className="gallery-state"><h1 id="gallery-heading" className="text-3xl">Your private space awaits</h1><p className="mt-2 text-muted">Sign in to view your saved creations.</p><button type="button" onClick={onLogin} className="gallery-btn gallery-btn-primary gallery-btn-lg mt-5">Sign in</button></div>
+        : !user ? <div className="gallery-state gallery-state-compact"><h1 id="gallery-heading" className="text-3xl">Your private gallery</h1><p className="mt-2 max-w-md text-muted">Creations you choose to save appear here, private until you share them. Photos you take stay on your device until then.</p><div className="mt-5 flex flex-wrap justify-center gap-2"><button type="button" onClick={onLogin} className="gallery-btn gallery-btn-primary gallery-btn-lg">Sign in</button><button type="button" onClick={onCreate} className="gallery-btn gallery-btn-lg">Make something first</button></div></div>
         : <>
           <header className="gallery-profile">
             <div className="gallery-avatar" aria-hidden="true"><span>{initial}</span></div>
