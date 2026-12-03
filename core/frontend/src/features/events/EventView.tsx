@@ -15,6 +15,7 @@ import {
 } from './eventsApi'
 import { canDeletePhoto, can } from '../../platform/workspaces/permissions'
 import type { Workspace } from '../../platform/workspaces/workspacesApi'
+import { Button } from '@/components/ui/button'
 
 interface Props {
   event: BusinessEvent
@@ -143,31 +144,31 @@ export function EventView({ event, workspace, userId, onBack, onChanged }: Props
 
   return (
     <div>
-      <button type="button" onClick={onBack} className="gallery-btn gallery-btn-sm"><FiArrowLeft aria-hidden="true" /> All events</button>
+      <Button variant="secondary" size="sm" type="button" onClick={onBack}><FiArrowLeft aria-hidden="true" /> All events</Button>
       <div className="mt-4 flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
 <h2 ref={headingRef} tabIndex={-1} className="text-2xl sm:text-3xl">{event.name}</h2>
-          <p className="mt-1 text-sm text-muted">
+          <p className="mt-1 text-sm text-muted-foreground">
             {[date, event.client_name, archived ? 'Archived' : 'Active'].filter(Boolean).join(' · ')}
           </p>
         </div>
         {manages && (
           <div className="flex flex-wrap gap-2">
-            <button type="button" disabled={busy} onClick={() => { setFormError(''); setDialog({ kind: 'edit' }) }} className="gallery-btn gallery-btn-sm">Edit</button>
-            <button type="button" disabled={busy} onClick={() => void act(async () => { await setEventStatus(event.id, archived ? 'active' : 'archived'); onChanged() })} className="gallery-btn gallery-btn-sm">{archived ? 'Reopen' : 'Archive'}</button>
-            <button type="button" disabled={busy} onClick={() => setDialog({ kind: 'delete-event' })} className="gallery-btn gallery-btn-sm gallery-btn-danger-quiet">Delete event…</button>
+            <Button variant="secondary" size="sm" type="button" disabled={busy} onClick={() => { setFormError(''); setDialog({ kind: 'edit' }) }}>Edit</Button>
+            <Button variant="secondary" size="sm" type="button" disabled={busy} onClick={() => void act(async () => { await setEventStatus(event.id, archived ? 'active' : 'archived'); onChanged() })}>{archived ? 'Reopen' : 'Archive'}</Button>
+            <Button variant="destructive-outline" size="sm" type="button" disabled={busy} onClick={() => setDialog({ kind: 'delete-event' })}>Delete event…</Button>
           </div>
         )}
       </div>
 
-      {archived && <p className="mt-3 rounded-xl border border-line bg-surface px-4 py-3 text-sm text-muted">This event is archived: new photos cannot be saved to it. Client links keep working until you stop sharing.</p>}
-      {notice && <p role="alert" className="mt-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{notice}</p>}
+      {archived && <p className="mt-3 rounded-xl border border-line bg-surface px-4 py-3 text-sm text-muted-foreground">This event is archived: new photos cannot be saved to it. Client links keep working until you stop sharing.</p>}
+      {notice && <p role="alert" className="mt-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-destructive">{notice}</p>}
 
       {canShare && (
         <section aria-labelledby="client-link-heading" className="mt-6">
           <h3 id="client-link-heading" className="text-lg">Client link</h3>
-          <p className="mt-1 text-sm text-muted">Anyone with the link sees this event&apos;s photos and its name, not the date or client name.</p>
-          {!shareToken && <button type="button" disabled={busy || !folderId} onClick={() => void toggleShare()} className="gallery-btn mt-3">Create client link</button>}
+          <p className="mt-1 text-sm text-muted-foreground">Anyone with the link sees this event&apos;s photos and its name, not the date or client name.</p>
+          {!shareToken && <Button variant="secondary" type="button" disabled={busy || !folderId} onClick={() => void toggleShare()} className="mt-3">Create client link</Button>}
           {shareToken && <SharePanel token={shareToken} label="folder" display="this event gallery" customHost={customHost} onStop={() => void toggleShare()} />}
         </section>
       )}
@@ -176,13 +177,13 @@ export function EventView({ event, workspace, userId, onBack, onChanged }: Props
         <h3 id="photos-heading" className="text-lg">Photos</h3>
         {listError ? (
           <p role="alert" className="gallery-state mt-3">{listError}</p>
-        ) : loading ? <p role="status" className="mt-3 text-sm text-muted">Loading photos…</p>
+        ) : loading ? <p role="status" className="mt-3 text-sm text-muted-foreground">Loading photos…</p>
           : items.length === 0 ? (
             <p className="gallery-state gallery-state-compact mt-3">No photos yet. {archived ? 'This event is archived.' : can(workspace.role, 'content.write') ? 'Make a photo and choose this event under “Save to” on the Export screen.' : 'Operators and admins save photos here.'}</p>
           ) : (
             <>
               <div className="mt-3"><PhotoGrid items={items} urlFor={urlFor} onOpen={(item) => setSelectedId(item.id)} /></div>
-              {next && <button type="button" disabled={loadingMore} onClick={loadMore} className="gallery-btn mt-4">{loadingMore ? 'Loading…' : 'Load more'}</button>}
+              {next && <Button variant="secondary" type="button" disabled={loadingMore} onClick={loadMore} className="mt-4">{loadingMore ? 'Loading…' : 'Load more'}</Button>}
             </>
           )}
       </section>
@@ -190,8 +191,8 @@ export function EventView({ event, workspace, userId, onBack, onChanged }: Props
       {selected && (
         <PhotoViewer title={selected.title} pngPath={selected.png_path} thumbUrl={urlFor(selected.thumbnail_path)} position={selectedIndex} total={items.length} onStep={step} onClose={() => setSelectedId(null)}>
           <div className="mt-5 flex flex-wrap gap-2">
-            <button type="button" disabled={busy} onClick={() => void act(async () => downloadBlob(await downloadCreation(selected), `ephemora-${selected.template_id}.png`))} className="gallery-btn gallery-btn-primary"><FiDownload aria-hidden="true" /> Download</button>
-            {canDeletePhoto(workspace.role, userId, selected.owner_id) && <button type="button" disabled={busy} onClick={() => setDialog({ kind: 'delete-photo', item: selected })} className="gallery-btn gallery-btn-danger-quiet"><FiTrash2 aria-hidden="true" /> Delete photo</button>}
+            <Button type="button" disabled={busy} onClick={() => void act(async () => downloadBlob(await downloadCreation(selected), `ephemora-${selected.template_id}.png`))}><FiDownload aria-hidden="true" /> Download</Button>
+            {canDeletePhoto(workspace.role, userId, selected.owner_id) && <Button variant="destructive-outline" type="button" disabled={busy} onClick={() => setDialog({ kind: 'delete-photo', item: selected })}><FiTrash2 aria-hidden="true" /> Delete photo</Button>}
           </div>
         </PhotoViewer>
       )}
