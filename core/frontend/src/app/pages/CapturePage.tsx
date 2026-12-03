@@ -64,7 +64,7 @@ export function CapturePage({ template, session, onBack, onContinue }: Props) {
                         onChange={() => session.setTimer(seconds)}
                         className="peer absolute inset-0 size-full cursor-pointer opacity-0 disabled:cursor-not-allowed"
                       />
-                      <span className="flex h-8 min-w-11 items-center justify-center rounded-full px-2.5 text-[0.8125rem] font-medium text-muted-foreground transition-colors peer-checked:bg-card peer-checked:text-foreground peer-checked:shadow-[0_1px_2px_#3b2a1f14,0_2px_8px_-2px_#3b2a1f1a] peer-focus-visible:ring-[3px] peer-focus-visible:ring-ring/35 peer-disabled:opacity-60">
+                      <span className="flex h-8 min-w-11 items-center justify-center rounded-full px-2.5 text-[0.8125rem] font-medium text-muted-foreground transition-colors peer-checked:bg-card peer-checked:text-foreground peer-checked:shadow-xs ring-1 ring-border/60 peer-focus-visible:ring-[3px] peer-focus-visible:ring-ring/35 peer-disabled:opacity-60">
                         {seconds === 0 ? 'Off' : `${seconds} seconds`}
                       </span>
                     </label>

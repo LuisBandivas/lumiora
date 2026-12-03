@@ -39,7 +39,7 @@ export function SharedGalleryPage({ token, host = window.location.hostname }: { 
           : (
             <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {data.images.map((item) => (
-                <figure key={item.id} className="overflow-hidden rounded-2xl border border-line bg-white">
+                <figure key={item.id} className="overflow-hidden rounded-2xl border border-line bg-card">
                   <img src={`${endpoint}?${query}&image=${encodeURIComponent(item.id)}&size=thumb`} alt={item.title} loading="lazy" decoding="async" className="aspect-[4/3] w-full bg-canvas object-contain" />
                   <figcaption className="px-4 py-3 font-editorial text-xl">{item.title}</figcaption>
                 </figure>

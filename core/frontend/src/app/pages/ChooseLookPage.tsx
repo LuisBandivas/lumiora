@@ -71,7 +71,7 @@ export function ChooseLookPage({ selection, onContinue }: Props) {
                 <AnimatePresence mode="wait" initial={false}>
                   <motion.div
                     key={template.id}
-                    className="min-w-0 flex-1 drop-shadow-[0_18px_30px_#3b2a1f2e]"
+                    className="min-w-0 flex-1 drop-shadow-[0_18px_30px_var(--elev-print)]"
                     initial={{ opacity: 0, y: 8, scale: 0.97 }}
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: -8, scale: 0.97 }}
@@ -110,7 +110,7 @@ export function ChooseLookPage({ selection, onContinue }: Props) {
                         aria-current={selected}
                         className={cn(
                           'group flex w-full cursor-pointer flex-col gap-2 rounded-xl border bg-card p-2.5 text-left transition-[border-color,box-shadow,transform] duration-150 hover:-translate-y-0.5',
-                          selected ? 'border-primary shadow-[0_0_0_1px_var(--primary),0_10px_24px_-14px_#9b4f43aa]' : 'border-border shadow-card hover:border-input',
+                          selected ? 'border-primary shadow-[0_0_0_1px_var(--primary),0_10px_24px_-14px_color-mix(in_srgb,var(--primary)_66%,transparent)]' : 'border-border shadow-card hover:border-input',
                         )}
                       >
                         <span className={cn('grid h-28 place-items-center overflow-hidden rounded-lg transition-colors', selected ? 'bg-blush/70' : 'bg-muted group-hover:bg-secondary')}>

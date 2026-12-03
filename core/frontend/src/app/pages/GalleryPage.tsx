@@ -112,7 +112,7 @@ export function GalleryPage({ onCreate, onLogin }: { onCreate: () => void; onLog
             </div>
           </header>
 
-          {gallery.notice && <p role="alert" className="mt-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-destructive">{gallery.notice}</p>}
+          {gallery.notice && <p role="alert" className="mt-5 rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">{gallery.notice}</p>}
 
           <nav aria-label="Gallery folders" className="gallery-highlights">
             {highlights.map((entry) => (

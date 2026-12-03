@@ -105,7 +105,7 @@ export function ExportPage({ template, photos, edits, onBack, onStartOver, onLog
 
       <div className="mx-auto mt-6 grid w-full max-w-6xl flex-1 gap-5 px-4 sm:px-6 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:items-start lg:gap-6">
         <div className="journey-stage flex justify-center rounded-2xl px-4 py-8 sm:py-12 lg:sticky lg:top-[calc(var(--header-h)+1rem)]">
-          <div className="drop-shadow-[0_24px_40px_#3b2a1f33]">
+          <div className="drop-shadow-[0_24px_40px_var(--elev-print)]">
             <CompositionPreview
               template={template}
               slots={photos.slots}

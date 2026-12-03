@@ -34,7 +34,7 @@ export function ReviewPage({ template, photos, edits, onEdit, onContinue }: Prop
 
       <div className="mx-auto mt-6 w-full max-w-6xl flex-1 px-4 sm:px-6">
         <div className="journey-stage flex flex-col items-center gap-4 rounded-2xl px-4 py-8 sm:py-12">
-          <div className="drop-shadow-[0_24px_40px_#3b2a1f33]">
+          <div className="drop-shadow-[0_24px_40px_var(--elev-print)]">
             <CompositionPreview
               template={template}
               slots={photos.slots}

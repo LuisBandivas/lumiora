@@ -60,7 +60,7 @@ export function InvitePage({ token, onLogin, onSignup, onAccepted }: Props) {
           <>
             <p className="mt-4 text-muted-foreground">You are signed in as <strong className="text-ink">{user.email}</strong>. Accepting adds you to the workspace with the role you were invited for. Your personal gallery stays private to you.</p>
             <Button size="lg" type="button" disabled={busy} onClick={() => void accept()} className="mt-6">{busy ? 'Joining…' : 'Accept invitation'}</Button>
-            {error && <p role="alert" className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-destructive">{error} Invitations work only for the email address they were sent to, so check which account you are signed in with.</p>}
+            {error && <p role="alert" className="mt-4 rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">{error} Invitations work only for the email address they were sent to, so check which account you are signed in with.</p>}
           </>
         )}
       </div>
