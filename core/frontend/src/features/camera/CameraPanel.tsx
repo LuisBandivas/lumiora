@@ -4,6 +4,9 @@ import { captureFrame } from './captureFrame'
 import { useCamera } from './useCamera'
 import { playableClipUrl, startClip } from './recordClip'
 import type { CameraFacing, TimerSeconds } from './usePhotoSession'
+import { LuAperture, LuCamera, LuCameraOff } from 'react-icons/lu'
+import { Button } from '@/components/ui/button'
+import { NativeSelect } from '@/components/ui/input'
 
 // Capture clips cover the full three-second countdown.
 
@@ -16,9 +19,6 @@ interface Props {
   onCapture: (url: string, clipUrl: string | null, facing: CameraFacing) => void
   onUseUpload: () => void
 }
-
-const secondary =
-  'rounded-full border border-line bg-surface px-5 py-2.5 text-sm font-medium hover:border-ink'
 
 export function CameraPanel({ targetLabel, timer, facing: initialFacing, onFacingChange, onCapture, onUseUpload }: Props) {
   const { videoRef, state, facing, start, stop } = useCamera(initialFacing, onFacingChange)
@@ -90,7 +90,7 @@ export function CameraPanel({ targetLabel, timer, facing: initialFacing, onFacin
 
   return (
     <div>
-      <div className="camera-preview-shell relative mx-auto aspect-[4/3] w-full max-w-xl overflow-hidden rounded-card bg-ink">
+      <div className="camera-preview-shell relative mx-auto aspect-[4/3] w-full overflow-hidden rounded-xl bg-[#1d1916]">
         <video
           ref={videoRef}
           playsInline
@@ -121,21 +121,21 @@ export function CameraPanel({ targetLabel, timer, facing: initialFacing, onFacin
         </AnimatePresence>
       </div>
 
-      <p role="status" className="mt-3 min-h-6 text-center text-sm text-muted">
+      <p role="status" className="mt-3 min-h-6 text-center text-sm text-muted-foreground">
         {status}
       </p>
 
       {ready && (
-        <div className="mt-2 flex items-center justify-center gap-3">
-          <label className="text-sm">Camera
-            <select aria-label="Camera direction" value={facing} disabled={busy}
+        <div className="mt-2 flex flex-wrap items-center justify-center gap-2 sm:gap-3">
+          <label className="flex items-center gap-2 text-sm font-medium">Camera
+            <NativeSelect aria-label="Camera direction" value={facing} disabled={busy}
               onChange={(event) => void start(event.target.value as CameraFacing)}
-              className="ml-2 rounded border border-line bg-surface px-2 py-1">
+              className="w-auto rounded-full">
               <option value="user">Front</option><option value="environment">Back</option>
-            </select>
+            </NativeSelect>
           </label>
-          <motion.button
-            type="button"
+          <Button
+            size="lg"
             disabled={busy}
             onClick={() => {
               const stream = videoRef.current?.srcObject
@@ -149,14 +149,15 @@ export function CameraPanel({ targetLabel, timer, facing: initialFacing, onFacin
               if (timer === 0) void shoot()
               else setCount(timer)
             }}
-            whileTap={{ scale: 0.96 }}
-            className="rounded-full bg-accent px-8 py-3 font-medium text-accent-ink hover:opacity-90 disabled:opacity-40"
+            className="px-7"
           >
+            <LuAperture aria-hidden="true" className="size-5" />
             Take {targetLabel}
-          </motion.button>
-          <button type="button" disabled={busy} onClick={stop} className={`${secondary} disabled:opacity-40`}>
+          </Button>
+          <Button variant="ghost" disabled={busy} onClick={stop}>
+            <LuCameraOff aria-hidden="true" />
             Turn off camera
-          </button>
+          </Button>
         </div>
       )}
     </div>
@@ -170,7 +171,7 @@ interface MessageProps {
 }
 
 function CameraMessage({ state, onStart, onUseUpload }: MessageProps) {
-  const button = 'mt-4 rounded-full bg-surface px-5 py-2.5 text-sm font-medium text-ink hover:opacity-90'
+  const button = 'mt-4 inline-flex h-10 cursor-pointer items-center gap-2 rounded-full bg-card px-5 text-sm font-medium text-foreground transition-colors hover:bg-white focus-visible:ring-[3px] focus-visible:ring-white/50 focus-visible:outline-none'
   switch (state) {
     case 'requesting':
       return <p>Waiting for camera permission…</p>
@@ -217,10 +218,11 @@ function CameraMessage({ state, onStart, onUseUpload }: MessageProps) {
       )
     default:
       return (
-        <div>
-          <p className="font-medium">Use your camera</p>
-          <p className="mt-1 text-sm opacity-80">Photos are taken on this device and are not uploaded.</p>
-            <button type="button" onClick={() => onStart()} className={button}>
+        <div className="flex flex-col items-center">
+          <span aria-hidden="true" className="mb-3 grid size-14 place-items-center rounded-full bg-white/10 ring-1 ring-white/15"><LuCamera className="size-6" /></span>
+          <p className="font-serif text-2xl font-medium">Use your camera</p>
+          <p className="mt-1 text-sm opacity-75">Photos are taken on this device and are not uploaded.</p>
+          <button type="button" onClick={() => onStart()} className={button}>
             Turn on camera
           </button>
         </div>
