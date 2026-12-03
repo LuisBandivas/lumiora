@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { cameraChoices, type CameraChoice } from './cameraDevices'
 import type { CameraFacing } from './usePhotoSession'
 
 export type CameraState = 'idle' | 'requesting' | 'ready' | 'denied' | 'unavailable' | 'back-unavailable' | 'error'
@@ -18,6 +19,8 @@ export function useCamera(initialFacing: CameraFacing, onFacingChange: (facing: 
   const streamRef = useRef<MediaStream | null>(null)
   const requestRef = useRef(0)
   const [state, setState] = useState<CameraState>('idle')
+  const [choices, setChoices] = useState<CameraChoice[]>([])
+  const [deviceId, setDeviceId] = useState<string | null>(null)
 
   const release = useCallback(() => {
     requestRef.current++
@@ -31,8 +34,18 @@ export function useCamera(initialFacing: CameraFacing, onFacingChange: (facing: 
     setState('idle')
   }, [release])
 
+  /** Names are only available once permission is granted, so this runs after a stream starts and when cameras change. */
+  const refreshChoices = useCallback(async () => {
+    try {
+      setChoices(cameraChoices(await navigator.mediaDevices.enumerateDevices()))
+    } catch {
+      setChoices([])
+    }
+  }, [])
+
   const [facing, setFacing] = useState<CameraFacing>(initialFacing)
-  const start = useCallback(async (requestedFacing: CameraFacing = facing) => {
+  /** Starts the camera by direction, or a specific camera when `chosenDeviceId` is given. */
+  const start = useCallback(async (requestedFacing: CameraFacing = facing, chosenDeviceId?: string) => {
     release()
     if (!navigator.mediaDevices?.getUserMedia) {
       setState('unavailable')
@@ -41,8 +54,9 @@ export function useCamera(initialFacing: CameraFacing, onFacingChange: (facing: 
     const request = requestRef.current
     setState('requesting')
     try {
+      const size = { width: { ideal: 1280 }, height: { ideal: 960 } }
       const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: { exact: requestedFacing }, width: { ideal: 1280 }, height: { ideal: 960 } },
+        video: chosenDeviceId ? { deviceId: { exact: chosenDeviceId }, ...size } : { facingMode: { exact: requestedFacing }, ...size },
         audio: false,
       })
       // The person left or restarted while the permission prompt was open.
@@ -51,24 +65,38 @@ export function useCamera(initialFacing: CameraFacing, onFacingChange: (facing: 
         return
       }
       streamRef.current = stream
-      setFacing(requestedFacing)
-      onFacingChange(requestedFacing)
+      const settings = stream.getVideoTracks()[0]?.getSettings()
+      // A specific camera reports its own direction; webcams report none and are treated as facing the person.
+      const actualFacing: CameraFacing = chosenDeviceId ? (settings?.facingMode === 'environment' ? 'environment' : 'user') : requestedFacing
+      setFacing(actualFacing)
+      setDeviceId(settings?.deviceId ?? chosenDeviceId ?? null)
+      onFacingChange(actualFacing)
       const video = videoRef.current
       if (video) {
         video.srcObject = stream
         await video.play().catch(() => undefined)
       }
       setState('ready')
+      void refreshChoices()
     } catch (error) {
       if (request === requestRef.current) {
         const classified = classify(error)
-        setState(requestedFacing === 'environment' && classified === 'unavailable' ? 'back-unavailable' : classified)
+        setState(requestedFacing === 'environment' && !chosenDeviceId && classified === 'unavailable' ? 'back-unavailable' : classified)
       }
     }
-  }, [release, facing, onFacingChange])
+  }, [release, facing, onFacingChange, refreshChoices])
+
+  // Cameras can be plugged in or removed while the page is open.
+  useEffect(() => {
+    if (state !== 'ready' || !navigator.mediaDevices?.addEventListener) return
+    const devices = navigator.mediaDevices
+    const onChange = () => void refreshChoices()
+    devices.addEventListener('devicechange', onChange)
+    return () => devices.removeEventListener('devicechange', onChange)
+  }, [state, refreshChoices])
 
   // Stop old tracks when leaving the screen.
   useEffect(() => release, [release])
 
-  return { videoRef, state, facing, start, stop }
+  return { videoRef, state, facing, choices, deviceId, start, stop }
 }

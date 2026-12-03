@@ -22,7 +22,7 @@ interface Props {
 }
 
 export function CameraPanel({ targetLabel, timer, facing: initialFacing, onFacingChange, onCapture, onUseUpload }: Props) {
-  const { videoRef, state, facing, start, stop } = useCamera(initialFacing, onFacingChange)
+  const { videoRef, state, facing, choices, deviceId, start, stop } = useCamera(initialFacing, onFacingChange)
   const [count, setCount] = useState<number | null>(null)
   const [capturing, setCapturing] = useState(false)
   const [captureError, setCaptureError] = useState(false)
@@ -133,7 +133,17 @@ export function CameraPanel({ targetLabel, timer, facing: initialFacing, onFacin
 
       {ready && (
         <div className="mt-2 flex flex-wrap items-center justify-center gap-2 sm:gap-3">
-          <label className="flex items-center gap-2 text-sm font-medium">Camera
+          {choices.length > 1 && (
+            <label className="flex min-w-0 items-center gap-2 text-sm font-medium">Camera
+              <NativeSelect aria-label="Choose camera" value={deviceId ?? ''} disabled={busy}
+                onChange={(event) => void start(facing, event.target.value)}
+                className="w-auto max-w-56 rounded-full">
+                {deviceId === null && <option value="" disabled>Choose a camera</option>}
+                {choices.map((choice) => <option key={choice.id} value={choice.id}>{choice.label}</option>)}
+              </NativeSelect>
+            </label>
+          )}
+          <label className="flex items-center gap-2 text-sm font-medium">Facing
             <NativeSelect aria-label="Camera direction" value={facing} disabled={busy}
               onChange={(event) => void start(event.target.value as CameraFacing)}
               className="w-auto rounded-full">
@@ -181,13 +191,19 @@ function CameraMessage({ state, onStart, onUseUpload }: MessageProps) {
   const button = 'mt-4 inline-flex h-10 cursor-pointer items-center gap-2 rounded-full bg-card px-5 text-sm font-medium text-foreground transition-colors hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-white/50 focus-visible:outline-none'
   switch (state) {
     case 'requesting':
-      return <p>Waiting for camera permission…</p>
+      return (
+        <div>
+          <p className="font-medium">Waiting for camera permission…</p>
+          <p className="mt-1 text-sm opacity-80">Choose Allow in your browser's prompt to start.</p>
+        </div>
+      )
     case 'denied':
       return (
         <div>
           <p className="font-medium">Camera access is blocked.</p>
           <p className="mt-1 text-sm opacity-80">
-            Allow the camera in your browser's site settings, then try again. You can also upload photos instead.
+            Your browser was told not to let Ephemora use the camera. To change that, click the camera or lock icon
+            next to the address, set Camera to Allow, then try again. You can also upload photos instead.
           </p>
           <div className="flex flex-wrap justify-center gap-2">
             <button type="button" onClick={() => onStart()} className={button}>
@@ -228,7 +244,10 @@ function CameraMessage({ state, onStart, onUseUpload }: MessageProps) {
         <div className="flex flex-col items-center">
           <span aria-hidden="true" className="mb-3 grid size-14 place-items-center rounded-full bg-white/10 ring-1 ring-white/15"><LuCamera className="size-6" /></span>
           <p className="font-serif text-2xl font-medium">Use your camera</p>
-          <p className="mt-1 text-sm opacity-75">Photos are taken on this device and are not uploaded.</p>
+          <p className="mt-1 max-w-sm text-sm opacity-75">
+            Your browser will ask to use the camera. Choose Allow. The picture stays on this device and is not uploaded,
+            and you can turn the camera off any time.
+          </p>
           <button type="button" onClick={() => onStart()} className={button}>
             Turn on camera
           </button>
