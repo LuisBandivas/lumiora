@@ -104,12 +104,29 @@ Ephemora serves consumers (create, save to a personal gallery, share) and photob
 
 | Decision | Why it matters |
 | --- | --- |
-| Minimum browser versions and device verification | The intended desktop and mobile browser families are selected for capture clips, but their exact minimum versions and device test matrix remain open. |
+| Verification on real devices | Minimum versions are set (see [Supported browsers](#supported-browsers)), but capture clips, composition video, creative controls, custom-image export, Share and Copy image have not been checked on physical devices or in Safari and Firefox. |
 | Whether the [first-release catalog](#first-release-template-catalog) is final | It is implemented and ready for review, but the product owner has not signed it off. |
 | Whether Surprise me chooses within the active category or across all categories | Determines how predictable the action feels. |
 | What happens when a template changes after photos exist | Avoids unexpected loss or mismatched slot counts. |
 | PNG export format, dimensions, and filename | The current PNG choice is still provisional; the composition video format and width are settled above. |
 | Whether editing survives refresh | Determines if local persistence is needed. |
+
+## Supported browsers
+
+**Decided 2026-12-03:** the minimum is what the technology stack itself requires, the same floor most current web products use, so nothing in the app is held to an older browser than its tools support. The app is built with Tailwind CSS 4, whose [documented floor](https://tailwindcss.com/docs/compatibility) is Chrome 111, Safari 16.4 and Firefox 128; the build tool compiles for Chrome and Edge 111, Safari and iOS 16.4.
+
+| Browser | Minimum version | Notes |
+| --- | --- | --- |
+| Chrome and Edge, desktop and Android | 111 | |
+| Firefox, desktop | 128 | Tailwind's floor; the build target alone would allow 114. |
+| Safari on macOS | 16.4 | |
+| Safari on iPhone and iPad | iOS 16.4 | |
+
+Some features have a higher or conditional requirement, and each degrades with a message instead of failing silently:
+
+- **Composition video:** recorded as MP4 where the browser can (Safari, and Chrome or Edge 126 and later), otherwise WebM. Without recording support the app falls back to photo-only.
+- **Filters on a download:** the PNG and video apply a filter by drawing through the canvas filter feature. Chrome, Edge and Firefox support it. Safari's support is **not confirmed**, so on Safari a filter other than Original may be refused with the message "Choose the Original filter in Customize". This needs a real iPhone and Mac check.
+- **Share and Copy image:** each button appears only where the browser supports it; Copy image also needs a secure page (https or localhost).
 
 **Settled by the current build (change only if the product owner says so):** local upload ships with camera capture, and the font set is the original serif plus bundled Cormorant Garamond, Inter and Caveat under the SIL Open Font License.
 
