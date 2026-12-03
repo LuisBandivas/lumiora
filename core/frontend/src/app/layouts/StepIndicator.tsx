@@ -40,7 +40,7 @@ export function StepIndicator({ current, onNavigate }: Props) {
                     aria-hidden="true"
                     className={cn(
                       'grid size-7 shrink-0 place-items-center rounded-full text-xs font-semibold tabular-nums transition-colors',
-                      active ? 'bg-primary text-primary-foreground shadow-[0_4px_10px_-4px_#9b4f43aa]' : done ? 'bg-sage/15 text-sage' : 'bg-card text-muted-foreground ring-1 ring-inset ring-border',
+                      active ? 'bg-primary text-primary-foreground shadow-[0_4px_10px_-4px_color-mix(in_srgb,var(--primary)_66%,transparent)]' : done ? 'bg-sage/15 text-sage' : 'bg-card text-muted-foreground ring-1 ring-inset ring-border',
                     )}
                   >
                     {done ? <LuCheck className="size-3.5" strokeWidth={3} /> : i + 1}

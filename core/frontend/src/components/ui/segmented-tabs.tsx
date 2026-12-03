@@ -47,7 +47,7 @@ export function SegmentedTabs<T extends string>({ label, tabs, value, onChange, 
               'inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full px-4 font-medium whitespace-nowrap transition-[color,background-color,box-shadow] outline-none focus-visible:ring-[3px] focus-visible:ring-ring/35 [&_svg]:size-4',
               size === 'sm' ? 'h-9 text-[0.8125rem]' : 'h-10 text-sm',
               selected
-                ? 'bg-card text-foreground shadow-[0_1px_2px_#3b2a1f14,0_2px_8px_-2px_#3b2a1f1a]'
+                ? 'bg-card text-foreground shadow-xs ring-1 ring-border/60'
                 : 'text-muted-foreground hover:text-foreground',
             )}
           >
