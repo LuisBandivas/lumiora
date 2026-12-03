@@ -31,7 +31,7 @@ export function SharedGalleryPage({ token, host = window.location.hostname }: { 
     <section className="gallery-page flex-1 px-4 py-12" aria-labelledby="shared-heading">
       <div className="mx-auto max-w-5xl">
         {brand ? <BrandBand brand={brand} logoSrc={`${endpoint}?${query}&asset=logo`} />
-          : <p className="text-xs font-semibold uppercase tracking-[.22em] text-[#a26f65]">Shared from Ephemora</p>}
+          : <p className="text-xs font-semibold uppercase tracking-[.22em] text-primary">Shared from Ephemora</p>}
         <h1 id="shared-heading" className="mt-3 text-4xl">{data?.title ?? 'Shared gallery'}</h1>
         {error ? <p role="alert" className="gallery-state mt-8">{error}</p>
           : !data ? <p role="status" className="gallery-state mt-8">Opening shared images…</p>

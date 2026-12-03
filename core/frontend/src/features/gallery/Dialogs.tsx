@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 
 /** Native modal <dialog>: focus trap, Escape and inert background come from the browser. */
 export function Modal({ label, onClose, children, className = '' }: { label: string; onClose: () => void; children: ReactNode; className?: string }) {
@@ -29,11 +31,11 @@ export function PromptDialog({ title, description, initial = '', confirmLabel, e
     <Modal label={title} onClose={onClose} className="gallery-dialog-narrow">
       <form method="dialog" onSubmit={(event) => { event.preventDefault(); if (valid) onSubmit(trimmed) }} className="p-6">
         <h2 className="text-2xl">{title}</h2>
-        {description && <p className="mt-2 text-sm leading-relaxed text-muted">{description}</p>}
-        <input autoFocus value={value} onChange={(event) => setValue(event.target.value)} maxLength={expected ? undefined : 60} aria-label={title} className="gallery-input mt-5 w-full" />
+        {description && <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{description}</p>}
+        <Input autoFocus value={value} onChange={(event) => setValue(event.target.value)} maxLength={expected ? undefined : 60} aria-label={title} className="mt-5 w-full" />
         <div className="mt-6 flex justify-end gap-2">
-          <button type="button" onClick={onClose} className="gallery-btn">Cancel</button>
-          <button type="submit" disabled={!valid} className="gallery-btn gallery-btn-primary">{confirmLabel}</button>
+          <Button variant="secondary" type="button" onClick={onClose}>Cancel</Button>
+          <Button type="submit" disabled={!valid}>{confirmLabel}</Button>
         </div>
       </form>
     </Modal>
@@ -47,10 +49,10 @@ export function ConfirmDialog({ title, description, confirmLabel, danger, onConf
     <Modal label={title} onClose={onClose} className="gallery-dialog-narrow">
       <div className="p-6">
         <h2 className="text-2xl">{title}</h2>
-        <p className="mt-2 text-sm leading-relaxed text-muted">{description}</p>
+        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{description}</p>
         <div className="mt-6 flex justify-end gap-2">
-          <button type="button" autoFocus onClick={onClose} className="gallery-btn">Cancel</button>
-          <button type="button" onClick={onConfirm} className={`gallery-btn ${danger ? 'gallery-btn-danger' : 'gallery-btn-primary'}`}>{confirmLabel}</button>
+          <Button variant="secondary" type="button" autoFocus onClick={onClose}>Cancel</Button>
+          <Button variant={danger ? 'destructive' : 'default'} onClick={onConfirm}>{confirmLabel}</Button>
         </div>
       </div>
     </Modal>
