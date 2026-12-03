@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { gridOf } from '../templates/layout'
 import type { Template } from '../templates/catalog'
+import { describeComposition } from './describeComposition'
 import { OverlayLayer, type OverlayControls } from './OverlayLayer'
 import { placeholderBackground } from './presets'
 import { resolveEdits, type EditSettings } from './useEditSettings'
@@ -39,9 +40,14 @@ export function CompositionPreview({
   const { columns, rows } = gridOf(template.columns, template.photoCount)
   const [failed, setFailed] = useState(false)
 
-  const description = `${template.name} preview, ${filter.label} filter, ${frame.label} frame${
-    caption ? `, caption: ${caption}` : ''
-  }${overlays.length ? `, ${overlays.length} sticker or text items` : ''}`
+  const description = describeComposition({
+    templateName: template.name,
+    photoCount: slots.filter(Boolean).length,
+    filterLabel: filter.label,
+    frameLabel: frame.label,
+    caption,
+    overlays,
+  })
 
   return (
     <figure className="m-0 flex min-w-0 max-w-full flex-col items-center gap-2" style={{ width: `calc(${height} * ${template.aspect})` }}>
