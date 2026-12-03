@@ -117,7 +117,7 @@ export function CompositionPreview({
         <OverlayLayer items={overlays} controls={overlayControls} />
       </div>
       {failed && (
-        <p role="alert" className="text-sm text-red-700">
+        <p role="alert" className="text-sm text-destructive">
           A photo could not be displayed. Go back to Capture or upload and replace it.
         </p>
       )}
