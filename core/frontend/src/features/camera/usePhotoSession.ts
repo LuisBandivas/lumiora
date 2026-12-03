@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState } from 'react'
 import type { Template } from '../templates/catalog'
+import { compositionSeconds } from './clipDuration'
 
 /** A filled slot holds an object URL for a photo that exists only in this browser. */
 export type Slots = (string | null)[]
@@ -42,6 +43,8 @@ export function usePhotoSession(template: Template) {
   const [clipStore, setClipStore] = useState<Record<string, Slots>>({})
   const [cameraStore, setCameraStore] = useState<Record<string, (CameraFacing | null)[]>>({})
   const [timerStore, setTimerStore] = useState<Record<string, TimerSeconds>>({})
+  // The timer each clip was recorded with, per slot. The timer can change between photos.
+  const [clipSecondsStore, setClipSecondsStore] = useState<Record<string, (TimerSeconds | null)[]>>({})
   const [lastTimer, setLastTimer] = useState<TimerSeconds>(3)
   const [cameraFacing, setCameraFacing] = useState<CameraFacing>('user')
   const rememberCameraFacing = useCallback((value: CameraFacing) => setCameraFacing(value), [])
@@ -57,7 +60,7 @@ export function usePhotoSession(template: Template) {
   )
   const cameras = cameraStore[template.id] ?? Array.from({ length: template.photoCount }, () => null)
   const timer = timerStore[template.id] ?? lastTimer
-  const timerLocked = cameras.some(Boolean)
+  const clipSeconds = clipSecondsStore[template.id] ?? Array.from({ length: template.photoCount }, () => null)
   const active = Math.min(activeRaw, template.photoCount - 1)
   const filled = slots.filter(Boolean).length
 
@@ -81,13 +84,18 @@ export function usePhotoSession(template: Template) {
     result.next.forEach((url, index) => {
       if (url !== slots[index]) nextCameras[index] = null
     })
+    const nextSeconds = [...clipSeconds]
+    result.next.forEach((url, index) => {
+      if (url !== slots[index]) nextSeconds[index] = null
+    })
+    setClipSecondsStore((s) => ({ ...s, [template.id]: nextSeconds }))
     setCameraStore((s) => ({ ...s, [template.id]: nextCameras }))
     setClipStore((s) => ({ ...s, [template.id]: nextClips }))
     commit(result.next, result.nextActive)
     return result.placed
   }
 
-  const placeCapture = (photoUrl: string, clipUrl: string | null, facing: CameraFacing) => {
+  const placeCapture = (photoUrl: string, clipUrl: string | null, facing: CameraFacing, seconds: TimerSeconds) => {
     const result = placePhotos(slots, active, [photoUrl])
     ;[...result.discarded, ...result.replaced].forEach((url) => URL.revokeObjectURL(url))
     if (!result.placed) {
@@ -99,6 +107,9 @@ export function usePhotoSession(template: Template) {
     nextClips[active] = clipUrl
     const nextCameras = [...cameras]
     nextCameras[active] = facing
+    const nextSeconds = [...clipSeconds]
+    nextSeconds[active] = clipUrl ? seconds : null
+    setClipSecondsStore((s) => ({ ...s, [template.id]: nextSeconds }))
     setCameraStore((s) => ({ ...s, [template.id]: nextCameras }))
     setClipStore((s) => ({ ...s, [template.id]: nextClips }))
     commit(result.next, result.nextActive)
@@ -115,6 +126,9 @@ export function usePhotoSession(template: Template) {
     nextClips[index] = null
     const nextCameras = [...cameras]
     nextCameras[index] = null
+    const nextSeconds = [...clipSeconds]
+    nextSeconds[index] = null
+    setClipSecondsStore((s) => ({ ...s, [template.id]: nextSeconds }))
     setCameraStore((s) => ({ ...s, [template.id]: nextCameras }))
     setClipStore((s) => ({ ...s, [template.id]: nextClips }))
     commit(next, index)
@@ -127,6 +141,7 @@ export function usePhotoSession(template: Template) {
     setStore({})
     setClipStore({})
     setCameraStore({})
+    setClipSecondsStore({})
     setTimerStore({})
     setActive(0)
     setLastTimer(3)
@@ -140,6 +155,7 @@ export function usePhotoSession(template: Template) {
       setClipStore((s) => ({ ...s, [id]: restored.clips }))
       setCameraStore((s) => ({ ...s, [id]: restored.cameras }))
       setTimerStore((s) => ({ ...s, [id]: restored.timer }))
+      setClipSecondsStore((s) => ({ ...s, [id]: restored.clips.map((clip) => (clip ? restored.timer : null)) }))
     },
     slots,
     clips,
@@ -147,9 +163,9 @@ export function usePhotoSession(template: Template) {
     timer,
     cameraFacing,
     setCameraFacing: rememberCameraFacing,
-    timerLocked,
+    /** How long the composition video runs: the longest clip, since the timer can change between photos. */
+    videoSeconds: compositionSeconds(clips, clipSeconds, timer),
     setTimer: (value: TimerSeconds) => {
-      if (timerLocked) return
       setTimerStore((s) => ({ ...s, [template.id]: value }))
       setLastTimer(value)
     },

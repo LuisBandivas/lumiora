@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { LuCamera, LuLock, LuPause, LuPlay, LuTimer, LuUpload } from 'react-icons/lu'
+import { LuCamera, LuPause, LuPlay, LuTimer, LuUpload } from 'react-icons/lu'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { SegmentedTabs } from '@/components/ui/segmented-tabs'
@@ -50,7 +50,7 @@ export function CapturePage({ template, session, onBack, onContinue }: Props) {
               <fieldset className="m-0 flex items-center gap-2 border-0 p-0" aria-describedby="timer-help">
                 <legend className="sr-only">A little countdown</legend>
                 <span aria-hidden="true" className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-                  {session.timerLocked ? <LuLock className="size-3.5" /> : <LuTimer className="size-3.5" />}Timer
+                  <LuTimer className="size-3.5" />Timer
                 </span>
                 <span className="inline-flex rounded-full bg-secondary p-1">
                   {([0, 3, 5] as const).map((seconds) => (
@@ -60,25 +60,19 @@ export function CapturePage({ template, session, onBack, onContinue }: Props) {
                         name="capture-timer"
                         value={seconds}
                         checked={session.timer === seconds}
-                        disabled={session.timerLocked}
                         onChange={() => session.setTimer(seconds)}
-                        className="peer absolute inset-0 size-full cursor-pointer opacity-0 disabled:cursor-not-allowed"
+                        className="peer absolute inset-0 size-full cursor-pointer opacity-0"
                       />
-                      <span className="flex h-8 min-w-11 items-center justify-center rounded-full px-2.5 text-[0.8125rem] font-medium text-muted-foreground transition-colors peer-checked:bg-card peer-checked:text-foreground peer-checked:shadow-xs ring-1 ring-border/60 peer-focus-visible:ring-[3px] peer-focus-visible:ring-ring/35 peer-disabled:opacity-60">
+                      <span className="flex h-8 min-w-11 items-center justify-center rounded-full px-2.5 text-[0.8125rem] font-medium text-muted-foreground transition-colors peer-checked:bg-card peer-checked:text-foreground peer-checked:shadow-xs ring-1 ring-border/60 peer-focus-visible:ring-[3px] peer-focus-visible:ring-ring/35">
                         {seconds === 0 ? 'Off' : `${seconds} seconds`}
                       </span>
                     </label>
                   ))}
                 </span>
-                <span id="timer-help" className="sr-only">{session.timerLocked ? 'Remove all camera photos to change the timer.' : 'One timer applies to all camera photos in this template.'}</span>
+                <span id="timer-help" className="sr-only">Changing the timer applies to the next photo you take.</span>
               </fieldset>
             )}
           </div>
-          {source === 'camera' && session.timerLocked && (
-            <p className="mb-3 flex items-center gap-2 text-sm text-muted-foreground">
-              <LuLock aria-hidden="true" className="size-3.5" />Timer locked while this template has camera photos. Remove them to change it.
-            </p>
-          )}
           <div role="tabpanel" id="source-panel" aria-labelledby={`source-${source}`}>
             {source === 'camera' ? (
               <CameraPanel

@@ -16,7 +16,8 @@ interface Props {
   timer: TimerSeconds
   facing: CameraFacing
   onFacingChange: (facing: CameraFacing) => void
-  onCapture: (url: string, clipUrl: string | null, facing: CameraFacing) => void
+  /** `seconds` is the timer this shot was started with, so changing the timer mid-countdown cannot mislabel its clip. */
+  onCapture: (url: string, clipUrl: string | null, facing: CameraFacing, seconds: TimerSeconds) => void
   onUseUpload: () => void
 }
 
@@ -27,6 +28,7 @@ export function CameraPanel({ targetLabel, timer, facing: initialFacing, onFacin
   const [captureError, setCaptureError] = useState(false)
   const [clipError, setClipError] = useState(false)
   const recordingRef = useRef<ReturnType<typeof startClip> | null>(null)
+  const shotSecondsRef = useRef<TimerSeconds>(timer)
 
   useEffect(() => () => {
     recordingRef.current?.cancel()
@@ -50,7 +52,7 @@ export function CameraPanel({ targetLabel, timer, facing: initialFacing, onFacin
       const photoUrl = await captureFrame(video, facing === 'user')
       const clipBlob = await clipResult
       const clipUrl = clipBlob ? await playableClipUrl(clipBlob) : null
-      onCaptureRef.current(photoUrl, clipUrl, facing)
+      onCaptureRef.current(photoUrl, clipUrl, facing, shotSecondsRef.current)
       setClipError(!clipUrl)
       setCaptureError(false)
     } catch {
@@ -143,6 +145,7 @@ export function CameraPanel({ targetLabel, timer, facing: initialFacing, onFacin
             disabled={busy}
             onClick={() => {
               const stream = videoRef.current?.srcObject
+              shotSecondsRef.current = timer
               try {
                 recordingRef.current = timer > 0 && stream instanceof MediaStream ? startClip(stream) : null
                 setClipError(timer > 0 && !recordingRef.current)
