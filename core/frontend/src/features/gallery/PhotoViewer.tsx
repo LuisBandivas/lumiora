@@ -65,7 +65,7 @@ export function PhotoViewer({ title, label, pngPath, thumbUrl, position, total, 
         <aside className="gallery-viewer-side">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              {counted && <p className="text-xs uppercase tracking-[.16em] text-muted">{position + 1} of {total}</p>}
+              {counted && <p className="text-xs uppercase tracking-[.16em] text-muted-foreground">{position + 1} of {total}</p>}
               <h2 className="mt-1 wrap-break-word text-2xl">{title}</h2>
             </div>
             <button type="button" aria-label="Close" onClick={onClose} className="gallery-icon-btn"><FiX /></button>

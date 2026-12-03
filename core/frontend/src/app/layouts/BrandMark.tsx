@@ -1,11 +1,19 @@
-export function BrandMark() {
+import { cn } from '@/lib/utils'
+
+/** Ephemora mark: a three-frame photostrip, tilted like one just pulled from the booth, on a rosewood tile. */
+export function BrandMark({ className }: { className?: string }) {
   return (
-    <span aria-hidden="true" className="site-brand-mark">
-      <svg viewBox="0 0 24 24" fill="none" className="size-5" aria-hidden="true">
-        <circle cx="12" cy="12" r="4" stroke="currentColor" strokeWidth="1.2" />
-        <path d="M4 8V5h3m10 0h3v3M4 16v3h3m10 0h3v-3" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
-        <path d="M12 10v4m-2-2h4" stroke="currentColor" strokeWidth="1" strokeLinecap="round" />
+    <span aria-hidden="true" className={cn('grid size-8 shrink-0 place-items-center rounded-[10px] bg-primary text-primary-foreground shadow-[0_1px_0_#ffffff33_inset,0_4px_10px_-4px_color-mix(in_srgb,var(--primary)_60%,transparent)]', className)}>
+      <svg viewBox="0 0 24 24" fill="none" className="size-[18px] -rotate-6" aria-hidden="true">
+        <rect x="7.5" y="2.5" width="9" height="19" rx="1.6" stroke="currentColor" strokeWidth="1.6" />
+        <rect x="9.6" y="4.8" width="4.8" height="4.2" rx=".6" fill="currentColor" />
+        <rect x="9.6" y="10.2" width="4.8" height="4.2" rx=".6" fill="currentColor" opacity=".7" />
+        <rect x="9.6" y="15.6" width="4.8" height="3.4" rx=".6" fill="currentColor" opacity=".45" />
       </svg>
     </span>
   )
+}
+
+export function Wordmark({ className }: { className?: string }) {
+  return <span className={cn('font-serif text-[1.375rem] leading-none font-semibold tracking-[-0.01em] text-foreground', className)}>Ephemora</span>
 }

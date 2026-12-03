@@ -18,7 +18,11 @@ Deno.serve(async (request) => {
   if (!token || !uuid.test(token)) return json({ error: 'Invalid link' }, 400)
 
   const { data: share, error } = await db.from('gallery_shares').select('workspace_id,creation_id,folder_id').eq('token', token).maybeSingle()
-  if (error) return json({ error: 'Could not open this link' }, 500)
+  if (error) {
+    // The caller only gets a generic message; the real cause goes to the function logs (Dashboard, Edge Functions, Logs).
+    console.error('shared-gallery: share lookup failed', { code: error.code, message: error.message, details: error.details, hint: error.hint })
+    return json({ error: 'Could not open this link' }, 500)
+  }
   if (!share) return json({ error: 'This link is no longer available' }, 404)
 
   // A page served from a custom domain sends its host. That host must be a verified domain of this link's own workspace,
@@ -47,7 +51,10 @@ Deno.serve(async (request) => {
   let query = db.from('gallery_creations').select('id,title,created_at,png_path,thumbnail_path,folder_id').eq('workspace_id', share.workspace_id)
   query = share.creation_id ? query.eq('id', share.creation_id) : query.eq('folder_id', share.folder_id)
   const { data: items, error: itemsError } = await query.order('created_at', { ascending: false })
-  if (itemsError) return json({ error: 'Could not load shared images' }, 500)
+  if (itemsError) {
+    console.error('shared-gallery: image listing failed', { code: itemsError.code, message: itemsError.message })
+    return json({ error: 'Could not load shared images' }, 500)
+  }
   const imageId = params.get('image')
   if (imageId) {
     const item = items?.find((entry) => entry.id === imageId)

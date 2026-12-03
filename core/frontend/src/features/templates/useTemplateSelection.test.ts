@@ -1,5 +1,32 @@
 import { describe, expect, it } from 'vitest'
-import { resolveSelection, selectionUrl } from './useTemplateSelection'
+import { templatesIn } from './catalog'
+import { pickSurprise, resolveSelection, selectionUrl } from './useTemplateSelection'
+
+describe('pickSurprise', () => {
+  const frames = templatesIn('frames')
+
+  it('stays inside the options it is given', () => {
+    for (let i = 0; i < 20; i++) {
+      expect(frames.map((t) => t.id)).toContain(pickSurprise(frames, frames[0].id)?.id)
+    }
+  })
+
+  it('never returns the template already showing, whatever the random number', () => {
+    for (const roll of [0, 0.2, 0.5, 0.99, 1]) {
+      expect(pickSurprise(frames, frames[2].id, () => roll)?.id).not.toBe(frames[2].id)
+    }
+  })
+
+  it('can reach every other template', () => {
+    const reached = new Set([0, 0.25, 0.5, 0.75, 0.99].map((roll) => pickSurprise(frames, frames[0].id, () => roll)?.id))
+    expect(reached.size).toBe(frames.length - 1)
+  })
+
+  it('returns the only template when there is nothing else, and nothing for an empty list', () => {
+    expect(pickSurprise([frames[0]], frames[0].id)?.id).toBe(frames[0].id)
+    expect(pickSurprise([], 'x')).toBeNull()
+  })
+})
 
 describe('selectionUrl', () => {
   const selection = resolveSelection('?category=frames&template=film-noir')

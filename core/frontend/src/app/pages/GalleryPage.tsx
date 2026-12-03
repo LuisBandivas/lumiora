@@ -3,12 +3,14 @@ import { FiPlus, FiFolderPlus, FiTrash2, FiDownload, FiEdit2, FiFolder, FiGrid, 
 import { useAuth } from '../../features/auth/authContext'
 import { useWorkspaces } from '../../platform/workspaces/workspaceContext'
 import { downloadBlob } from '../../features/export/downloadBlob'
-import { deleteMyAccount, downloadCreation, type GalleryCreation } from '../../features/gallery/galleryApi'
+import { MAX_SAVED_CREATIONS, deleteMyAccount, downloadCreation, type GalleryCreation } from '../../features/gallery/galleryApi'
+import { quotaStatus } from '../../features/gallery/quota'
 import { CreationViewer } from '../../features/gallery/CreationViewer'
 import { PhotoGrid } from '../../features/gallery/PhotoGrid'
 import { ConfirmDialog, Modal, PromptDialog } from '../../features/gallery/Dialogs'
 import { SharePanel } from '../../features/gallery/SharePanel'
 import { useGallery } from '../../features/gallery/useGallery'
+import { Button } from '@/components/ui/button'
 
 type DialogState =
   | { kind: 'new-folder' }
@@ -40,6 +42,7 @@ export function GalleryPage({ onCreate, onLogin }: { onCreate: () => void; onLog
   const selectedIndex = items.findIndex((item) => item.id === selectedId)
   const selected = selectedIndex >= 0 ? items[selectedIndex] : undefined
   const currentFolder = overview.folders.find((entry) => entry.id === scope)
+  const quota = quotaStatus(overview.total, MAX_SAVED_CREATIONS)
   const heading = scope === 'all' ? 'All creations' : scope === 'unfiled' ? 'Unfiled' : currentFolder?.name ?? 'Folder'
   const folderShare = currentFolder ? gallery.sharedFor(null, currentFolder.id) : undefined
   const searching = gallery.search.trim().length > 0
@@ -92,26 +95,29 @@ export function GalleryPage({ onCreate, onLogin }: { onCreate: () => void; onLog
   return (
     <section className="gallery-page flex w-full flex-1 flex-col px-3 py-6 sm:px-6 sm:py-10 lg:px-10" aria-labelledby="gallery-heading">
       {authLoading ? <div className="gallery-state" role="status">Checking your account…</div>
-        : !user ? <div className="gallery-state gallery-state-compact"><h1 id="gallery-heading" className="text-3xl">Your private gallery</h1><p className="mt-2 max-w-md text-muted">Creations you choose to save appear here, private until you share them. Photos you take stay on your device until then.</p><div className="mt-5 flex flex-wrap justify-center gap-2"><button type="button" onClick={onLogin} className="gallery-btn gallery-btn-primary gallery-btn-lg">Sign in</button><button type="button" onClick={onCreate} className="gallery-btn gallery-btn-lg">Make something first</button></div></div>
+        : !user ? <div className="gallery-state gallery-state-compact"><h1 id="gallery-heading" className="text-3xl">Your private gallery</h1><p className="mt-2 max-w-md text-muted-foreground">Creations you choose to save appear here, private until you share them. Photos you take stay on your device until then.</p><div className="mt-5 flex flex-wrap justify-center gap-2"><Button size="lg" type="button" onClick={onLogin}>Sign in</Button><Button variant="secondary" size="lg" type="button" onClick={onCreate}>Make something first</Button></div></div>
         : <>
           <header className="gallery-profile">
             <div className="gallery-avatar" aria-hidden="true"><span>{initial}</span></div>
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                 <h1 id="gallery-heading" className="text-2xl sm:text-3xl">My gallery</h1>
-                <button type="button" onClick={onCreate} className="gallery-btn gallery-btn-primary"><FiPlus aria-hidden="true" /> Create</button>
+                <Button type="button" onClick={onCreate}><FiPlus aria-hidden="true" /> Create</Button>
                 <IconButton label="Settings" onClick={() => setDialog({ kind: 'settings' })}><FiSettings /></IconButton>
               </div>
               <ul className="gallery-stats">
-                <li><strong>{overview.total}</strong> creations</li>
+                <li><strong>{overview.total}</strong> of {MAX_SAVED_CREATIONS} creations</li>
                 <li><strong>{overview.folders.length}</strong> folders</li>
                 <li><strong>{gallery.shares.length}</strong> shared</li>
               </ul>
-              <p className="mt-2 text-sm text-muted">A private home for the moments you choose to keep.</p>
+              <p className="mt-2 text-sm text-muted-foreground">A private home for the moments you choose to keep.</p>
+              {quota.message && (
+                <p role="status" className={`mt-1 text-sm font-medium ${quota.full ? 'text-destructive' : 'text-muted-foreground'}`}>{quota.message}</p>
+              )}
             </div>
           </header>
 
-          {gallery.notice && <p role="alert" className="mt-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{gallery.notice}</p>}
+          {gallery.notice && <p role="alert" className="mt-5 rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">{gallery.notice}</p>}
 
           <nav aria-label="Gallery folders" className="gallery-highlights">
             {highlights.map((entry) => (
@@ -157,9 +163,9 @@ export function GalleryPage({ onCreate, onLogin }: { onCreate: () => void; onLog
           {folderShare && <div className="mx-auto max-w-xl"><SharePanel token={folderShare.token} label="folder" onStop={() => void gallery.unshare(folderShare.token)} /></div>}
 
           <div className="mt-3 flex flex-1 flex-col" aria-busy={gallery.loading}>
-            {gallery.listError ? <div className="gallery-state" role="alert"><h3 className="text-2xl">Gallery could not load</h3><p className="mt-2 text-sm text-muted">{gallery.listError}</p><button type="button" onClick={gallery.retry} className="gallery-btn gallery-btn-primary mt-5">Try again</button></div>
+            {gallery.listError ? <div className="gallery-state" role="alert"><h3 className="text-2xl">Gallery could not load</h3><p className="mt-2 text-sm text-muted-foreground">{gallery.listError}</p><Button type="button" onClick={gallery.retry} className="mt-5">Try again</Button></div>
               : gallery.loading ? <div className={view === 'grid' ? 'gallery-grid' : 'gallery-feed'} role="status" aria-label="Loading your gallery">{Array.from({ length: view === 'grid' ? 12 : 2 }, (_, index) => <div key={index} className={view === 'grid' ? 'gallery-tile gallery-skeleton' : 'gallery-post gallery-skeleton'} aria-hidden="true" />)}</div>
-              : items.length === 0 ? <div className="gallery-state"><FiImage aria-hidden="true" className="text-4xl text-muted" /><h3 className="mt-3 text-2xl">{searching ? 'No matches' : 'No saved moments here yet'}</h3><p className="mt-2 text-sm text-muted">{searching ? 'Try a different title.' : 'Save a creation from Export to find it here.'}</p>{!searching && <button type="button" onClick={onCreate} className="gallery-btn gallery-btn-primary gallery-btn-lg mt-5">Make a creation</button>}</div>
+              : items.length === 0 ? <div className="gallery-state"><FiImage aria-hidden="true" className="text-4xl text-muted-foreground" /><h3 className="mt-3 text-2xl">{searching ? 'No matches' : 'No saved moments here yet'}</h3><p className="mt-2 text-sm text-muted-foreground">{searching ? 'Try a different title.' : 'Save a creation from Export to find it here.'}</p>{!searching && <Button size="lg" type="button" onClick={onCreate} className="mt-5">Make a creation</Button>}</div>
               : view === 'grid' ? <PhotoGrid items={items} urlFor={gallery.urlFor} onOpen={(item) => setSelectedId(item.id)} isShared={(item) => !!gallery.sharedFor(item.id, null)} />
               : <ul className="gallery-feed">
                 {items.map((item) => {
@@ -168,7 +174,7 @@ export function GalleryPage({ onCreate, onLogin }: { onCreate: () => void; onLog
                   return <li key={item.id} className="gallery-post">
                     <div className="gallery-post-head">
                       <span className="gallery-avatar gallery-avatar-sm" aria-hidden="true"><span>{initial}</span></span>
-                      <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold">{item.title}</p><p className="text-xs text-muted">{formatDate(item.created_at)}</p></div>
+                      <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold">{item.title}</p><p className="text-xs text-muted-foreground">{formatDate(item.created_at)}</p></div>
                     </div>
                     <button type="button" onClick={() => setSelectedId(item.id)} className="gallery-post-media" aria-label={`Open ${item.title}`}>
                       {url ? <img src={url} alt={item.title} loading="lazy" decoding="async" /> : <span className="gallery-skeleton absolute inset-0" />}
@@ -184,7 +190,7 @@ export function GalleryPage({ onCreate, onLogin }: { onCreate: () => void; onLog
                 })}
               </ul>}
             <div ref={sentinel} className="h-px" aria-hidden="true" />
-            {hasMore && <div className="mt-6 flex justify-center"><button type="button" disabled={gallery.loadingMore} onClick={() => void loadMore()} className="gallery-btn">{gallery.loadingMore ? 'Loading…' : 'Load more'}</button></div>}
+            {hasMore && <div className="mt-6 flex justify-center"><Button variant="secondary" type="button" disabled={gallery.loadingMore} onClick={() => void loadMore()}>{gallery.loadingMore ? 'Loading…' : 'Load more'}</Button></div>}
           </div>
         </>}
 
@@ -211,8 +217,8 @@ export function GalleryPage({ onCreate, onLogin }: { onCreate: () => void; onLog
           <div className="flex items-center justify-between"><h2 className="text-2xl">Settings</h2><IconButton label="Close" onClick={() => setDialog(null)}><FiX /></IconButton></div>
           <div className="mt-5 rounded-lg border border-line p-4">
             <h3 className="text-sm font-semibold">Account and data</h3>
-            <p className="mt-1 text-sm text-muted">Deleting your account permanently removes your saved images, folders, and share links.</p>
-            <button type="button" disabled={gallery.busy} onClick={() => setDialog({ kind: 'delete-account' })} className="gallery-btn gallery-btn-danger-quiet mt-3"><FiTrash2 aria-hidden="true" /> Delete my account</button>
+            <p className="mt-1 text-sm text-muted-foreground">Deleting your account permanently removes your saved images, folders, and share links.</p>
+            <Button variant="destructive-outline" type="button" disabled={gallery.busy} onClick={() => setDialog({ kind: 'delete-account' })} className="mt-3"><FiTrash2 aria-hidden="true" /> Delete my account</Button>
           </div>
         </div>
       </Modal>}      {dialog?.kind === 'new-folder' && <PromptDialog title="New folder" description="Group related creations together." confirmLabel="Create" onSubmit={(value) => void confirm(dialog, value)} onClose={() => setDialog(null)} />}

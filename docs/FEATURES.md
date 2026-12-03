@@ -6,6 +6,28 @@
 
 A person can choose a starting template, make a personalized photo in a browser, and download it without an account. The experience should be simple across desktop and mobile while allowing different creative styles instead of steering every result toward one aesthetic.
 
+## Status at a glance
+
+_As of 2026-12-03, from the code and the verification notes in [Coding](CODING.md). "Built" means it works in the app and passes the automated tests; it does not mean it has been checked on real devices. Details of each behavior are in the sections below._
+
+| Area | Feature | Status | Still open |
+| --- | --- | --- | --- |
+| Choose look | Categories and the 18-template catalog | Built, signed off 2026-12-03 | None |
+| Choose look | Surprise me (random template from the active category) | Built | None |
+| Capture | Camera, countdown timer (0 / 3 / 5 s, changeable any time), Front / Back, camera picker | Built | Browser and device verification, minimum versions |
+| Capture | Silent capture clips per photo | Built | Browser and device verification |
+| Capture | Local upload (JPEG, PNG, WebP up to 15 MB) | Built, ships with camera capture | None |
+| Customize | Frame, filters, caption, four fonts, stickers and movable text (up to 20) | Built | Physical-device and touch verification |
+| Customize | Uploaded PNG / WebP backgrounds and stickers | Built | Custom-image export not verified on devices |
+| Review | Final composition, clip playback with Pause / Play | Built | Device verification |
+| Export | PNG download (1200 px wide) | Built, ratified 2026-12-03 | None |
+| Export | Composition video (720 px, MP4 or WebM) | Built | Browser and device verification |
+| Export | Share and Copy image | Built | Not tried on a real phone or in Safari |
+| Account | Sign-in, My gallery, folders, QR sharing, account deletion | Code complete locally | Hosted deployment and live two-account verification |
+| Business | Workspaces, events, branding, custom domains | Code present | Hosted deployment and live verification; see [ADR 0001](adr/0001-workspace-tenancy.md) |
+| Product | Template change after capture | Behavior undefined | Migrate, keep per template, or restart |
+| Product | Edits surviving a refresh | Not built | Whether local persistence is needed |
+
 ## Template Selection System
 
 **Proposed.** The first creation screen combines category browsing and template selection. The four proposed categories are **Photostrips**, **Single Photo**, **Frames**, and **Create Your Own**. Categories are a way to browse; each template supplies the concrete photo count and geometry. A frame template may therefore contain a strip or a single photo.
@@ -19,11 +41,11 @@ A person can choose a starting template, make a personalized photo in a browser,
 
 A template defines its stable ID, category, photo count, image-slot geometry, and default appearance. Selecting it starts a session. The editor may override supported colors, filters, frames, stickers, and text without silently changing the required photo count or slot geometry. Changing to a template with different geometry after capture needs an explicit migration or restart decision.
 
-The selection screen should show category navigation, large previews with previous/next controls, the required photo count, a clear selected state, and a primary **Continue with this** action. **Surprise me** is an optional later browsing aid. The selected category and template may be represented by public URL parameters; photos must not be placed in the URL.
+The selection screen should show category navigation, large previews with previous/next controls, the required photo count, a clear selected state, and a primary **Continue with this** action. **Surprise me** shows a different random template from the active category; the person still presses Continue. The selected category and template may be represented by public URL parameters; photos must not be placed in the URL.
 
 ### First-release template catalog
 
-**Implemented, pending sign-off.** Template IDs are stable because they appear in the selection URL. A template sets its photo count, layout and default frame and filter. The person's own edits override the defaults and never change the photo count or slot geometry.
+Signed off by the product owner on 2026-12-03 as the final set for v1. Template IDs are stable because they appear in the selection URL. A template sets its photo count, layout and default frame and filter. The person's own edits override the defaults and never change the photo count or slot geometry.
 
 | Category | Templates (photos) |
 | --- | --- |
@@ -44,23 +66,23 @@ Photo shapes are fixed per template; no template resizes its photos to fit the c
 | Review | Show the complete composition at its export aspect ratio. | The person can return to customization and see the exact result intended for export; when motion exists, the composition clip matches the selected template and edits. |
 | Export | Render an image locally and, when at least one slot has motion, one composition clip. | The downloaded PNG has the selected template and edits; the video matches it and plays all available slot clips together. A failure in either output has its own retry path. |
 
-The table describes proposed behavior, not a promise that every control or visual treatment must ship at once. A vertical slice may start with one template, camera capture, and download, then broaden after the full path works. Whether file upload joins the first release remains open.
+The table describes proposed behavior, not a promise that every control or visual treatment must ship at once. A vertical slice may start with one template, camera capture, and download, then broaden after the full path works. Local upload ships with camera capture in the current build.
 
-**Implemented in the shell (provisional):** Capture or upload offers both camera and local upload. The camera starts only on request, the countdown is 3 seconds and runs once per photo, and the captured image is mirrored to match the preview. Upload accepts JPEG, PNG and WebP up to 15 MB. Both of these remain **Open** below. Customize offers frame/background colors, five filters, a caption of up to 30 characters, six stickers and movable text. Stickers and text can be dragged, nudged with the keyboard, resized, rotated, recolored and removed, up to 20 items. Review shows the final composition with a shortcut back to editing. Export renders a PNG locally, 1200 px wide with the template's height, named `ephemora-<template-id>.png`; the format and dimensions remain provisional. No step sends photos anywhere.
+**Shell behavior:** Capture or upload offers both camera and local upload. The camera starts only on request, the countdown (0, 3 or 5 seconds) runs once per photo, and the captured image is mirrored to match the preview. Upload accepts JPEG, PNG and WebP up to 15 MB, and adds a photo of 24 megapixels or more with a note that it may slow a phone down (the decoded size, not the file size, is what costs memory). The PNG format and the browser and device verification are marked in the status table and remain **Open** below. Customize offers frame/background colors, five filters, a caption of up to 30 characters, six stickers and movable text, plus an Add date button that places today's date ("03 DEC 2026", amber, lower right) as an ordinary text item. Stickers and text can be dragged, nudged with the keyboard, resized, rotated, recolored and removed, up to 20 items. The panel shows how many are left ("17 of 20 left") and, at the limit, asks the person to remove one to add another. Review shows the final composition with a shortcut back to editing. Export renders a PNG locally, 1200 px wide with the template's height, named `ephemora-<template-id>.png`; this format, size and filename were ratified on 2026-12-03. No step sends photos anywhere.
 
-**Implemented capture clips (browser verification pending):** Each camera capture keeps the still photo and pairs it with a silent three-second capture clip recorded during the existing countdown, ending when the photo is taken. The clip belongs to that photo slot. Local uploads remain still-only. If recording is unsupported or fails, a successful still photo still fills its slot; the app explains that the clip is unavailable and offers a retake. One composition clip represents the whole finished template, including all of its image slots, and is offered for download alongside the existing PNG when at least one slot has a capture clip. Its slots play simultaneously for roughly three seconds; uploaded and photo-only slots remain still. The composition clip uses the same frame, filter, caption, and stickers as the PNG.
+**Capture clips:** Each camera capture keeps the still photo and pairs it with a silent three-second capture clip recorded during the existing countdown, ending when the photo is taken. The clip belongs to that photo slot. Local uploads remain still-only. If recording is unsupported or fails, a successful still photo still fills its slot; the app explains that the clip is unavailable and offers a retake. One composition clip represents the whole finished template, including all of its image slots, and is offered for download alongside the existing PNG when at least one slot has a capture clip. Its slots play simultaneously for roughly three seconds; uploaded and photo-only slots remain still. The composition clip uses the same frame, filter, caption, and stickers as the PNG.
 
-**Further clip behavior:** Each camera capture clip is mirrored in playback and composition export to match its still photo. Replacing or removing a slot's photo also removes its capture clip. Available clips autoplay and loop by default, with one visible Pause/Play control for the motion shown on each screen. When reduced motion is requested, show stills until the person presses Play. Clips stay in the same temporary browser session as photos and are lost on refresh or close unless downloaded. If composition video export fails, keep the PNG download available and offer a separate video retry. Target current Chrome, Edge, and Firefox on desktop, Chrome on Android, and Safari on iPhone, with photo-only fallback when recording is unavailable. The video uses a browser-supported MP4 or WebM format with the matching filename extension, and is 720 px wide at the template aspect ratio at about 30 fps. Device verification remains **Open**.
+**Further clip behavior:** Each camera capture clip is mirrored in playback and composition export to match its still photo. Replacing or removing a slot's photo also removes its capture clip. Available clips autoplay and loop by default, with one visible Pause/Play control for the motion shown on each screen. When reduced motion is requested, show stills until the person presses Play. Clips stay in the same temporary browser session as photos and are lost on refresh or close unless downloaded. If composition video export fails, keep the PNG download available and offer a separate video retry. Export also offers Share (the device's share sheet, with the PNG attached) where the browser supports sharing files, and Copy image (to the clipboard) where it supports image clipboard writes; each button appears only when it can work, and neither sends the image anywhere except to the app or place the person chooses. The PNG is rendered once when Export opens so these buttons can respond straight from the tap. Target current Chrome, Edge, and Firefox on desktop, Chrome on Android, and Safari on iPhone, with photo-only fallback when recording is unavailable. The video uses a browser-supported MP4 or WebM format with the matching filename extension, and is 720 px wide at the template aspect ratio at about 30 fps. Device verification remains **Open**.
 
 If playback errors, stalls, or drops many frames, the preview shows stills and leaves Play available to try again. The captured clips and video export remain available; this fallback affects preview playback only.
 
-**Implemented creative controls (physical-device verification pending):** Offer independent caption and movable-text fonts: original serif, bundled Cormorant Garamond, bundled Inter, and bundled Caveat. The three bundled fonts and SIL Open Font License texts are in the frontend public assets. The timer choice of 0, 3, or 5 seconds appears on Capture or upload, defaults to 3, locks after the first camera capture for that template, and unlocks when all camera captures are removed or replaced by uploads. Other templates inherit the last selected timer. Zero-second captures save a still without a clip; timed captures record during the selected countdown. Front and Back choices persist for the current session and can switch between shots. Each slot retains its orientation through preview and composition video rendering. If Back is unavailable, the camera panel offers Front or upload. Browser and device verification remains **Open**.
+**Creative controls:** Offer independent caption and movable-text fonts: original serif, bundled Cormorant Garamond, bundled Inter, and bundled Caveat. The three bundled fonts and SIL Open Font License texts are in the frontend public assets. The timer choice of 0, 3, or 5 seconds appears on Capture or upload, defaults to 3, and can be changed at any time; a change applies to the next camera photo. Each clip keeps the length it was recorded with, and the composition video lasts as long as the longest clip (a shorter one holds its last frame). Other templates inherit the last selected timer. Zero-second captures save a still without a clip; timed captures record during the selected countdown. Front and Back choices persist for the current session and can switch between shots. When the device has more than one camera, a Camera picker lists them by name (a webcam, a phone's extra lenses); picking one starts that camera, and cameras plugged in or removed later update the list. Each slot retains its orientation through preview and composition video rendering. If Back is unavailable, the camera panel offers Front or upload. Browser and device verification remains **Open**.
 
 ## Later candidates
 
 - More stickers, pinch-to-resize and rotate gestures, more filters, and more layouts.
-- Surprise-me selection and additional templates in each category.
-- A private gallery history with owner-managed folders and an All creations view. The first online save stores a finished PNG and thumbnail; reopening for editing and online video storage are deferred. The UI and cloud code are implemented locally, pending deployment and live verification. Optional Supabase Auth supports email/password and Google login.
+- Additional templates in each category, after v1.
+- A private gallery history with owner-managed folders and an All creations view. The first online save stores a finished PNG and thumbnail; reopening for editing and online video storage are deferred. Optional Supabase Auth supports email/password and Google login.
 - Uploaded PNG/WebP background images and stickers for use in Customize, separate from saved creations in the gallery. Fully custom slot layouts remain a later candidate.
 - View-only QR sharing for an individual saved image or a selected gallery folder without requiring the recipient to sign in. A link stays active until its owner revokes it. Deleting a saved image removes its stored files and disables its share link.
 
@@ -68,28 +90,45 @@ Gallery and sharing depend on product and privacy decisions in [Architecture](AR
 
 ## Cross-cutting behavior
 
-- **Implemented:** uploads accept one batch at a time and decode sequentially. The selected slot at completion receives the first photo, using the latest slot state. Leaving the upload panel cancels the pending batch and releases its decoded photos. No files are sent to a server.
+- Uploads accept one batch at a time and decode sequentially. The selected slot at completion receives the first photo, using the latest slot state. Leaving the upload panel cancels the pending batch and releases its decoded photos. No files are sent to a server.
 - A session should make clear when its photos exist only in the browser and may be lost on refresh or close.
 - Camera permission denial, unavailable hardware, capture failure, and export failure need distinct user-facing states.
 - Controls should work with keyboard and touch; countdown status and errors need text equivalents.
 - Captured images and generated strips should not leave the device without an explicit user action.
 
-## Customer segments (approved direction, not built)
+## Customer segments (approved direction)
 
-Ephemora serves consumers (create, save to a personal gallery, share) and photobooth businesses (events, operators, client galleries, branded galleries) on one platform and one gallery engine. Creation stays local-first for both. Ownership, roles, sharing scope and the phased rollout are in [ADR 0001](adr/0001-workspace-tenancy.md). Business features, custom domains, billing and kiosk mode are **Open** until their phase is designed.
+Ephemora serves consumers (create, save to a personal gallery, share) and photobooth businesses (events, operators, client galleries, branded galleries) on one platform and one gallery engine. Creation stays local-first for both. Ownership, roles, sharing scope and the phased rollout are in [ADR 0001](adr/0001-workspace-tenancy.md). Workspaces, events, branding and custom domains are present in the code (see the status table); hosted deployment and live verification are pending. Billing and kiosk mode are not built and stay **Open** until their phase is designed.
 
 ## Open decisions
 
 | Decision | Why it matters |
 | --- | --- |
-| Minimum browser versions and device verification | The intended desktop and mobile browser families are selected for capture clips, but their exact minimum versions and device test matrix remain open. |
-| Whether the [first-release catalog](#first-release-template-catalog) is final | It is implemented and ready for review, but the product owner has not signed it off. |
-| Whether local upload ships with camera capture in the first release | Determines the source-choice UI and file validation work. |
-| Whether Surprise me chooses within the active category or across all categories | Determines how predictable the action feels. |
+| Verification on real devices | Minimum versions are set (see [Supported browsers](#supported-browsers)), but capture clips, composition video, creative controls, custom-image export, Share and Copy image have not been checked on physical devices or in Safari and Firefox. |
 | What happens when a template changes after photos exist | Avoids unexpected loss or mismatched slot counts. |
-| Exact font families and redistribution licenses | Choose three fonts whose bundled files can be shipped and whose browser and canvas rendering can be verified. |
-| PNG export format, dimensions, and filename | The current PNG choice is still provisional; the composition video format and width are settled above. |
 | Whether editing survives refresh | Determines if local persistence is needed. |
+
+## Supported browsers
+
+**Decided 2026-12-03:** the minimum is what the technology stack itself requires, the same floor most current web products use, so nothing in the app is held to an older browser than its tools support. The app is built with Tailwind CSS 4, whose [documented floor](https://tailwindcss.com/docs/compatibility) is Chrome 111, Safari 16.4 and Firefox 128; the build tool compiles for Chrome and Edge 111, Safari and iOS 16.4.
+
+| Browser | Minimum version | Notes |
+| --- | --- | --- |
+| Chrome and Edge, desktop and Android | 111 | |
+| Firefox, desktop | 128 | Tailwind's floor; the build target alone would allow 114. |
+| Safari on macOS | 16.4 | |
+| Safari on iPhone and iPad | iOS 16.4 | |
+
+Some features have a higher or conditional requirement, and each degrades with a message instead of failing silently:
+
+- **Composition video:** recorded as MP4 where the browser can (Safari, and Chrome or Edge 126 and later), otherwise WebM. Without recording support the app falls back to photo-only.
+- **Filters on a download:** the PNG and video apply a filter by drawing through the canvas filter feature. Chrome, Edge and Firefox support it. Safari's support is **not confirmed**, so on Safari a filter other than Original may be refused with the message "Choose the Original filter in Customize". This needs a real iPhone and Mac check.
+- **Share and Copy image:** each button appears only where the browser supports it; Copy image also needs a secure page (https or localhost).
+
+**Settled (change only if the product owner says so):**
+
+- 2026-12-03, by the product owner: the 18-template [first-release catalog](#first-release-template-catalog) is final for v1 (later templates go to a backlog); the PNG is 1200 px wide with the template's height, named `ephemora-<template-id>.png`; Surprise me chooses within the active category.
+- By the current build: local upload ships with camera capture, and the font set is the original serif plus bundled Cormorant Garamond, Inter and Caveat under the SIL Open Font License.
 
 **Gallery organization, retention, and deletion (agreed):** A saved creation belongs to at most one owner-managed folder. New saves start unfiled; All creations shows every creation. Keep creations until their owner deletes them. Deleting a folder leaves its images unfiled and visible in All creations; deleting a saved image removes its stored PNG and thumbnail and disables its share link. Guest sign-in from Export returns to the same creation; uploading happens only after the person confirms Save to gallery. A shared folder link shows its current contents, including creations added later, until the owner revokes sharing.
 

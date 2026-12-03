@@ -20,6 +20,7 @@ For AI-assisted work, give the agent a concrete outcome, relevant files or docs,
 - Handle loading, empty, permission, and failure states where a feature can reach them.
 - Name concepts consistently with the feature and architecture documents: session, template, image slot, edit settings, strip.
 - Keep dependencies purposeful. Add a library when it removes meaningful complexity, and record why if it changes an architecture boundary.
+- Build UI from the shadcn/ui components in `src/components/ui/` and the semantic colour tokens. Do not add bespoke button, input or tab CSS or hard-coded colours (see [Frontend](FRONTEND.md#ui-library) and [ADR 0002](adr/0002-ui-library-shadcn.md)).
 
 ## Testing and TDD
 
@@ -37,11 +38,32 @@ npm run build
 npm test
 ```
 
-`npm run build` includes TypeScript checking. `npm test` runs the unit and component tests (270 at the last count): the template catalog and its geometry, selection URL validation, photo slot placement, edit and overlay data, upload overlap/cancellation/error recovery, role permissions, and the colour and logo rules for branding, host and domain rules, and the Team, Events, Links, Business, Branding and Custom domain settings, client share page, custom-host screen, Export and My gallery screens with their shared photo grid and viewer. Backend checks (`supabase test db` and `npm test` in `core/backend`) are described in `core/backend/README.md`. On Windows with PowerShell script execution disabled, use `npm.cmd` for these commands. Report any check that could not run and why.
+`npm run build` includes TypeScript checking. `npm test` runs the unit and component tests (274 at the last count): the template catalog and its geometry, selection URL validation, photo slot placement, edit and overlay data, upload overlap/cancellation/error recovery, role permissions, and the colour and logo rules for branding, host and domain rules, and the Team, Events, Links, Business, Branding and Custom domain settings, client share page, custom-host screen, Export and My gallery screens with their shared photo grid and viewer. Backend checks (`supabase test db` and `npm test` in `core/backend`) are described in `core/backend/README.md`. On Windows with PowerShell script execution disabled, use `npm.cmd` for these commands. Report any check that could not run and why.
 
 There is no automated browser test in the repository. The camera, upload, drag, export and responsive behavior were checked once by hand-driving Edge with Playwright and a fake camera (26 steps across the whole journey on desktop and a 390 px phone, including a real PNG download compared with the preview). That script is not committed. Adding browser automation to the project is still **Open**; until then, repeat that pass in a real browser after changes to capture, the editor or export.
 
 The 2026-11-20 browser pass used headless Edge and a temporary local Playwright script. All 18 templates fit at 320, 768 and 1280 px with their aspect ratios preserved. It also verified wide-template Customize/Review/Export layouts at those widths, heading focus, tab navigation, keyboard decoration selection/movement/deletion, upload placement after slot changes, cancellation and URL cleanup during decoding, fake-camera capture and a successful PNG download. Mobile screenshots were inspected. Safari, Firefox, physical-camera behavior and touch dragging were not rechecked in this pass.
+
+The 2026-12-03 UI refresh (shadcn/ui adoption, brand system and journey layouts) passed lint, build and all 270 tests, followed by a Chrome pass at 1874 px and in a 390 × 780 px frame. The Chrome profile's default font size was 12 px, so 16 px was forced on the page for review screenshots. The pass checked:
+
+- Category tabs with the keyboard (arrow keys, Home) and the template thumbnails.
+- Upload into every slot, with the progress badge and Continue enabling.
+- Adding a sticker and text item, with the pinned preview below the header on phones.
+- Review.
+- Export layout, and the guest gallery state.
+- The sign-in dialog, including closing with Escape.
+
+PNG download, camera capture and signed-in screens (gallery content, Business, Team, Events) were not exercised in the browser; they are covered only by their component tests.
+
+The 2026-12-03 palette and dark-mode change (Refined Rosewood light palette, warm dark palette, theme toggle, full-width header and footer) passed lint, build and all 274 tests, including the theme rules in `app/theme.test.ts`. In Chrome at 1874 px, it was checked that:
+
+- The page followed the device's dark setting on first load.
+- The toggle switched to Light, saved `light`, and updated `theme-color`.
+- Dark survived a reload.
+- The landing page, Choose look, guest gallery and sign-in dialog looked right in dark mode.
+- The phone menu, in a 390 px frame, shows "Theme: Dark".
+
+Capture, Customize, Review, Export and the signed-in screens were not looked at in dark mode.
 
 ## Change review
 

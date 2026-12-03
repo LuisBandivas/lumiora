@@ -1,4 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import { Button } from '@/components/ui/button'
+import { Input, NativeSelect } from '@/components/ui/input'
 import { ConfirmDialog } from '../gallery/Dialogs'
 import { CopyLink } from './CopyLink'
 import {
@@ -93,38 +95,38 @@ export function TeamPanel({ workspace, userId, onChanged }: Props) {
     <div className="space-y-8">
       <section aria-labelledby="your-role">
         <h2 id="your-role" className="text-xl">Your role: {ROLE_LABELS[workspace.role]}</h2>
-        <p className="mt-1 text-sm text-muted">{ROLE_SUMMARIES[workspace.role]}</p>
+        <p className="mt-1 text-sm text-muted-foreground">{ROLE_SUMMARIES[workspace.role]}</p>
       </section>
 
-      {notice && <p role={notice.tone === 'error' ? 'alert' : 'status'} className={`rounded-xl border px-4 py-3 text-sm ${notice.tone === 'error' ? 'border-red-200 bg-red-50 text-red-800' : 'border-line bg-surface text-ink'}`}>{notice.text}</p>}
+      {notice && <p role={notice.tone === 'error' ? 'alert' : 'status'} className={`rounded-xl border px-4 py-3 text-sm ${notice.tone === 'error' ? 'border-destructive/30 bg-destructive/10 text-destructive' : 'border-line bg-surface text-ink'}`}>{notice.text}</p>}
 
       {!manages ? (
         <section aria-labelledby="team-heading">
           <h2 id="team-heading" className="text-xl">Team</h2>
-          <p className="mt-1 text-sm text-muted">Owners and admins manage the team and can see who is in it.</p>
-          <button type="button" disabled={busy} onClick={() => setDialog({ kind: 'leave' })} className="gallery-btn gallery-btn-danger-quiet mt-4">Leave this workspace</button>
+          <p className="mt-1 text-sm text-muted-foreground">Owners and admins manage the team and can see who is in it.</p>
+          <Button variant="destructive-outline" type="button" disabled={busy} onClick={() => setDialog({ kind: 'leave' })} className="mt-4">Leave this workspace</Button>
         </section>
       ) : (
         <>
           <section aria-labelledby="invite-heading">
             <h2 id="invite-heading" className="text-xl">Invite someone</h2>
-            <p className="mt-1 text-sm text-muted">They sign in (or create an account) with this email address and open the link you send them.</p>
+            <p className="mt-1 text-sm text-muted-foreground">They sign in (or create an account) with this email address and open the link you send them.</p>
             <form onSubmit={submitInvite} className="mt-3 flex flex-wrap items-end gap-2">
               <label className="min-w-0 flex-1 text-sm font-medium">Email address
-                <input type="email" required value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="off" className="gallery-input mt-1 w-full" />
+                <Input type="email" required value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="off" className="mt-1 w-full" />
               </label>
               <label className="text-sm font-medium">Role
-                <select value={inviteRole} onChange={(event) => setInviteRole(event.target.value as InviteRole)} className="gallery-input mt-1 block">
+                <NativeSelect value={inviteRole} onChange={(event) => setInviteRole(event.target.value as InviteRole)} className="mt-1 block">
                   {roles.map((role) => <option key={role} value={role}>{ROLE_LABELS[role]}</option>)}
-                </select>
+                </NativeSelect>
               </label>
-              <button type="submit" disabled={busy || !email.trim()} className="gallery-btn gallery-btn-primary gallery-btn-lg">Create invite link</button>
+              <Button size="lg" type="submit" disabled={busy || !email.trim()}>Create invite link</Button>
             </form>
-            <p className="mt-2 text-sm text-muted">{ROLE_SUMMARIES[inviteRole]}</p>
+            <p className="mt-2 text-sm text-muted-foreground">{ROLE_SUMMARIES[inviteRole]}</p>
             {freshLink && (
               <div className="mt-4 rounded-xl border border-line bg-surface p-4">
                 <p className="text-sm font-medium">Invite link for {freshLink.email}</p>
-                <p className="mb-3 mt-1 text-sm text-muted">Ephemora does not send email yet, so send this link to them yourself. It works only for that email address and expires in 7 days.</p>
+                <p className="mb-3 mt-1 text-sm text-muted-foreground">Ephemora does not send email yet, so send this link to them yourself. It works only for that email address and expires in 7 days.</p>
                 <CopyLink link={freshLink.link} label={`Invite link for ${freshLink.email}`} />
               </div>
             )}
@@ -138,10 +140,10 @@ export function TeamPanel({ workspace, userId, onChanged }: Props) {
                   <li key={invitation.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
                     <div className="min-w-0 flex-1">
                       <p className="truncate font-medium">{invitation.email}</p>
-                      <p className="text-sm text-muted">{ROLE_LABELS[invitation.role]} · expires {date(invitation.expires_at)}</p>
+                      <p className="text-sm text-muted-foreground">{ROLE_LABELS[invitation.role]} · expires {date(invitation.expires_at)}</p>
                     </div>
-                    <button type="button" disabled={busy} onClick={() => setFreshLink({ email: invitation.email, link: inviteLink(invitation.token, window.location.origin) })} className="gallery-btn gallery-btn-sm">Show link</button>
-                    <button type="button" disabled={busy || (workspace.role === 'admin' && invitation.role === 'admin')} onClick={() => void act(() => revokeInvitation(invitation.id), `Invitation for ${invitation.email} was revoked.`)} className="gallery-btn gallery-btn-sm gallery-btn-danger-quiet">Revoke</button>
+                    <Button variant="secondary" size="sm" type="button" disabled={busy} onClick={() => setFreshLink({ email: invitation.email, link: inviteLink(invitation.token, window.location.origin) })}>Show link</Button>
+                    <Button variant="destructive-outline" size="sm" type="button" disabled={busy || (workspace.role === 'admin' && invitation.role === 'admin')} onClick={() => void act(() => revokeInvitation(invitation.id), `Invitation for ${invitation.email} was revoked.`)}>Revoke</Button>
                   </li>
                 ))}
               </ul>
@@ -150,7 +152,7 @@ export function TeamPanel({ workspace, userId, onChanged }: Props) {
 
           <section aria-labelledby="members-heading">
             <h2 id="members-heading" className="text-xl">Members</h2>
-            {loading ? <p role="status" className="mt-3 text-sm text-muted">Loading the team…</p> : (
+            {loading ? <p role="status" className="mt-3 text-sm text-muted-foreground">Loading the team…</p> : (
               <ul className="mt-3 divide-y divide-line rounded-xl border border-line bg-surface">
                 {members.map((member) => {
                   const isMe = member.user_id === userId
@@ -159,22 +161,22 @@ export function TeamPanel({ workspace, userId, onChanged }: Props) {
                     <li key={member.user_id} className="flex flex-wrap items-center gap-3 px-4 py-3">
                       <div className="gallery-avatar gallery-avatar-sm" aria-hidden="true"><span>{member.email.charAt(0).toUpperCase()}</span></div>
                       <div className="min-w-0 flex-1">
-                        <p className="truncate font-medium">{member.email}{isMe && <span className="font-normal text-muted"> (you)</span>}</p>
-                        <p className="text-sm text-muted">Joined {date(member.joined_at)}</p>
+                        <p className="truncate font-medium">{member.email}{isMe && <span className="font-normal text-muted-foreground"> (you)</span>}</p>
+                        <p className="text-sm text-muted-foreground">Joined {date(member.joined_at)}</p>
                       </div>
                       {editable ? (
-                        <select aria-label={`Role for ${member.email}`} value={member.role} disabled={busy} onChange={(event) => void act(() => changeMemberRole(workspace.id, member.user_id, event.target.value as InviteRole), `${member.email} is now ${ROLE_LABELS[event.target.value as InviteRole]}.`)} className="gallery-input py-1 text-sm">
+                        <NativeSelect aria-label={`Role for ${member.email}`} value={member.role} disabled={busy} onChange={(event) => void act(() => changeMemberRole(workspace.id, member.user_id, event.target.value as InviteRole), `${member.email} is now ${ROLE_LABELS[event.target.value as InviteRole]}.`)} className="py-1 text-sm">
                           {roles.map((role) => <option key={role} value={role}>{ROLE_LABELS[role]}</option>)}
-                        </select>
+                        </NativeSelect>
                       ) : <span className="rounded-full border border-line px-3 py-1 text-xs">{ROLE_LABELS[member.role]}</span>}
-                      {editable && <button type="button" disabled={busy} onClick={() => setDialog({ kind: 'remove', member })} className="gallery-btn gallery-btn-sm gallery-btn-danger-quiet">Remove</button>}
-                      {isMe && member.role !== 'owner' && <button type="button" disabled={busy} onClick={() => setDialog({ kind: 'leave' })} className="gallery-btn gallery-btn-sm gallery-btn-danger-quiet">Leave</button>}
+                      {editable && <Button variant="destructive-outline" size="sm" type="button" disabled={busy} onClick={() => setDialog({ kind: 'remove', member })}>Remove</Button>}
+                      {isMe && member.role !== 'owner' && <Button variant="destructive-outline" size="sm" type="button" disabled={busy} onClick={() => setDialog({ kind: 'leave' })}>Leave</Button>}
                     </li>
                   )
                 })}
               </ul>
             )}
-            {workspace.role === 'owner' && <p className="mt-2 text-sm text-muted">To leave as the owner, transfer ownership in Settings first.</p>}
+            {workspace.role === 'owner' && <p className="mt-2 text-sm text-muted-foreground">To leave as the owner, transfer ownership in Settings first.</p>}
           </section>
         </>
       )}

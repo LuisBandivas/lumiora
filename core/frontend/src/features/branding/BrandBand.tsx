@@ -11,15 +11,15 @@ export function BrandBand({ brand, logoSrc }: { brand: Brand; logoSrc: string | 
   const style = brand.accent ? { backgroundColor: brand.accent, color: readableTextOn(brand.accent) } : undefined
   return (
     <>
-      <header style={style} className={`flex items-center gap-3 rounded-2xl px-5 py-4 ${brand.accent ? '' : 'bg-accent text-accent-ink'}`}>
+      <header style={style} className={`flex items-center gap-3 rounded-2xl px-5 py-4 ${brand.accent ? '' : 'bg-primary text-primary-foreground'}`}>
         {brand.hasLogo && logoSrc && <img src={logoSrc} alt={`${brand.name} logo`} className="h-10 w-auto max-w-[8rem] rounded object-contain" />}
         <span className="font-editorial text-xl">{brand.name}</span>
       </header>
-      {brand.welcome && <p className="mt-4 max-w-2xl text-lg text-muted">{brand.welcome}</p>}
+      {brand.welcome && <p className="mt-4 max-w-2xl text-lg text-muted-foreground">{brand.welcome}</p>}
     </>
   )
 }
 
 export function PoweredBy() {
-  return <p className="mt-10 text-center text-xs text-muted">Powered by Ephemora</p>
+  return <p className="mt-10 text-center text-xs text-muted-foreground">Powered by Ephemora</p>
 }

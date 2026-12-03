@@ -44,7 +44,7 @@ export async function preserveExport(template: Template, photos: PhotoSession, e
     photos: await Promise.all(photos.slots.map(blobFor)),
     clips: await Promise.all(photos.clips.map(blobFor)),
     cameras: photos.cameras,
-    timer: photos.timer,
+    timer: photos.videoSeconds,
     edits: edits.settings,
     editAssets: await Promise.all([...new Set(editUrls)].map(async (url) => [url, await (await fetch(url)).blob()] as [string, Blob])),
   }

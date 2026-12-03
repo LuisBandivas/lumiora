@@ -4,6 +4,7 @@ import { EventView } from './EventView'
 import { createEvent, formatEventDate, listEvents, type BusinessEvent, type EventInput } from './eventsApi'
 import { can } from '../../platform/workspaces/permissions'
 import type { Workspace } from '../../platform/workspaces/workspacesApi'
+import { Button } from '@/components/ui/button'
 
 interface Props {
   workspace: Workspace
@@ -51,21 +52,21 @@ export function EventsPanel({ workspace, userId }: Props) {
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-xl">Events</h2>
-        {manages && <button type="button" onClick={() => { setFormError(''); setCreating(true) }} className="gallery-btn gallery-btn-primary">New event</button>}
+        {manages && <Button type="button" onClick={() => { setFormError(''); setCreating(true) }}>New event</Button>}
       </div>
-      <p className="mt-1 text-sm text-muted">Each event has its own gallery. Operators save photos into an active event from the Export screen.</p>
+      <p className="mt-1 text-sm text-muted-foreground">Each event has its own gallery. Operators save photos into an active event from the Export screen.</p>
 
       {error ? (
         <div role="alert" className="gallery-state gallery-state-compact mt-4">
-          <p className="text-sm text-muted">{error}</p>
-          <button type="button" onClick={reload} className="gallery-btn gallery-btn-primary mt-4">Try again</button>
+          <p className="text-sm text-muted-foreground">{error}</p>
+          <Button type="button" onClick={reload} className="mt-4">Try again</Button>
         </div>
-      ) : events === null ? <p role="status" className="mt-4 text-sm text-muted">Loading events…</p>
+      ) : events === null ? <p role="status" className="mt-4 text-sm text-muted-foreground">Loading events…</p>
         : events.length === 0 ? (
           <div className="gallery-state gallery-state-compact mt-4">
             <p className="text-lg">No events yet</p>
-            <p className="mt-1 max-w-md text-sm text-muted">{manages ? 'Create an event for each booking. Its gallery collects the photos from the booth.' : 'Owners and admins create events. Once one exists, it appears here.'}</p>
-            {manages && <button type="button" onClick={() => { setFormError(''); setCreating(true) }} className="gallery-btn gallery-btn-primary mt-4">Create the first event</button>}
+            <p className="mt-1 max-w-md text-sm text-muted-foreground">{manages ? 'Create an event for each booking. Its gallery collects the photos from the booth.' : 'Owners and admins create events. Once one exists, it appears here.'}</p>
+            {manages && <Button type="button" onClick={() => { setFormError(''); setCreating(true) }} className="mt-4">Create the first event</Button>}
           </div>
         ) : (
           <ul className="mt-4 divide-y divide-line rounded-xl border border-line bg-surface">
@@ -75,9 +76,9 @@ export function EventsPanel({ workspace, userId }: Props) {
                   ref={(node) => { if (node && returnFocusId.current === event.id) { returnFocusId.current = null; node.focus() } }}>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-medium">{event.name}</span>
-                    <span className="block text-sm text-muted">{[formatEventDate(event.event_date), event.client_name].filter(Boolean).join(' · ') || 'No date'}</span>
+                    <span className="block text-sm text-muted-foreground">{[formatEventDate(event.event_date), event.client_name].filter(Boolean).join(' · ') || 'No date'}</span>
                   </span>
-                  <span className={`rounded-full border px-3 py-1 text-xs ${event.status === 'archived' ? 'border-line text-muted' : 'border-accent text-ink'}`}>{event.status === 'archived' ? 'Archived' : 'Active'}</span>
+                  <span className={`rounded-full border px-3 py-1 text-xs ${event.status === 'archived' ? 'border-line text-muted-foreground' : 'border-primary text-ink'}`}>{event.status === 'archived' ? 'Archived' : 'Active'}</span>
                 </button>
               </li>
             ))}

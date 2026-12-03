@@ -1,4 +1,4 @@
-# Ephemora (Lumiora) — Phase 1 audit
+# Ephemora — Phase 1 audit
 
 _Snapshot: 2026-12-02, branch `dev`. Working draft. Scope: Phase 1 (audit) and Phase 2 (stabilize and verify) of the workspace and gallery evolution. No workspace schema is built in this pass._
 

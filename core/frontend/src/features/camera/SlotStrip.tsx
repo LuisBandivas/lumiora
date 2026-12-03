@@ -1,3 +1,4 @@
+import { LuX } from 'react-icons/lu'
 import { framePresets, placeholderBackground } from '../editor/presets'
 import type { Template } from '../templates/catalog'
 import { gridOf } from '../templates/layout'
@@ -21,7 +22,7 @@ export function SlotStrip({ template, session, playing, onPlaybackFailure }: Pro
     <div
       role="group"
       aria-label={`${template.name} photo slots`}
-      className="overflow-hidden rounded-md shadow-md ring-1 ring-line"
+      className="overflow-hidden rounded-sm shadow-lift ring-1 ring-black/5"
       style={{
         width: `min(100%, calc(clamp(14rem, 50vh, 28rem) * ${template.aspect}))`,
         aspectRatio: String(template.aspect),
@@ -50,8 +51,8 @@ export function SlotStrip({ template, session, playing, onPlaybackFailure }: Pro
                   aria-pressed={selected}
                   aria-label={`Photo ${i + 1}, ${url ? 'filled' : 'empty'}${selected ? ', selected' : ''}`}
                   onClick={() => session.select(i)}
-                  className={`grid size-full place-items-center overflow-hidden text-sm ring-2 ${
-                    selected ? 'ring-accent' : 'ring-transparent'
+                  className={`grid size-full cursor-pointer place-items-center overflow-hidden text-sm font-medium ring-inset transition-shadow ${
+                    selected ? 'ring-[3px] ring-primary' : 'ring-0 hover:ring-2 hover:ring-primary/40'
                   }`}
                   style={{ background: placeholderBackground(frame), color: frame.ink }}
                 >
@@ -78,9 +79,9 @@ export function SlotStrip({ template, session, playing, onPlaybackFailure }: Pro
                     type="button"
                     onClick={() => session.remove(i)}
                     aria-label={`Remove photo ${i + 1}`}
-                    className="absolute right-1 top-1 grid size-6 place-items-center rounded-full bg-ink/80 text-xs text-surface hover:bg-ink"
+                    className="absolute right-1.5 top-1.5 grid size-7 cursor-pointer place-items-center rounded-full bg-foreground/80 text-background shadow-sm backdrop-blur-sm transition-colors hover:bg-foreground"
                   >
-                    ✕
+                    <LuX aria-hidden="true" className="size-3.5" strokeWidth={2.5} />
                   </button>
                 )}
               </div>

@@ -1,11 +1,17 @@
-import { useState } from 'react'
-import { motion } from 'motion/react'
+import { useEffect, useMemo, useState } from 'react'
+import { LuCheck, LuClipboardCopy, LuCloudUpload, LuDownload, LuFilm, LuImageDown, LuImages, LuRotateCcw, LuShare2 } from 'react-icons/lu'
+import { Button } from '@/components/ui/button'
+import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { NativeSelect } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { JourneyActionBar, JourneyIntro } from '../layouts/JourneyLayout'
 import type { PhotoSession } from '../../features/camera/usePhotoSession'
 import { CompositionPreview } from '../../features/editor/CompositionPreview'
 import { EXPORT_WIDTH, FilterUnsupportedError, exportHeight, renderComposition } from '../../features/editor/renderComposition'
 import type { EditSession } from '../../features/editor/useEditSettings'
 import type { Template } from '../../features/templates/catalog'
 import { downloadBlob } from '../../features/export/downloadBlob'
+import { canCopyImage, canShareImage, copyImage, shareImage } from '../../features/export/shareImage'
 import { renderCompositionVideo, VIDEO_WIDTH } from '../../features/export/renderCompositionVideo'
 import { useAuth } from '../../features/auth/authContext'
 import { MAX_SAVED_CREATIONS, saveCreation } from '../../features/gallery/galleryApi'
@@ -23,7 +29,7 @@ interface Props {
   onLogin: () => void
 }
 
-// Format, size and filename are provisional (docs/FEATURES.md): PNG, 1200 px wide.
+// Format, size and filename were ratified 2026-12-03 (docs/FEATURES.md): PNG, 1200 px wide, ephemora-<template-id>.png.
 export function ExportPage({ template, photos, edits, onBack, onStartOver, onLogin }: Props) {
   const { user } = useAuth()
   const [status, setStatus] = useState<Status>('ready')
@@ -39,6 +45,33 @@ export function ExportPage({ template, photos, edits, onBack, onStartOver, onLog
   // The default is always My gallery; a chosen event that disappears (archived, access removed) falls back to it.
   const chosen = options.find((option) => option.id === destinationId) ?? options[0]
   const filename = `ephemora-${template.id}.png`
+
+  // Share and Copy need the image ready at the moment of the click: browsers (Safari especially) refuse to open the
+  // share sheet if the tap has to wait for rendering first. The image is made here once, on this device.
+  const [png, setPng] = useState<Blob | null>(null)
+  const [shareMessage, setShareMessage] = useState('')
+  useEffect(() => {
+    let current = true
+    renderComposition(template, photos.slots, edits.settings).then((blob) => { if (current) setPng(blob) }, () => undefined)
+    return () => { current = false }
+  }, [template, photos.slots, edits.settings])
+  const pngFile = useMemo(() => (png ? new File([png], filename, { type: 'image/png' }) : null), [png, filename])
+  const canShare = pngFile !== null && canShareImage(pngFile)
+  const canCopy = canCopyImage()
+
+  const share = async () => {
+    if (!pngFile) return
+    setShareMessage('')
+    const outcome = await shareImage(pngFile, `${template.name} from Ephemora`)
+    if (outcome === 'failed') setShareMessage('The share sheet could not open. Download the PNG instead.')
+  }
+
+  const copy = async () => {
+    if (!png) return
+    setShareMessage('')
+    const outcome = await copyImage(png)
+    setShareMessage(outcome === 'done' ? 'Image copied. Paste it into a message or document.' : 'Your browser would not copy the image. Download the PNG instead.')
+  }
 
   const saveOnline = async () => {
     if (!user) { onLogin(); return }
@@ -73,7 +106,7 @@ export function ExportPage({ template, photos, edits, onBack, onStartOver, onLog
   const downloadVideo = async () => {
     setVideoStatus('exporting')
     try {
-      const blob = await renderCompositionVideo(template, photos.slots, photos.clips, photos.cameras, edits.settings, photos.timer)
+      const blob = await renderCompositionVideo(template, photos.slots, photos.clips, photos.cameras, edits.settings, photos.videoSeconds)
       const extension = blob.type.startsWith('video/mp4') ? 'mp4' : 'webm'
       const name = `ephemora-${template.id}.${extension}`
       downloadBlob(blob, name)
@@ -96,92 +129,106 @@ export function ExportPage({ template, photos, edits, onBack, onStartOver, onLog
 
   return (
     <section aria-labelledby="export-heading" className="journey-screen flex flex-1 flex-col">
-      <div className="journey-intro mx-auto w-full max-w-5xl px-4 pt-8 text-center sm:pt-12">
-        <p className="journey-eyebrow">♡ &nbsp; Keep this moment close</p>
-        <h1 id="export-heading" className="text-3xl sm:text-4xl">
-          Export
-        </h1>
-        <p className="mt-2 text-muted">
-          PNG · {EXPORT_WIDTH} × {exportHeight(template)} px · created in your browser.
-        </p>
-        {photos.hasMotion && <p className="mt-1 text-sm text-muted">Video · up to {VIDEO_WIDTH} px wide · MP4 where your browser can make it, otherwise WebM.</p>}
-      </div>
+      <JourneyIntro id="export-heading" step={5} title="Export" description="Keep this moment close. Everything is created in your browser." />
 
-      <div className="mt-8 flex flex-1 justify-center px-4">
-        <CompositionPreview
-          template={template}
-          slots={photos.slots}
-          edits={edits.settings}
-          height="clamp(16rem, 50vh, 28rem)"
-        />
-      </div>
-
-      <div className="sticky bottom-0 mt-8 border-t border-line bg-canvas/90 px-4 py-4 backdrop-blur sm:static sm:border-0 sm:bg-transparent">
-        <div className="mx-auto flex max-w-sm flex-col gap-2">
-          <p
-            role={status === 'error' ? 'alert' : 'status'}
-            className={`min-h-5 text-center text-sm ${status === 'error' ? 'text-red-700' : 'text-muted'}`}
-          >
-            {status === 'error' && message}
-            {status === 'exporting' && 'Creating your image…'}
-            {status === 'downloaded' && `Downloaded ${filename}.`}
-          </p>
-          <motion.button
-            type="button"
-            disabled={status === 'exporting'}
-            onClick={download}
-            whileTap={{ scale: 0.97 }}
-            className="rounded-full bg-accent px-6 py-3 font-medium text-accent-ink hover:opacity-90 disabled:opacity-40"
-          >
-            {label}
-          </motion.button>
-          {photos.hasMotion && (
-            <>
-              <p role={videoStatus === 'error' ? 'alert' : 'status'} className={`min-h-5 text-center text-sm ${videoStatus === 'error' ? 'text-red-700' : 'text-muted'}`}>
-                {videoStatus === 'error' && videoMessage}
-                {videoStatus === 'exporting' && 'Creating your video…'}
-                {videoStatus === 'downloaded' && `Downloaded ${videoFilename}.`}
-              </p>
-              <motion.button
-                type="button"
-                disabled={videoStatus === 'exporting'}
-                onClick={downloadVideo}
-                whileTap={{ scale: 0.97 }}
-                className="rounded-full border border-line bg-surface px-6 py-3 font-medium hover:border-ink disabled:opacity-40"
-              >
-                {videoStatus === 'exporting' ? 'Preparing video…' : videoStatus === 'error' ? 'Retry video' : videoStatus === 'downloaded' ? 'Download video again' : 'Download video'}
-              </motion.button>
-            </>
-          )}
-          <div className="mt-3 rounded-2xl border border-line bg-surface px-4 py-4 text-center">
-            <p className="font-editorial text-xl">Keep it in your gallery</p>
-            <p className="mt-1 text-sm leading-relaxed text-muted">
-              {chosen.destination.kind === 'event'
-                ? 'Optional online save · goes into the event gallery, where your team can see it · 25 MB each.'
-                : `Optional online save · private by default · up to ${MAX_SAVED_CREATIONS} creations and 25 MB each.`}
-            </p>
-            {user && options.length > 1 && (
-              <label className="mt-3 block text-left text-sm font-medium">Save to
-                <select value={chosen.id} disabled={saveStatus === 'saving'} onChange={(event) => { setDestinationId(event.target.value); setSaveStatus('ready'); setSaveMessage('') }} className="gallery-input mt-1 block w-full text-sm">
-                  {options.map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}
-                </select>
-              </label>
-            )}
-            <button type="button" disabled={saveStatus === 'saving' || saveStatus === 'saved'} onClick={() => void saveOnline()} className="mt-3 w-full rounded-full border border-line bg-canvas px-5 py-3 text-sm font-medium disabled:opacity-50">{saveStatus === 'saving' ? 'Saving…' : saveStatus === 'saved' ? `Saved to ${chosen.destination.kind === 'event' ? 'the event' : 'gallery'}` : user ? (chosen.destination.kind === 'event' ? 'Save to event' : 'Save to gallery') : 'Sign in to save'}</button>
-            <p role={saveStatus === 'error' ? 'alert' : 'status'} className="mt-2 text-sm text-muted">{saveStatus === 'error' ? saveMessage : saveStatus === 'saved' ? `Your image is now in ${chosen.label}.` : ''}</p>
+      <div className="mx-auto mt-6 grid w-full max-w-6xl flex-1 gap-5 px-4 sm:px-6 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:items-start lg:gap-6">
+        <div className="journey-stage flex justify-center rounded-2xl px-4 py-8 sm:py-12 lg:sticky lg:top-[calc(var(--header-h)+1rem)]">
+          <div className="drop-shadow-[0_24px_40px_var(--elev-print)]">
+            <CompositionPreview
+              template={template}
+              slots={photos.slots}
+              edits={edits.settings}
+              height="clamp(16rem, 52vh, 30rem)"
+            />
           </div>
-          <button type="button" onClick={onBack} className="rounded-full px-6 py-2 text-sm font-medium text-muted hover:text-ink">
-            Back to Review
-          </button>
-          <button
-            type="button"
-            onClick={() => setConfirmingReset(true)}
-            className="rounded-full px-6 py-2 text-sm font-medium text-muted hover:text-ink"
-          >
-            Start over (clears photos)
-          </button>
+        </div>
+
+        <div className="flex min-w-0 flex-col gap-4">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2"><LuDownload aria-hidden="true" className="size-4 text-primary" />Download</CardTitle>
+              <CardDescription>
+                PNG · {EXPORT_WIDTH} × {exportHeight(template)} px · created in your browser.
+                {photos.hasMotion && <><br />Video · up to {VIDEO_WIDTH} px wide · MP4 where your browser can make it, otherwise WebM.</>}
+              </CardDescription>
+            </CardHeader>
+            <div className="flex flex-col gap-2">
+              <Button size="lg" disabled={status === 'exporting'} onClick={download} className="w-full">
+                {status === 'downloaded' ? <LuCheck aria-hidden="true" /> : <LuImageDown aria-hidden="true" />}
+                {label}
+              </Button>
+              <p
+                role={status === 'error' ? 'alert' : 'status'}
+                className={`min-h-5 text-center text-sm ${status === 'error' ? 'text-destructive' : 'text-muted-foreground'}`}
+              >
+                {status === 'error' && message}
+                {status === 'exporting' && 'Creating your image…'}
+                {status === 'downloaded' && `Downloaded ${filename}.`}
+              </p>
+              {(canShare || canCopy) && (
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {canShare && (
+                    <Button variant="secondary" onClick={() => void share()}>
+                      <LuShare2 aria-hidden="true" />Share
+                    </Button>
+                  )}
+                  {canCopy && (
+                    <Button variant="secondary" disabled={!png} onClick={() => void copy()} className={canShare ? '' : 'sm:col-span-2'}>
+                      <LuClipboardCopy aria-hidden="true" />Copy image
+                    </Button>
+                  )}
+                </div>
+              )}
+              <p role="status" className="min-h-5 text-center text-sm text-muted-foreground">{shareMessage}</p>
+              {photos.hasMotion && (
+                <>
+                  <Button variant="secondary" size="lg" disabled={videoStatus === 'exporting'} onClick={downloadVideo} className="w-full">
+                    <LuFilm aria-hidden="true" />
+                    {videoStatus === 'exporting' ? 'Preparing video…' : videoStatus === 'error' ? 'Retry video' : videoStatus === 'downloaded' ? 'Download video again' : 'Download video'}
+                  </Button>
+                  <p role={videoStatus === 'error' ? 'alert' : 'status'} className={`min-h-5 text-center text-sm ${videoStatus === 'error' ? 'text-destructive' : 'text-muted-foreground'}`}>
+                    {videoStatus === 'error' && videoMessage}
+                    {videoStatus === 'exporting' && 'Creating your video…'}
+                    {videoStatus === 'downloaded' && `Downloaded ${videoFilename}.`}
+                  </p>
+                </>
+              )}
+            </div>
+          </Card>
+
+          <Card className="bg-card/70">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2"><LuImages aria-hidden="true" className="size-4 text-primary" />Keep it in your gallery</CardTitle>
+              <CardDescription>
+                {chosen.destination.kind === 'event'
+                  ? 'Optional online save · goes into the event gallery, where your team can see it · 25 MB each.'
+                  : `Optional online save · private by default · up to ${MAX_SAVED_CREATIONS} creations and 25 MB each.`}
+              </CardDescription>
+            </CardHeader>
+            <div className="flex flex-col gap-3">
+              {user && options.length > 1 && (
+                <Label className="flex flex-col items-stretch gap-2">Save to
+                  <NativeSelect value={chosen.id} disabled={saveStatus === 'saving'} onChange={(event) => { setDestinationId(event.target.value); setSaveStatus('ready'); setSaveMessage('') }}>
+                    {options.map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}
+                  </NativeSelect>
+                </Label>
+              )}
+              <Button variant="secondary" size="lg" disabled={saveStatus === 'saving' || saveStatus === 'saved'} onClick={() => void saveOnline()} className="w-full">
+                {saveStatus === 'saved' ? <LuCheck aria-hidden="true" /> : <LuCloudUpload aria-hidden="true" />}
+                {saveStatus === 'saving' ? 'Saving…' : saveStatus === 'saved' ? `Saved to ${chosen.destination.kind === 'event' ? 'the event' : 'gallery'}` : user ? (chosen.destination.kind === 'event' ? 'Save to event' : 'Save to gallery') : 'Sign in to save'}
+              </Button>
+              <p role={saveStatus === 'error' ? 'alert' : 'status'} className={`text-sm ${saveStatus === 'error' ? 'text-destructive' : 'text-muted-foreground'}`}>{saveStatus === 'error' ? saveMessage : saveStatus === 'saved' ? `Your image is now in ${chosen.label}.` : ''}</p>
+            </div>
+          </Card>
         </div>
       </div>
+
+      <JourneyActionBar onBack={onBack} backLabel="Back to Review">
+        <Button variant="ghost" onClick={() => setConfirmingReset(true)} className="h-11">
+          <LuRotateCcw aria-hidden="true" />
+          Start over (clears photos)
+        </Button>
+      </JourneyActionBar>
       {confirmingReset && (
         <ConfirmDialog
           title="Start over?"

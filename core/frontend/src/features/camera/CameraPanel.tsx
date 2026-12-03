@@ -4,6 +4,9 @@ import { captureFrame } from './captureFrame'
 import { useCamera } from './useCamera'
 import { playableClipUrl, startClip } from './recordClip'
 import type { CameraFacing, TimerSeconds } from './usePhotoSession'
+import { LuAperture, LuCamera, LuCameraOff } from 'react-icons/lu'
+import { Button } from '@/components/ui/button'
+import { NativeSelect } from '@/components/ui/input'
 
 // Capture clips cover the full three-second countdown.
 
@@ -13,20 +16,19 @@ interface Props {
   timer: TimerSeconds
   facing: CameraFacing
   onFacingChange: (facing: CameraFacing) => void
-  onCapture: (url: string, clipUrl: string | null, facing: CameraFacing) => void
+  /** `seconds` is the timer this shot was started with, so changing the timer mid-countdown cannot mislabel its clip. */
+  onCapture: (url: string, clipUrl: string | null, facing: CameraFacing, seconds: TimerSeconds) => void
   onUseUpload: () => void
 }
 
-const secondary =
-  'rounded-full border border-line bg-surface px-5 py-2.5 text-sm font-medium hover:border-ink'
-
 export function CameraPanel({ targetLabel, timer, facing: initialFacing, onFacingChange, onCapture, onUseUpload }: Props) {
-  const { videoRef, state, facing, start, stop } = useCamera(initialFacing, onFacingChange)
+  const { videoRef, state, facing, choices, deviceId, start, stop } = useCamera(initialFacing, onFacingChange)
   const [count, setCount] = useState<number | null>(null)
   const [capturing, setCapturing] = useState(false)
   const [captureError, setCaptureError] = useState(false)
   const [clipError, setClipError] = useState(false)
   const recordingRef = useRef<ReturnType<typeof startClip> | null>(null)
+  const shotSecondsRef = useRef<TimerSeconds>(timer)
 
   useEffect(() => () => {
     recordingRef.current?.cancel()
@@ -50,7 +52,7 @@ export function CameraPanel({ targetLabel, timer, facing: initialFacing, onFacin
       const photoUrl = await captureFrame(video, facing === 'user')
       const clipBlob = await clipResult
       const clipUrl = clipBlob ? await playableClipUrl(clipBlob) : null
-      onCaptureRef.current(photoUrl, clipUrl, facing)
+      onCaptureRef.current(photoUrl, clipUrl, facing, shotSecondsRef.current)
       setClipError(!clipUrl)
       setCaptureError(false)
     } catch {
@@ -79,7 +81,7 @@ export function CameraPanel({ targetLabel, timer, facing: initialFacing, onFacin
   const status = capturing
     ? 'Capturing photo…'
     : count !== null
-      ? `Taking ${targetLabel} in ${count}`
+      ? `Taking ${targetLabel} in ${timer} seconds. Get ready.`
       : captureError
         ? 'That photo could not be captured. Try again.'
         : clipError
@@ -90,7 +92,7 @@ export function CameraPanel({ targetLabel, timer, facing: initialFacing, onFacin
 
   return (
     <div>
-      <div className="camera-preview-shell relative mx-auto aspect-[4/3] w-full max-w-xl overflow-hidden rounded-card bg-ink">
+      <div className="camera-preview-shell relative mx-auto aspect-[4/3] w-full overflow-hidden rounded-xl bg-[#1d1916]">
         <video
           ref={videoRef}
           playsInline
@@ -121,24 +123,39 @@ export function CameraPanel({ targetLabel, timer, facing: initialFacing, onFacin
         </AnimatePresence>
       </div>
 
-      <p role="status" className="mt-3 min-h-6 text-center text-sm text-muted">
+      <p role="status" className="mt-3 min-h-6 text-center text-sm text-muted-foreground">
         {status}
+      </p>
+      {/* The big on-screen number is hidden from assistive technology; this says each second out loud, once. */}
+      <p aria-live="polite" aria-atomic="true" className="sr-only" data-testid="countdown-announcer">
+        {count !== null ? String(count) : ''}
       </p>
 
       {ready && (
-        <div className="mt-2 flex items-center justify-center gap-3">
-          <label className="text-sm">Camera
-            <select aria-label="Camera direction" value={facing} disabled={busy}
+        <div className="mt-2 flex flex-wrap items-center justify-center gap-2 sm:gap-3">
+          {choices.length > 1 && (
+            <label className="flex min-w-0 items-center gap-2 text-sm font-medium">Camera
+              <NativeSelect aria-label="Choose camera" value={deviceId ?? ''} disabled={busy}
+                onChange={(event) => void start(facing, event.target.value)}
+                className="w-auto max-w-56 rounded-full">
+                {deviceId === null && <option value="" disabled>Choose a camera</option>}
+                {choices.map((choice) => <option key={choice.id} value={choice.id}>{choice.label}</option>)}
+              </NativeSelect>
+            </label>
+          )}
+          <label className="flex items-center gap-2 text-sm font-medium">Facing
+            <NativeSelect aria-label="Camera direction" value={facing} disabled={busy}
               onChange={(event) => void start(event.target.value as CameraFacing)}
-              className="ml-2 rounded border border-line bg-surface px-2 py-1">
+              className="w-auto rounded-full">
               <option value="user">Front</option><option value="environment">Back</option>
-            </select>
+            </NativeSelect>
           </label>
-          <motion.button
-            type="button"
+          <Button
+            size="lg"
             disabled={busy}
             onClick={() => {
               const stream = videoRef.current?.srcObject
+              shotSecondsRef.current = timer
               try {
                 recordingRef.current = timer > 0 && stream instanceof MediaStream ? startClip(stream) : null
                 setClipError(timer > 0 && !recordingRef.current)
@@ -149,14 +166,15 @@ export function CameraPanel({ targetLabel, timer, facing: initialFacing, onFacin
               if (timer === 0) void shoot()
               else setCount(timer)
             }}
-            whileTap={{ scale: 0.96 }}
-            className="rounded-full bg-accent px-8 py-3 font-medium text-accent-ink hover:opacity-90 disabled:opacity-40"
+            className="px-7"
           >
+            <LuAperture aria-hidden="true" className="size-5" />
             Take {targetLabel}
-          </motion.button>
-          <button type="button" disabled={busy} onClick={stop} className={`${secondary} disabled:opacity-40`}>
+          </Button>
+          <Button variant="ghost" disabled={busy} onClick={stop}>
+            <LuCameraOff aria-hidden="true" />
             Turn off camera
-          </button>
+          </Button>
         </div>
       )}
     </div>
@@ -170,16 +188,22 @@ interface MessageProps {
 }
 
 function CameraMessage({ state, onStart, onUseUpload }: MessageProps) {
-  const button = 'mt-4 rounded-full bg-surface px-5 py-2.5 text-sm font-medium text-ink hover:opacity-90'
+  const button = 'mt-4 inline-flex h-10 cursor-pointer items-center gap-2 rounded-full bg-card px-5 text-sm font-medium text-foreground transition-colors hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-white/50 focus-visible:outline-none'
   switch (state) {
     case 'requesting':
-      return <p>Waiting for camera permission…</p>
+      return (
+        <div>
+          <p className="font-medium">Waiting for camera permission…</p>
+          <p className="mt-1 text-sm opacity-80">Choose Allow in your browser's prompt to start.</p>
+        </div>
+      )
     case 'denied':
       return (
         <div>
           <p className="font-medium">Camera access is blocked.</p>
           <p className="mt-1 text-sm opacity-80">
-            Allow the camera in your browser's site settings, then try again. You can also upload photos instead.
+            Your browser was told not to let Ephemora use the camera. To change that, click the camera or lock icon
+            next to the address, set Camera to Allow, then try again. You can also upload photos instead.
           </p>
           <div className="flex flex-wrap justify-center gap-2">
             <button type="button" onClick={() => onStart()} className={button}>
@@ -217,10 +241,14 @@ function CameraMessage({ state, onStart, onUseUpload }: MessageProps) {
       )
     default:
       return (
-        <div>
-          <p className="font-medium">Use your camera</p>
-          <p className="mt-1 text-sm opacity-80">Photos are taken on this device and are not uploaded.</p>
-            <button type="button" onClick={() => onStart()} className={button}>
+        <div className="flex flex-col items-center">
+          <span aria-hidden="true" className="mb-3 grid size-14 place-items-center rounded-full bg-white/10 ring-1 ring-white/15"><LuCamera className="size-6" /></span>
+          <p className="font-serif text-2xl font-medium">Use your camera</p>
+          <p className="mt-1 max-w-sm text-sm opacity-75">
+            Your browser will ask to use the camera. Choose Allow. The picture stays on this device and is not uploaded,
+            and you can turn the camera off any time.
+          </p>
+          <button type="button" onClick={() => onStart()} className={button}>
             Turn on camera
           </button>
         </div>

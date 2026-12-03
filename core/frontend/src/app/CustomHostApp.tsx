@@ -14,7 +14,7 @@ export function CustomHostApp({ pathname, host }: { pathname: string; host: stri
           <section className="gallery-page flex flex-1 items-center justify-center px-4 py-12" aria-labelledby="custom-host-heading">
             <div className="max-w-md text-center">
               <h1 id="custom-host-heading" className="text-3xl">This address only shows shared galleries</h1>
-              <p className="mt-3 text-muted">Open the link you were sent to see the photos.</p>
+              <p className="mt-3 text-muted-foreground">Open the link you were sent to see the photos.</p>
             </div>
           </section>
         )}

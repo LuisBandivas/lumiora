@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type DragEvent } from 'react'
+import { LuImagePlus } from 'react-icons/lu'
 import { acceptAttribute, readImageFile } from './readImageFile'
 import { createUploadBatch } from './uploadBatch'
 
@@ -11,6 +12,7 @@ interface Props {
 export function UploadPanel({ targetLabel, onFiles }: Props) {
   const inputId = useId()
   const [errors, setErrors] = useState<string[]>([])
+  const [warnings, setWarnings] = useState<string[]>([])
   const [reading, setReading] = useState(false)
   const [dragging, setDragging] = useState(false)
   const [batch] = useState(() => createUploadBatch(readImageFile, URL.revokeObjectURL))
@@ -25,6 +27,7 @@ export function UploadPanel({ targetLabel, onFiles }: Props) {
     if (!results) return
     const urls = results.flatMap((r) => ('url' in r ? [r.url] : []))
     const problems = results.flatMap((r) => ('error' in r ? [r.error] : []))
+    setWarnings(results.flatMap((r) => ('warning' in r && r.warning ? [r.warning] : [])))
     if (urls.length > 0) {
       const placed = onFilesRef.current(urls)
       if (placed < urls.length) problems.push('Some photos were skipped because every slot is filled.')
@@ -49,15 +52,18 @@ export function UploadPanel({ targetLabel, onFiles }: Props) {
         }}
         onDragLeave={() => setDragging(false)}
         onDrop={onDrop}
-        className={`mx-auto flex aspect-[4/3] w-full max-w-xl cursor-pointer flex-col items-center justify-center rounded-card border-2 border-dashed p-6 text-center focus-within:outline-2 focus-within:outline-accent ${
-          dragging ? 'border-accent bg-surface' : 'border-line bg-surface hover:border-ink'
+        className={`group mx-auto flex aspect-[4/3] w-full cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed p-6 text-center transition-colors focus-within:ring-[3px] focus-within:ring-ring/35 ${
+          dragging ? 'border-primary bg-blush/50' : 'border-input bg-muted/60 hover:border-primary/50 hover:bg-blush/30'
         }`}
       >
-        <span className="font-medium">Choose photos from this device</span>
-        <span className="mt-1 text-sm text-muted">
+        <span aria-hidden="true" className="mb-4 grid size-14 place-items-center rounded-full bg-card text-primary shadow-card transition-transform group-hover:-translate-y-0.5">
+          <LuImagePlus className="size-6" />
+        </span>
+        <span className="font-serif text-2xl font-medium">Choose photos from this device</span>
+        <span className="mt-1 max-w-sm text-sm text-muted-foreground">
           or drop them here. They fill {targetLabel} first. JPEG, PNG or WebP, up to 15 MB each.
         </span>
-        <span className="mt-4 rounded-full bg-ink px-5 py-2.5 text-sm font-medium text-surface">
+        <span className="mt-5 inline-flex h-10 items-center rounded-full bg-foreground px-5 text-sm font-medium text-background">
           {reading ? 'Reading…' : 'Browse files'}
         </span>
         <input
@@ -73,10 +79,15 @@ export function UploadPanel({ targetLabel, onFiles }: Props) {
           }}
         />
       </label>
-      <p role="status" className="mt-2 text-center text-sm text-muted">
+      <p role="status" className="mt-2 text-center text-sm text-muted-foreground">
         {reading ? 'Reading photos. Wait before adding more; the selected slot is filled when reading finishes.' : ''}
       </p>
-      <div role="alert" className="mt-3 min-h-6 text-center text-sm text-red-700">
+      {warnings.length > 0 && (
+        <div role="status" className="mt-2 flex flex-col gap-1 rounded-xl border border-input bg-muted/60 px-4 py-3 text-center text-sm text-foreground">
+          {warnings.map((message) => <p key={message}>{message}</p>)}
+        </div>
+      )}
+      <div role="alert" className="mt-3 min-h-6 text-center text-sm text-destructive">
         {errors.map((message) => (
           <p key={message}>{message}</p>
         ))}
