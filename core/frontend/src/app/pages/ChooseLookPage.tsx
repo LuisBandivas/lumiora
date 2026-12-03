@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { LuChevronLeft, LuChevronRight, LuFrame, LuImage, LuLayoutGrid, LuSquareDashed } from 'react-icons/lu'
+import { LuChevronLeft, LuChevronRight, LuFrame, LuImage, LuLayoutGrid, LuShuffle, LuSquareDashed } from 'react-icons/lu'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { SegmentedTabs } from '@/components/ui/segmented-tabs'
@@ -23,7 +23,7 @@ const categoryIcons: Record<string, ReactNode> = {
 }
 
 export function ChooseLookPage({ selection, onContinue }: Props) {
-  const { category, template, notice, options, selectCategory, selectTemplate, next, previous } = selection
+  const { category, template, notice, options, selectCategory, selectTemplate, surprise, next, previous } = selection
   const index = options.findIndex((t) => t.id === template.id)
   const neighbours = options.length > 1
 
@@ -37,14 +37,20 @@ export function ChooseLookPage({ selection, onContinue }: Props) {
       />
 
       <div className="mx-auto mt-6 w-full max-w-6xl px-4 sm:px-6">
-        <SegmentedTabs
-          label="Template categories"
-          idPrefix="category"
-          panelId="template-panel"
-          value={category}
-          onChange={selectCategory}
-          tabs={categories.map((c) => ({ id: c.id, label: c.label, icon: categoryIcons[c.id] }))}
-        />
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <SegmentedTabs
+            label="Template categories"
+            idPrefix="category"
+            panelId="template-panel"
+            value={category}
+            onChange={selectCategory}
+            tabs={categories.map((c) => ({ id: c.id, label: c.label, icon: categoryIcons[c.id] }))}
+          />
+          <Button variant="secondary" size="sm" onClick={surprise} disabled={!neighbours} aria-label="Surprise me: show a random template from this category">
+            <LuShuffle aria-hidden="true" />
+            Surprise me
+          </Button>
+        </div>
         {notice && (
           <p role="status" className="mt-3 text-sm text-muted-foreground">
             {notice}

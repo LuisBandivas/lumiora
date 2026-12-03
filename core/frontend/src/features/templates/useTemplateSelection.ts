@@ -38,6 +38,18 @@ export function resolveSelection(search: string): Selection {
   }
 }
 
+/**
+ * Surprise me: a random template from the given options (the active category), never the one already showing, so
+ * every press visibly changes something. With a single option there is nothing else to pick. `random` is injectable
+ * so the choice can be tested.
+ */
+export function pickSurprise(options: Template[], currentId: string, random: () => number = Math.random): Template | null {
+  const others = options.filter((option) => option.id !== currentId)
+  const pool = others.length > 0 ? others : options
+  if (pool.length === 0) return null
+  return pool[Math.min(pool.length - 1, Math.floor(random() * pool.length))]
+}
+
 /** The address for a selection, or null when the current page is not the creation journey and must keep its own address. */
 export function selectionUrl(selection: Selection, pathname: string): string | null {
   if (pathname !== '/create') return null
@@ -98,6 +110,11 @@ export function useTemplateSelection() {
     selectCategory,
     next: () => step(1),
     previous: () => step(-1),
+    /** Shows a different random template from the active category; the person still presses Continue. */
+    surprise: () => {
+      const pick = pickSurprise(templatesIn(selection.category), selection.template.id)
+      if (pick) update(selection.category, pick)
+    },
     selectTemplate: (template: Template) => update(selection.category, template),
     restoreTemplate: (template: Template) => update(template.category, template),
   }
