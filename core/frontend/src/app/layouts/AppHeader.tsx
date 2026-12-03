@@ -3,6 +3,7 @@ import { LuArrowRight, LuBriefcaseBusiness, LuImages, LuLogOut } from 'react-ico
 import { Button } from '@/components/ui/button'
 import { useAuth } from '../../features/auth/authContext'
 import { BrandMark, Wordmark } from './BrandMark'
+import { ThemeToggle } from './ThemeToggle'
 
 interface Props {
   onHome: () => void
@@ -57,6 +58,7 @@ export function AppHeader({ onHome, isHome = false, onTemplates, onLogin, onGall
         </button>
         <div id="site-menu" className="site-menu" data-open={menuOpen}>
           <div className="site-actions">
+            <ThemeToggle className="site-action site-theme-toggle" />
             {onGallery && <Button variant="ghost" onClick={() => { close(); onGallery() }} className="site-action">
               <LuImages aria-hidden="true" />My gallery
             </Button>}
