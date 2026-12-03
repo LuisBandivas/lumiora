@@ -79,7 +79,7 @@ export function CameraPanel({ targetLabel, timer, facing: initialFacing, onFacin
   const status = capturing
     ? 'Capturing photo…'
     : count !== null
-      ? `Taking ${targetLabel} in ${count}`
+      ? `Taking ${targetLabel} in ${timer} seconds. Get ready.`
       : captureError
         ? 'That photo could not be captured. Try again.'
         : clipError
@@ -123,6 +123,10 @@ export function CameraPanel({ targetLabel, timer, facing: initialFacing, onFacin
 
       <p role="status" className="mt-3 min-h-6 text-center text-sm text-muted-foreground">
         {status}
+      </p>
+      {/* The big on-screen number is hidden from assistive technology; this says each second out loud, once. */}
+      <p aria-live="polite" aria-atomic="true" className="sr-only" data-testid="countdown-announcer">
+        {count !== null ? String(count) : ''}
       </p>
 
       {ready && (
