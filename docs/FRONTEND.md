@@ -4,7 +4,7 @@
 
 ## Current setup
 
-The app lives in `core/frontend`. `package.json` provides `dev`, `build`, `lint`, `test`, and `preview` scripts. Vite uses React and Tailwind plugins, and Vitest runs the unit tests. No router or global state library is installed. `motion` is installed for transitions and the capture countdown. The app uses it for step transitions (`AnimatePresence` in `App.tsx`), the progress bar fill, the template preview swap and button press feedback. `App.tsx` wraps everything in `MotionConfig reducedMotion="user"`, so keep new animations under it.
+The app lives in `core/frontend`. `package.json` provides `dev`, `build`, `lint`, `test`, and `preview` scripts. Vite uses React and Tailwind plugins, and Vitest runs the unit tests. The UI library is shadcn/ui (see [UI library](#ui-library)). No router or global state library is installed. `motion` is installed for transitions and the capture countdown. The app uses it for step transitions (`AnimatePresence` in `App.tsx`), the progress bar fill, the template preview swap and button press feedback. `App.tsx` wraps everything in `MotionConfig reducedMotion="user"`, so keep new animations under it.
 
 ### UI shell (implemented)
 
@@ -24,8 +24,8 @@ The shell follows the [UI](UI.md) journey. The root path (`/`) opens a four-sect
 - `src/app/pages/ReviewPage.tsx` shows the final `CompositionPreview` with **Continue to export** and **Edit**.
 - `features/export/` implements Export. `ExportScreen.tsx` has the states `ready`, `exporting`, `downloaded` and `error`, with **Try again** on failure. `editor/renderComposition.ts` draws the PNG on a canvas from the original photos and the edits, using the same proportions as the preview (`templates/layout.ts`). It also draws stickers and text. `downloadBlob.ts` triggers the download. **Start over** releases every photo and resets the edits.
 - Export checks that the browser's canvas really applies filters, because Safari accepts `ctx.filter` without applying it. If it does not, an export with a filter fails with a message instead of producing an image that differs from the preview.
-- Application UI tokens (colors, font, radius, focus ring, reduced motion) are in `src/styles/index.css`. They are a first pass pending wireframe review.
-- The landing page's paper, blush and garden accents carry into the five-step creation flow through shared `journey-screen` styles. Choose look places the selected preview on a soft paper stage; Capture or upload separates the source controls and photo slots into lightly tinted cards. The composition and camera imagery remain the visual focus.
+- Application UI tokens (colours, fonts, radius, shadows, focus ring, reduced motion) are in `src/styles/index.css`, and the screens use them through the shadcn/ui components described in [UI library](#ui-library). Brand rules are in [UI](UI.md#brand-system).
+- The five journey screens share `app/layouts/JourneyLayout.tsx`: `JourneyIntro` (step eyebrow, h1 with the id the step-change focus code looks for, description, optional `aside` action), `JourneyActionBar` (sticky Back + forward action) and `ContinueButton`. Photo and template surfaces use the `.journey-stage` class, and control groups use `Card` or `.journey-card`.
 - `features/camera/` implements Capture or upload:
   - `usePhotoSession.ts` keeps image slots per template ID as object URLs, with an active slot. Switching template neither loses photos nor mismatches slot counts. Slots are not persisted, so a refresh clears them.
   - `useCamera.ts` has the states `idle`, `requesting`, `ready`, `denied`, `unavailable` and `error`. It requests the camera only when the person presses **Turn on camera**, ignores a permission result that arrives after leaving the screen, and stops tracks on unmount or **Turn off camera**.
@@ -40,11 +40,11 @@ The shell follows the [UI](UI.md) journey. The root path (`/`) opens a four-sect
   - `overlays.ts` defines stickers and text. An item stores its center position as a fraction of the composition, its size as a percent of composition width, its rotation and its color, so the preview and the export arrange it the same way at any pixel size. The six stickers are original SVG path data in a 24 × 24 box. SVG draws them in the preview and canvas `Path2D` draws them in the export. Limits: 20 items, 24 characters of text.
   - `OverlayLayer.tsx` renders items above the composition. When the Customize screen passes controls, an item can be selected, dragged with the pointer (touch included), nudged with the arrow keys (Shift for larger steps) and removed with Delete. Which item is selected is temporary UI state in `CustomizeScreen`, not part of the edit data. `OverlayPanel.tsx` adds stickers and text and edits the selected item's size, rotation, color and text.
   - `CompositionPreview.tsx` renders template geometry, photos, frame, filter and caption at the export aspect ratio, sized with container units so it scales without changing the ratio. A caption band is always reserved. It shows an alert if a photo fails to load. Review and Export should reuse it.
-  - `CustomizeScreen.tsx` pairs the preview with controls built from `components/ui/ChoiceGroup.tsx` (native radio inputs whose invisible input covers the whole chip) and a caption field, plus **Reset edits**. Below `md` the preview is sticky and the controls are three tabs; from `md` up it is a two-column layout with every group visible (see [UI](UI.md#responsive-layout)). The open tab and the selected item are local state in this screen, not edit data. The preview height comes from the `--preview-h` CSS variable set on the layout container, which the panels also use for `scroll-margin-top` so focus scrolling clears the pinned preview.
+  - `CustomizeScreen.tsx` pairs the preview with three `Card` groups (Look, Caption, Stickers and text) built from `components/ui/ChoiceGroup.tsx` (native radio inputs whose invisible input covers the whole chip), `Input` and `Button`, plus **Reset edits**. Below `md` the preview is sticky under the header and the controls are three `SegmentedTabs`; from `md` up it is a two-column layout with every group visible (see [UI](UI.md#responsive-layout)). The open tab and the selected item are local state in this screen, not edit data. The preview height comes from the `--preview-h` CSS variable set on the layout container, which the panels also use for `scroll-margin-top` so focus scrolling clears the pinned preview.
 - Create Your Own is five fixed blank templates (1, 2, 3, 4 and 6 photos). Surprise me is not built.
 - `App.tsx` focuses the incoming heading and scrolls to the top when the new screen mounts after its predecessor exits.
 - `components/ui/tabNavigation.ts` provides Left/Right and Home/End navigation for category, source and mobile editor tabs; each list uses a single active tab stop.
-- Previews use an aspect-derived preferred width capped by the available container width. Capture and Customize use bounded grid columns so wide templates cannot push controls offscreen. Choose look shows neighboring previews only at `lg` and wider.
+- Previews use an aspect-derived preferred width capped by the available container width. Capture and Customize use bounded grid columns so wide templates cannot push controls offscreen. Choose look shows the selected template on a stage beside a thumbnail grid of the whole category (a swipeable row on phones). `TemplatePreview` takes an optional CSS `height` so the stage can shrink on short screens.
 - `camera/uploadBatch.ts` serializes image decoding, rejects overlapping batches and releases pending URLs on cancellation. `UploadPanel` disables file selection while reading and uses the latest placement callback when decoding finishes, preserving slot changes made during the read.
 - Layout gotchas found in browser testing: `main` uses `overflow-x-clip` because `overflow-x-hidden` makes it a scroll container and stops the sticky bottom bars from sticking. Empty photo slots are tinted from the frame's ink color (`placeholderBackground` in `presets.ts`) because a fixed dark tint is invisible on dark frames such as Film noir.
 - Known limit: the text position in the export can differ from the preview by a pixel or two, because the browser and the canvas place text lines slightly differently.
@@ -93,9 +93,34 @@ The proposed selection URL is `/create?category=frames&template=minimal-white`. 
 - Keep editing choices as data. Render from the original captures plus choices so edits can be changed or undone without degrading the source images.
 - Test export dimensions and orientation with representative portrait and landscape inputs once those requirements are fixed.
 
+## UI library
+
+**Current (2026-12-03): shadcn/ui on Tailwind 4, used on every screen.** See [ADR 0002](adr/0002-ui-library-shadcn.md) for why it was chosen over Mantine and React Bits.
+
+| Need | Use | File |
+| --- | --- | --- |
+| Any button | `Button` (`variant`: `default` = rosewood forward action, `secondary`, `outline`, `ghost`, `ink`, `destructive`, `destructive-outline`, `link`; `size`: `sm`, `default`, `lg`, `icon`, `icon-sm`; `asChild` for a link) | `components/ui/button.tsx` |
+| Text field, multi-line field, select | `Input`, `Textarea`, `NativeSelect` | `components/ui/input.tsx` |
+| Field label | `Label` | `components/ui/label.tsx` |
+| Grouped controls | `Card`, `CardHeader`, `CardTitle`, `CardDescription`, `CardContent`, `CardFooter` | `components/ui/card.tsx` |
+| Status pill | `Badge` (`default`, `secondary`, `outline`, `success`) | `components/ui/badge.tsx` |
+| Tabs | `SegmentedTabs` (ARIA tabs, one tab stop, arrow keys and Home/End) | `components/ui/segmented-tabs.tsx` |
+| Single choice from chips | `ChoiceGroup` (native radios) | `components/ui/ChoiceGroup.tsx` |
+| Modal | Native `<dialog>` through `Modal`, `PromptDialog`, `ConfirmDialog` | `features/gallery/Dialogs.tsx` |
+| Icons | Lucide icons from `react-icons/lu`, always with `aria-hidden="true"` next to visible text | — |
+| Class merging | `cn()` | `lib/utils.ts` |
+
+Rules:
+
+- Import with the `@/` alias (configured in `vite.config.ts`, `tsconfig.json` and `tsconfig.app.json`). Add new shadcn components with `npx shadcn@latest add <name>` from `core/frontend`. `components.json` points the CLI at `src/styles/index.css` and `@/components/ui`. Review generated code against the tokens before committing.
+- Do not add new bespoke button, input or tab CSS classes, hex colours in class names, or `text-red-*`. Use the components and the semantic tokens (`text-muted-foreground`, `bg-card`, `border-border`, `text-destructive`, …). In this app `accent` means shadcn's hover wash, and the brand action colour is `primary`.
+- One `default` (rosewood) button per screen, for the action that moves the person forward. Everything else is `secondary`, `ghost` or `link`.
+- Headings get their serif face from `@layer base`, so a utility such as `font-sans` can still override it.
+- Feature-specific CSS that remains in `index.css` (landing art, gallery grid and viewer, mobile menu, `.journey-stage`) must use the CSS variables.
+
 ## Styling
 
-Tailwind is installed. Introduce design tokens for the minimal, light-themed application UI as the visual design settles. Keep photo style presets and their colors/effects separate from application UI tokens so a new composition aesthetic does not require a new app theme. Put repeated visual patterns in components or shared styles. The composition preview must maintain the export aspect ratio at every viewport size.
+Tailwind 4 with the shadcn/ui token layer is the styling system (see [UI library](#ui-library)). Keep photo style presets and their colours/effects separate from application UI tokens so a new composition aesthetic does not require a new app theme. The composition preview must maintain the export aspect ratio at every viewport size.
 
 ## Environment
 

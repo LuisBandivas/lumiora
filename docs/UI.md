@@ -40,19 +40,25 @@ flowchart LR
 
 On a playback error, sustained stall, or high dropped-frame rate, fall back to stills in that preview and leave Play available to retry. This does not remove the capture clips or the video export option.
 
-The root landing page sits before the five-step progress indicator. It has four sections: a hero, a three-step explanation, a template showcase, and a closing call to action. The top navigation and hero both offer **Choose a template** as the primary action; **Start with a blank page** is the secondary hero action. Template entry opens Choose look as step one; the blank option selects **Create Your Own** and the blank one-photo layout. The showcase includes an interactive, keyboard-operable preview cycling through three fixed sample compositions, with previous/next controls and direct slide buttons. These illustrative samples are separate from personal photos. The landing visual style retains Ephemora's warm ivory and mocha base, layering sage, dusty rose, and champagne across soft backgrounds, cards, and accents. Motion respects reduced-motion preferences. The five journey steps are **Choose look**, **Capture or upload**, **Customize**, **Review**, and **Export**. Preserve progress when moving backward within a session. Ask for camera permission in context, after the person chooses camera capture. Provide a direct retry action when the browser allows it; otherwise explain how to enable the camera in browser settings. Upload and later sharing remain scope decisions in [Features](FEATURES.md).
+The root landing page sits before the five-step progress indicator. It has four sections: a hero, a three-step explanation, a template showcase, and a closing call to action. The template showcase fans out three real catalog templates (4-cut strip, Instant film, Retro grid) filled with the illustrative sample scenes, so it shows the actual product instead of abstract shapes. The top navigation and hero both offer **Choose a template** as the primary action; **Start with a blank page** is the secondary hero action. Template entry opens Choose look as step one; the blank option selects **Create Your Own** and the blank one-photo layout. The showcase includes an interactive, keyboard-operable preview cycling through three fixed sample compositions, with previous/next controls and direct slide buttons. These illustrative samples are separate from personal photos. The landing page uses the same [brand system](#brand-system) as the rest of the app. Motion respects reduced-motion preferences. The five journey steps are **Choose look**, **Capture or upload**, **Customize**, **Review**, and **Export**. Preserve progress when moving backward within a session. Ask for camera permission in context, after the person chooses camera capture. Provide a direct retry action when the browser allows it; otherwise explain how to enable the camera in browser settings. Upload and later sharing remain scope decisions in [Features](FEATURES.md).
 
-**Creation-flow visual treatment:** Carry the landing page's warm paper surfaces, soft blush active states, garden-toned accents and restrained editorial details into Choose look and Capture or upload. Give the selected template preview and the capture controls and slot preview distinct, softly tinted cards. Keep the live camera view and photo composition prominent, preserve existing interaction and recovery behavior, and use the same visual language on Customize, Review and Export without changing their layouts or export output.
+**Creation-flow layout (implemented 2026-12-03):** All five steps share one structure, built from the components in [Frontend](FRONTEND.md#ui-library).
 
-**Implemented progress treatment:** On wider screens, the five steps sit in equal-width tiles with the current step highlighted. On phones, all five numbered positions stay visible and a separate label names the current step. Completed steps can be used to move back; upcoming steps remain unavailable. A slim track shows how far the session has progressed.
+- A left-aligned heading block carries a small "Step N of 5" eyebrow, the serif title and one line of help. On phones the progress bar already names the step, so the eyebrow is hidden there.
+- A **stage** shows the photo or template: a soft warm spotlight on dotted paper, so the composition is the brightest thing on screen. **Cards** hold controls. On desktop, stage and cards sit side by side and the stage stays in view while the cards scroll.
+- A sticky **action bar** sits at the bottom of every step on every screen size. Back is on the left (icon-only on phones, with an accessible name), and the one forward action is on the right in rosewood. A privacy note sits between them on wide screens and is shown under the content on phones.
+
+The layouts were informed by Canva's template browser, which shows a scannable grid instead of one item at a time, and by VSCO's editor, which gives the photo a full stage and puts compact controls beside it (both reviewed on Mobbin). The live camera view and the composition stay the visual focus. Interaction, recovery behaviour and export output are unchanged.
+
+**Implemented progress treatment:** On wider screens, the five steps sit in equal-width tiles with the current step marked by a rosewood number and completed steps by a sage check. On phones, all five numbered positions stay visible and a separate label names the current step. Completed steps can be used to move back; upcoming steps remain unavailable. A slim rosewood track shows how far the session has progressed.
 
 ## Choose look screen
 
 When there is no explicit category or template in the URL, open **Create Your Own** with **Blank · 1 photo** selected. A valid category and template in the URL restore that selection.
 
 - Heading: **A moment to remember.** Supporting copy: **Choose a look for your photos, then make it yours.**
-- Top-level categories: **Photostrips**, **Single Photo**, **Frames**, **Create Your Own**. Use segmented tabs or another equally clear control; show which category is active.
-- Show a large active template preview with previous/next controls, position such as `1 / 3`, template name, and a plain-language photo-count label. Neighbouring previews may be visible on desktop.
+- Top-level categories: **Photostrips**, **Single Photo**, **Frames**, **Create Your Own**, shown as icon segmented tabs. The active category is shown as a raised paper segment.
+- Show a large active template preview on a stage with previous/next controls, the template name, and a badge with the photo-count label and position such as `1 / 3`. **Implemented:** every template in the category is also shown as a thumbnail card (preview, name, photo count) beside the stage on desktop and as a swipeable row on phones, so people can compare instead of paging. The selected card has a rosewood ring and `aria-current`; the cards replace the earlier dot buttons and keep their accessible names.
 - Make the active template visually clear and provide **Continue with this** as the primary action. A selected template is a starting point; editor controls can change supported visual properties later.
 - **Surprise me** can choose a template after its behavior is decided. It should still show the chosen template before advancing.
 - **Create Your Own** should start from a blank composition while making its photo count and geometry clear before continuation.
@@ -64,25 +70,42 @@ The proposed URL is `/create?category=frames&template=minimal-white`. It identif
 - **Mobile selection:** make category navigation horizontally scrollable, center one large template preview, and keep **Continue with this** easy to reach in a sticky bottom area.
 - **Desktop selection:** show the active template prominently with neighboring previews at 1024 px and wider, and clear previous/next controls. Below that width, show only the active preview. Each preview fits its available column without changing its aspect ratio. Pagination dots have 44 px touch targets.
 - **Mobile capture/editor:** prioritize the camera or strip preview; place the primary action within easy reach and keep editing controls in a compact panel.
-- **Phone Customize (implemented):** below the `md` breakpoint (768 px) the strip preview is pinned to the top at about 38% of the viewport height (11 to 18 rem). Controls sit under it in three tabs: **Look** (frame and filter), **Caption**, and **Stickers and text**. One group shows at a time, so the preview stays visible while a sticker's size, rotation or color is changed. Selecting a sticker or text item on the preview opens the **Stickers and text** tab. The Continue bar is pinned to the bottom. Focus scrolling leaves room for both pinned areas, so a keyboard user's focused control never ends up underneath them. At `md` and wider, which includes a phone held sideways and portrait tablets, the preview sits beside all control groups and there are no tabs.
+- **Phone Customize (implemented):** below the `md` breakpoint (768 px) the strip preview is pinned directly under the sticky header (not at the very top, where the header used to cover it) at about 38% of the viewport height (11 to 18 rem). Below 440 px the tab icons are hidden so all three tab labels fit. Controls sit under it in three tabs: **Look** (frame and filter), **Caption**, and **Stickers and text**. One group shows at a time, so the preview stays visible while a sticker's size, rotation or color is changed. Selecting a sticker or text item on the preview opens the **Stickers and text** tab. The Continue bar is pinned to the bottom. Focus scrolling leaves room for both pinned areas, so a keyboard user's focused control never ends up underneath them. At `md` and wider, which includes a phone held sideways and portrait tablets, the preview sits beside all control groups and there are no tabs.
 - **Step changes** open at the top of the page and move keyboard focus to the incoming heading after the previous screen exits.
 - **Desktop capture/editor:** allow preview and controls to sit side by side where space permits.
 - Make previews adapt to available width without changing the composition's export aspect ratio.
 - Check landscape orientation and small viewports before calling a screen complete.
 
-## Visual foundations to explore
+## Brand system
 
-The shell uses an Ephemora wordmark and a small photo-frame mark. The header gives a short local-processing cue; the footer explains that photos stay in the browser during creation and that a download is needed to keep the finished image. A keyboard skip link goes directly to the main screen.
+**Status: implemented 2026-12-03.** References were the Refero style library (in particular its "warm editorial on cream" entries) and Mobbin screens from Canva and VSCO. The direction keeps Ephemora's warm ivory and album mood but gives it one confident action colour and clearer hierarchy. Tokens live in `core/frontend/src/styles/index.css`; how components use them is in [Frontend](FRONTEND.md#ui-library) and [ADR 0002](adr/0002-ui-library-shadcn.md).
 
-**Chosen brand direction:** the lighter vintage ivory canvas `#F8F2E8` is adapted from the original `#F3EBDD` palette; champagne `#B99B7B` supplies small decorative details; mocha `#776957` is used for secondary text and primary actions; dusty beige `#D9CBB9` defines borders; soft charcoal `#33302D` anchors high-contrast text. Sage mist `#A9A58F` is an optional quiet accent. Serif display typography, warm light, subtle grain and restrained album details set the mood. The grain belongs to the app shell and does not alter captured or exported photos. Browser-native serif and sans-serif stacks avoid a font download.
+**Identity.** The mark is a three-frame photostrip, tilted as if just pulled from the booth, in cream on a rosewood rounded tile. It is also the favicon (`public/favicon.svg`). The wordmark "Ephemora" is set in Cormorant Garamond SemiBold. The header holds the mark, wordmark and up to three actions; the footer is a slim light bar with the privacy promise ("Made here. Kept by you.") so it never competes with a photo. A keyboard skip link goes directly to the main screen.
 
-- Warm ivory UI surfaces with clear contrast for text and controls.
-- Elegant serif headings, structured layouts, and subtle album details that keep attention on the photos.
-- Style choices such as monochrome, pastel, and vintage belong to the photo customization tools; the application shell should support all of them.
-- Consistent spacing and type scale, with readable labels before decorative typography.
-- Motion can make the countdown and screen changes feel playful; respect reduced motion settings.
+**Colour rules.**
 
-The chosen color and type tokens live in `core/frontend/src/styles/index.css`. Spacing, radius and focus treatment can be refined after desktop and mobile visual review.
+| Role | Token | Value | Use |
+| --- | --- | --- | --- |
+| Canvas | `--background` | `#F7F2EA` | Page background |
+| Paper | `--card` | `#FFFDF9` | Cards, inputs, dialogs. Cards float on the canvas, never the reverse |
+| Ink | `--foreground` | `#27221E` | Headings and body text |
+| Muted ink | `--muted-foreground` | `#695E55` | Help text and labels (5.6:1 on the canvas) |
+| Rosewood | `--primary` | `#9B4F43` | The one forward action per screen, the current step, focus ring, selection (5.8:1 with cream text) |
+| Blush | `--blush` | `#F4E1DA` | Selected and highlighted backgrounds |
+| Sage | `--sage` | `#6F7D62` | Done states and the privacy cue |
+| Paper tint | `--secondary` | `#EFE7DC` | Segmented-control tracks and quiet fills |
+| Hairline | `--border` | `#E4DACC` | Card and divider lines |
+| Destructive | `--destructive` | `#B3261E` | Delete and remove actions, error text |
+
+Champagne `#B99B7B` stays for small decorative details only. Never use rosewood for more than one button on a screen. Secondary actions are paper buttons with a hairline, and tertiary actions are ghost buttons.
+
+**Type.** UI text is Inter, and display headings are Cormorant Garamond at weight 500. Both are bundled in `public/fonts` under the OFL, so no font request leaves the browser. The step title is 2–2.75 rem, labels are 0.875 rem, and group labels are small uppercase muted text. If the person's browser sets a smaller default font size, the rem-based layout follows it.
+
+**Shape and depth.** The base radius is 14 px: cards use 14–18 px, buttons and tabs are pills, and stages use 16 px. Shadows are faint (`--shadow-card`). A heavier lift (`--shadow-lift`) is reserved for the photo or template being worked on. Paper grain sits beneath the content at 5 % opacity and never alters captured or exported photos.
+
+**Motion.** Steps fade and rise by 12 px, thumbnail cards rise slightly on hover, and buttons press to 98 %. Everything runs under `MotionConfig reducedMotion="user"` and the reduced-motion CSS override.
+
+Style choices such as monochrome, pastel and vintage belong to the photo customization tools; the application shell supports all of them. **Open:** dark mode (tokens are ready, no palette yet).
 
 ## Accessibility review for every screen
 
@@ -96,7 +119,7 @@ The chosen color and type tokens live in `core/frontend/src/styles/index.css`. S
 
 ## Open design questions
 
-- Whether the current original frame mark needs refinement after visual review.
+- Whether the photostrip mark (2026-12-03) needs a dedicated wordmark lockup for print and share pages.
 - Initial photo style presets and how users can mix their elements.
 - Whether the implemented 18-template catalog is final (see [Features](FEATURES.md#first-release-template-catalog)). Each preview is the template drawn with its default frame and filter and empty slots.
 - Whether Surprise me selects within the current category or all templates.

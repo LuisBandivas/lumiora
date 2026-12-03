@@ -2,7 +2,9 @@
 
 Lumiora is in setup and planning. Treat the documents in [docs/README.md](docs/README.md) as working drafts; a planned feature or technology is not an approved implementation decision.
 
-Before a change, read the relevant document: [features](docs/FEATURES.md) for behavior and scope, [UI](docs/UI.md) for screens and interaction, [architecture](docs/ARCHITECTURE.md) for boundaries and data flow, [frontend](docs/FRONTEND.md) for client structure, and [coding](docs/CODING.md) for implementation and verification.
+Before a change, read the relevant document: [features](docs/FEATURES.md) for behavior and scope, [UI](docs/UI.md) for screens, interaction and the brand system, [architecture](docs/ARCHITECTURE.md) for boundaries and data flow, [frontend](docs/FRONTEND.md) for client structure and the shadcn/ui component rules, and [coding](docs/CODING.md) for implementation and verification.
+
+UI is built with shadcn/ui (`core/frontend/src/components/ui/`, imported via `@/`). Do not add bespoke button, input or tab styles or hard-coded colours; see [ADR 0002](docs/adr/0002-ui-library-shadcn.md).
 
 For each task:
 

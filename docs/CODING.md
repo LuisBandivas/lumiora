@@ -20,6 +20,7 @@ For AI-assisted work, give the agent a concrete outcome, relevant files or docs,
 - Handle loading, empty, permission, and failure states where a feature can reach them.
 - Name concepts consistently with the feature and architecture documents: session, template, image slot, edit settings, strip.
 - Keep dependencies purposeful. Add a library when it removes meaningful complexity, and record why if it changes an architecture boundary.
+- Build UI from the shadcn/ui components in `src/components/ui/` and the semantic colour tokens. Do not add bespoke button, input or tab CSS or hard-coded colours (see [Frontend](FRONTEND.md#ui-library) and [ADR 0002](adr/0002-ui-library-shadcn.md)).
 
 ## Testing and TDD
 
@@ -42,6 +43,17 @@ npm test
 There is no automated browser test in the repository. The camera, upload, drag, export and responsive behavior were checked once by hand-driving Edge with Playwright and a fake camera (26 steps across the whole journey on desktop and a 390 px phone, including a real PNG download compared with the preview). That script is not committed. Adding browser automation to the project is still **Open**; until then, repeat that pass in a real browser after changes to capture, the editor or export.
 
 The 2026-11-20 browser pass used headless Edge and a temporary local Playwright script. All 18 templates fit at 320, 768 and 1280 px with their aspect ratios preserved. It also verified wide-template Customize/Review/Export layouts at those widths, heading focus, tab navigation, keyboard decoration selection/movement/deletion, upload placement after slot changes, cancellation and URL cleanup during decoding, fake-camera capture and a successful PNG download. Mobile screenshots were inspected. Safari, Firefox, physical-camera behavior and touch dragging were not rechecked in this pass.
+
+The 2026-12-03 UI refresh (shadcn/ui adoption, brand system and journey layouts) passed lint, build and all 270 tests, followed by a Chrome pass at 1874 px and in a 390 × 780 px frame. The Chrome profile's default font size was 12 px, so 16 px was forced on the page for review screenshots. The pass checked:
+
+- Category tabs with the keyboard (arrow keys, Home) and the template thumbnails.
+- Upload into every slot, with the progress badge and Continue enabling.
+- Adding a sticker and text item, with the pinned preview below the header on phones.
+- Review.
+- Export layout, and the guest gallery state.
+- The sign-in dialog, including closing with Escape.
+
+PNG download, camera capture and signed-in screens (gallery content, Business, Team, Events) were not exercised in the browser; they are covered only by their component tests.
 
 ## Change review
 
