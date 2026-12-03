@@ -115,7 +115,26 @@ export const createText = (color: string, count: number): OverlayItem => ({
   color,
 })
 
-export const createImageSticker = (src: string, name: string, count: number): OverlayItem => ({
+const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC']
+
+/** A photobooth-style date such as "03 DEC 2026", in the device's local time. Fixed English so it reads as a stamp. */
+export const formatDateStamp = (date: Date) =>
+  `${String(date.getDate()).padStart(2, '0')} ${MONTHS[date.getMonth()]} ${date.getFullYear()}`
+
+/** Today's date as an ordinary text item in the lower right, amber like a camera's burned-in date. It can be edited, moved or removed like any text. */
+export const createDateStamp = (date: Date = new Date()): OverlayItem => ({
+  id: nextId(),
+  kind: 'text',
+  text: formatDateStamp(date),
+  fontId: 'sans',
+  x: 0.78,
+  y: 0.93,
+  size: 4.5,
+  rotation: 0,
+  color: overlayColors.find((color) => color.id === 'amber')!.value,
+})
+
+export const createImageSticker =(src: string, name: string, count: number): OverlayItem => ({
   id: nextId(), kind: 'image', src, name, ...spot(count), size: 18, rotation: 0, color: '#ffffff',
 })
 

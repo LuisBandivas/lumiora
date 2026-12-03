@@ -1,4 +1,4 @@
-import { LuTrash2, LuType } from 'react-icons/lu'
+import { LuCalendar, LuTrash2, LuType } from 'react-icons/lu'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { ChoiceGroup } from '../../components/ui/ChoiceGroup'
@@ -7,6 +7,7 @@ import {
   overlaysRemaining,
   SIZE_RANGE,
   TEXT_MAX_LENGTH,
+  createDateStamp,
   createSticker,
   createText,
   overlayColors,
@@ -67,6 +68,10 @@ export function OverlayPanel({ edits, textColor, selected, onSelect }: Props) {
           <Button variant="secondary" disabled={full} onClick={() => add(createText(textColor, count))} className="h-11 rounded-xl">
             <LuType aria-hidden="true" />
             Add text
+          </Button>
+          <Button variant="secondary" disabled={full} onClick={() => add(createDateStamp())} className="h-11 rounded-xl">
+            <LuCalendar aria-hidden="true" />
+            Add date
           </Button>
         </div>
         <p role="status" className={`mt-2 text-xs font-medium ${full ? 'text-destructive' : 'text-muted-foreground'}`}>

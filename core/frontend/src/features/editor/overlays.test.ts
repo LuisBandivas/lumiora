@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { framePresets, filterPresets } from './presets'
 import {
+  createDateStamp,
+  formatDateStamp,
+  TEXT_MAX_LENGTH,
   MAX_OVERLAYS,
   overlaysRemaining,
   SIZE_RANGE,
@@ -13,6 +16,21 @@ import {
 } from './overlays'
 import { defaultEdits, resolveEdits } from './useEditSettings'
 import { findTemplate } from '../templates/catalog'
+
+describe('date stamp', () => {
+  it('formats the date like a photobooth stamp', () => {
+    expect(formatDateStamp(new Date(2026, 11, 3))).toBe('03 DEC 2026')
+    expect(formatDateStamp(new Date(2027, 0, 21))).toBe('21 JAN 2027')
+  })
+
+  it('is an ordinary editable text item in the lower right, within the text limits', () => {
+    const stamp = createDateStamp(new Date(2026, 11, 3))
+    expect(stamp).toMatchObject({ kind: 'text', text: '03 DEC 2026', x: 0.78, y: 0.93 })
+    expect(stamp.size).toBeGreaterThanOrEqual(SIZE_RANGE.text.min)
+    expect(stamp.size).toBeLessThanOrEqual(SIZE_RANGE.text.max)
+    expect(stamp.kind === 'text' && stamp.text.length).toBeLessThanOrEqual(TEXT_MAX_LENGTH)
+  })
+})
 
 describe('overlay limit', () => {
   it('counts down from the limit and never goes below zero', () => {
