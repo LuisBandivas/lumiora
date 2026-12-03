@@ -26,5 +26,5 @@ The options considered were Mantine, shadcn/ui and React Bits.
 - New dependencies: `class-variance-authority`, `clsx`, `tailwind-merge`, `@radix-ui/react-slot`. A vendored component may need small edits when shadcn publishes a newer version. There is no automatic upgrade.
 - Legacy names `surface`, `canvas`, `ink` and `line` remain as Tailwind colour aliases of the new tokens so older markup keeps working. Prefer the semantic names in new code.
 - Some feature-specific CSS remains in `index.css` (landing hero art, gallery grid and viewer, mobile menu). It must use the tokens, not new hex values.
-- **Open:** dark mode. The token layer supports it, but no dark palette has been designed or checked for contrast.
+- Dark mode (decided 2026-12-03): a `.dark` class on `<html>` redefines the token block, with the warm dark palette in [UI](../UI.md#brand-system). Tailwind's `dark:` variant is mapped to that class. The theme follows the device until the person picks one; the choice is stored in localStorage.
 - **Open:** whether to adopt Radix Dialog or Popover when a screen needs something the native element cannot do, such as anchored menus.

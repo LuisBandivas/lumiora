@@ -80,32 +80,36 @@ The proposed URL is `/create?category=frames&template=minimal-white`. It identif
 
 **Status: implemented 2026-12-03.** References were the Refero style library (in particular its "warm editorial on cream" entries) and Mobbin screens from Canva and VSCO. The direction keeps Ephemora's warm ivory and album mood but gives it one confident action colour and clearer hierarchy. Tokens live in `core/frontend/src/styles/index.css`; how components use them is in [Frontend](FRONTEND.md#ui-library) and [ADR 0002](adr/0002-ui-library-shadcn.md).
 
-**Identity.** The mark is a three-frame photostrip, tilted as if just pulled from the booth, in cream on a rosewood rounded tile. It is also the favicon (`public/favicon.svg`). The wordmark "Ephemora" is set in Cormorant Garamond SemiBold. The header holds the mark, wordmark and up to three actions; the footer is a slim light bar with the privacy promise ("Made here. Kept by you.") so it never competes with a photo. A keyboard skip link goes directly to the main screen.
+**Identity.** The mark is a three-frame photostrip, tilted as if just pulled from the booth, on a rosewood rounded tile. It is also the favicon (`public/favicon.svg`). The wordmark "Ephemora" is set in Cormorant Garamond SemiBold. The header holds the mark, wordmark and up to three actions. Header and footer run the full window width, so the logo sits at the left edge and actions at the right edge, with no centred maximum width; the footer is a slim light bar with the privacy promise ("Made here. Kept by you.") so it never competes with a photo. A keyboard skip link goes directly to the main screen.
 
-**Colour rules.**
+**Colour rules.** The light palette is "Refined Rosewood" and the dark palette is "warm dark", both chosen 2026-12-03. Every screen colour comes from these tokens; components never hard-code a colour, so a theme only redefines the token block.
 
-| Role | Token | Value | Use |
-| --- | --- | --- | --- |
-| Canvas | `--background` | `#F7F2EA` | Page background |
-| Paper | `--card` | `#FFFDF9` | Cards, inputs, dialogs. Cards float on the canvas, never the reverse |
-| Ink | `--foreground` | `#27221E` | Headings and body text |
-| Muted ink | `--muted-foreground` | `#695E55` | Help text and labels (5.6:1 on the canvas) |
-| Rosewood | `--primary` | `#9B4F43` | The one forward action per screen, the current step, focus ring, selection (5.8:1 with cream text) |
-| Blush | `--blush` | `#F4E1DA` | Selected and highlighted backgrounds |
-| Sage | `--sage` | `#6F7D62` | Done states and the privacy cue |
-| Paper tint | `--secondary` | `#EFE7DC` | Segmented-control tracks and quiet fills |
-| Hairline | `--border` | `#E4DACC` | Card and divider lines |
-| Destructive | `--destructive` | `#B3261E` | Delete and remove actions, error text |
+| Role | Token | Light | Dark | Use |
+| --- | --- | --- | --- | --- |
+| Canvas | `--background` | `#FAF8F5` | `#171412` | Page background |
+| Card | `--card` | `#FFFFFF` | `#211D1A` | Cards, inputs, dialogs. Cards float on the canvas, never the reverse |
+| Ink | `--foreground` | `#1F1B18` | `#F3ECE4` | Headings and body text |
+| Muted ink | `--muted-foreground` | `#6B625B` | `#A89C90` | Help text and labels (5.6:1 light, 6.7:1 dark on the canvas) |
+| Rosewood | `--primary` | `#9B4F43` | `#D98A7C` | The one forward action per screen, the current step, focus ring, selection. Text on it is white in light (5.8:1) and `#1D1411` in dark (6.8:1) |
+| Blush | `--blush` | `#F4E1DA` | `#3A2A26` | Selected and highlighted backgrounds |
+| Sage | `--sage` | `#5E6E52` | `#A3B394` | Done and verified states, the privacy cue |
+| Quiet fill | `--secondary` | `#F3EFEA` | `#2A2521` | Segmented-control tracks and quiet fills |
+| Hover wash | `--accent` | `#F5F0EA` | `#2F2925` | Hover backgrounds (shadcn meaning of "accent") |
+| Hairline | `--border` | `#EBE5DE` | `#332D28` | Card and divider lines |
+| Destructive | `--destructive` | `#B3261E` | `#F2867E` | Delete and remove actions, error text; notices use it at 10 % as a wash |
+| Paper | `--paper` | `#FFFFFF` | `#FFFFFF` | Printed things (photo cards, sample prints) stay white paper in both themes |
 
-Champagne `#B99B7B` stays for small decorative details only. Never use rosewood for more than one button on a screen. Secondary actions are paper buttons with a hairline, and tertiary actions are ghost buttons.
+Champagne `#B99B7B` stays for small decorative details only. The stage, hero wash, dialog backdrop and shadows also have per-theme tokens (`--stage-*`, `--hero-wash`, `--backdrop`, `--elev-*`); in dark mode the stage is a neutral grey so photos are not tinted, and shadows are black instead of warm brown.
+
+**Dark mode.** The theme follows the device setting until the person picks one with the header toggle, which cycles System → Light → Dark (in the phone menu it reads "Theme: …"). The choice is saved in localStorage under `ephemora-theme` (`system`, `light` or `dark`); it is a UI preference only and holds no personal data. A small script in `index.html` applies the saved or system theme before first paint so the page does not flash. Captured photos, templates and exports are never recoloured by the theme. Never use rosewood for more than one button on a screen. Secondary actions are paper buttons with a hairline, and tertiary actions are ghost buttons.
 
 **Type.** UI text is Inter, and display headings are Cormorant Garamond at weight 500. Both are bundled in `public/fonts` under the OFL, so no font request leaves the browser. The step title is 2–2.75 rem, labels are 0.875 rem, and group labels are small uppercase muted text. If the person's browser sets a smaller default font size, the rem-based layout follows it.
 
-**Shape and depth.** The base radius is 14 px: cards use 14–18 px, buttons and tabs are pills, and stages use 16 px. Shadows are faint (`--shadow-card`). A heavier lift (`--shadow-lift`) is reserved for the photo or template being worked on. Paper grain sits beneath the content at 5 % opacity and never alters captured or exported photos.
+**Shape and depth.** The base radius is 14 px: cards use 14–18 px, buttons and tabs are pills, and stages use 16 px. Shadows are faint (`shadow-xs`, `shadow-card`, backed by `--elev-xs` and `--elev-card`). A heavier lift (`shadow-lift`, `--elev-lift`) is reserved for the photo or template being worked on. Paper grain sits beneath the content at 5 % opacity and never alters captured or exported photos.
 
 **Motion.** Steps fade and rise by 12 px, thumbnail cards rise slightly on hover, and buttons press to 98 %. Everything runs under `MotionConfig reducedMotion="user"` and the reduced-motion CSS override.
 
-Style choices such as monochrome, pastel and vintage belong to the photo customization tools; the application shell supports all of them. **Open:** dark mode (tokens are ready, no palette yet).
+Style choices such as monochrome, pastel and vintage belong to the photo customization tools; the application shell supports all of them.
 
 ## Accessibility review for every screen
 

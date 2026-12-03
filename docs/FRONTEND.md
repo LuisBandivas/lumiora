@@ -109,6 +109,7 @@ The proposed selection URL is `/create?category=frames&template=minimal-white`. 
 | Modal | Native `<dialog>` through `Modal`, `PromptDialog`, `ConfirmDialog` | `features/gallery/Dialogs.tsx` |
 | Icons | Lucide icons from `react-icons/lu`, always with `aria-hidden="true"` next to visible text | — |
 | Class merging | `cn()` | `lib/utils.ts` |
+| Colour theme | `useTheme()` (System / Light / Dark, saved in localStorage as `ephemora-theme`) and `ThemeToggle` in the header | `app/theme.ts`, `app/layouts/ThemeToggle.tsx` |
 
 Rules:
 
@@ -117,6 +118,7 @@ Rules:
 - One `default` (rosewood) button per screen, for the action that moves the person forward. Everything else is `secondary`, `ghost` or `link`.
 - Headings get their serif face from `@layer base`, so a utility such as `font-sans` can still override it.
 - Feature-specific CSS that remains in `index.css` (landing art, gallery grid and viewer, mobile menu, `.journey-stage`) must use the CSS variables.
+- Dark mode: every colour must come from a token so it switches with the `.dark` class. Use `shadow-xs` / `shadow-card` / `shadow-lift` (not hex shadows), tint notices with `bg-destructive/10` or `bg-sage/10` (not `red-*` or `green-*`), and use `--paper` only for things that represent a physical print. When a component truly needs a different rule in dark mode, use Tailwind's `dark:` variant. The theme logic lives in `app/theme.ts`; the inline script in `index.html` repeats its rule for the first paint, so change both together.
 
 ## Styling
 
