@@ -130,7 +130,7 @@ Use Vite client environment variables only for values safe to expose in a built 
 
 ## Open choices
 
-- Navigation approach once there are multiple journey screens.
+- Whether the small step state machine and URL handling in `journey.ts` (no router library) should be replaced by a router if routes multiply. It is enough for `/`, `/create`, `/gallery` and `/share/<token>` today.
 - The behavior when someone changes to a template with a different slot count after adding photos. The current code keeps photos separately for each template; a migration between templates is not built.
 - Session state mechanism and whether drafts survive refresh.
 - Preview rendering strategy and its performance on lower-powered phones.

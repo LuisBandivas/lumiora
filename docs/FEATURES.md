@@ -16,7 +16,7 @@ _As of 2026-12-03, from the code and the verification notes in [Coding](CODING.m
 | Choose look | Surprise me | Not built | Scope: active category or all |
 | Capture | Camera, countdown timer (0 / 3 / 5 s, changeable any time), Front / Back, camera picker | Built | Browser and device verification, minimum versions |
 | Capture | Silent capture clips per photo | Built | Browser and device verification |
-| Capture | Local upload (JPEG, PNG, WebP up to 15 MB) | Built | Whether it ships in the first release |
+| Capture | Local upload (JPEG, PNG, WebP up to 15 MB) | Built, ships with camera capture | None |
 | Customize | Frame, filters, caption, four fonts, stickers and movable text (up to 20) | Built | Physical-device and touch verification |
 | Customize | Uploaded PNG / WebP backgrounds and stickers | Built | Custom-image export not verified on devices |
 | Review | Final composition, clip playback with Pause / Play | Built | Device verification |
@@ -66,9 +66,9 @@ Photo shapes are fixed per template; no template resizes its photos to fit the c
 | Review | Show the complete composition at its export aspect ratio. | The person can return to customization and see the exact result intended for export; when motion exists, the composition clip matches the selected template and edits. |
 | Export | Render an image locally and, when at least one slot has motion, one composition clip. | The downloaded PNG has the selected template and edits; the video matches it and plays all available slot clips together. A failure in either output has its own retry path. |
 
-The table describes proposed behavior, not a promise that every control or visual treatment must ship at once. A vertical slice may start with one template, camera capture, and download, then broaden after the full path works. Whether file upload joins the first release remains open.
+The table describes proposed behavior, not a promise that every control or visual treatment must ship at once. A vertical slice may start with one template, camera capture, and download, then broaden after the full path works. Local upload ships with camera capture in the current build.
 
-**Shell behavior:** Capture or upload offers both camera and local upload. The camera starts only on request, the countdown is 3 seconds and runs once per photo, and the captured image is mirrored to match the preview. Upload accepts JPEG, PNG and WebP up to 15 MB, and adds a photo of 24 megapixels or more with a note that it may slow a phone down (the decoded size, not the file size, is what costs memory). Both of these are marked in the status table and remain **Open** below. Customize offers frame/background colors, five filters, a caption of up to 30 characters, six stickers and movable text, plus an Add date button that places today's date ("03 DEC 2026", amber, lower right) as an ordinary text item. Stickers and text can be dragged, nudged with the keyboard, resized, rotated, recolored and removed, up to 20 items. The panel shows how many are left ("17 of 20 left") and, at the limit, asks the person to remove one to add another. Review shows the final composition with a shortcut back to editing. Export renders a PNG locally, 1200 px wide with the template's height, named `ephemora-<template-id>.png`; the format and dimensions remain provisional. No step sends photos anywhere.
+**Shell behavior:** Capture or upload offers both camera and local upload. The camera starts only on request, the countdown (0, 3 or 5 seconds) runs once per photo, and the captured image is mirrored to match the preview. Upload accepts JPEG, PNG and WebP up to 15 MB, and adds a photo of 24 megapixels or more with a note that it may slow a phone down (the decoded size, not the file size, is what costs memory). The PNG format and the browser and device verification are marked in the status table and remain **Open** below. Customize offers frame/background colors, five filters, a caption of up to 30 characters, six stickers and movable text, plus an Add date button that places today's date ("03 DEC 2026", amber, lower right) as an ordinary text item. Stickers and text can be dragged, nudged with the keyboard, resized, rotated, recolored and removed, up to 20 items. The panel shows how many are left ("17 of 20 left") and, at the limit, asks the person to remove one to add another. Review shows the final composition with a shortcut back to editing. Export renders a PNG locally, 1200 px wide with the template's height, named `ephemora-<template-id>.png`; the format and dimensions remain provisional. No step sends photos anywhere.
 
 **Capture clips:** Each camera capture keeps the still photo and pairs it with a silent three-second capture clip recorded during the existing countdown, ending when the photo is taken. The clip belongs to that photo slot. Local uploads remain still-only. If recording is unsupported or fails, a successful still photo still fills its slot; the app explains that the clip is unavailable and offers a retake. One composition clip represents the whole finished template, including all of its image slots, and is offered for download alongside the existing PNG when at least one slot has a capture clip. Its slots play simultaneously for roughly three seconds; uploaded and photo-only slots remain still. The composition clip uses the same frame, filter, caption, and stickers as the PNG.
 
@@ -96,9 +96,9 @@ Gallery and sharing depend on product and privacy decisions in [Architecture](AR
 - Controls should work with keyboard and touch; countdown status and errors need text equivalents.
 - Captured images and generated strips should not leave the device without an explicit user action.
 
-## Customer segments (approved direction, not built)
+## Customer segments (approved direction)
 
-Ephemora serves consumers (create, save to a personal gallery, share) and photobooth businesses (events, operators, client galleries, branded galleries) on one platform and one gallery engine. Creation stays local-first for both. Ownership, roles, sharing scope and the phased rollout are in [ADR 0001](adr/0001-workspace-tenancy.md). Business features, custom domains, billing and kiosk mode are **Open** until their phase is designed.
+Ephemora serves consumers (create, save to a personal gallery, share) and photobooth businesses (events, operators, client galleries, branded galleries) on one platform and one gallery engine. Creation stays local-first for both. Ownership, roles, sharing scope and the phased rollout are in [ADR 0001](adr/0001-workspace-tenancy.md). Workspaces, events, branding and custom domains are present in the code (see the status table); hosted deployment and live verification are pending. Billing and kiosk mode are not built and stay **Open** until their phase is designed.
 
 ## Open decisions
 
@@ -106,12 +106,12 @@ Ephemora serves consumers (create, save to a personal gallery, share) and photob
 | --- | --- |
 | Minimum browser versions and device verification | The intended desktop and mobile browser families are selected for capture clips, but their exact minimum versions and device test matrix remain open. |
 | Whether the [first-release catalog](#first-release-template-catalog) is final | It is implemented and ready for review, but the product owner has not signed it off. |
-| Whether local upload ships with camera capture in the first release | Determines the source-choice UI and file validation work. |
 | Whether Surprise me chooses within the active category or across all categories | Determines how predictable the action feels. |
 | What happens when a template changes after photos exist | Avoids unexpected loss or mismatched slot counts. |
-| Exact font families and redistribution licenses | Choose three fonts whose bundled files can be shipped and whose browser and canvas rendering can be verified. |
 | PNG export format, dimensions, and filename | The current PNG choice is still provisional; the composition video format and width are settled above. |
 | Whether editing survives refresh | Determines if local persistence is needed. |
+
+**Settled by the current build (change only if the product owner says so):** local upload ships with camera capture, and the font set is the original serif plus bundled Cormorant Garamond, Inter and Caveat under the SIL Open Font License.
 
 **Gallery organization, retention, and deletion (agreed):** A saved creation belongs to at most one owner-managed folder. New saves start unfiled; All creations shows every creation. Keep creations until their owner deletes them. Deleting a folder leaves its images unfiled and visible in All creations; deleting a saved image removes its stored PNG and thumbnail and disables its share link. Guest sign-in from Export returns to the same creation; uploading happens only after the person confirms Save to gallery. A shared folder link shows its current contents, including creations added later, until the owner revokes sharing.
 
