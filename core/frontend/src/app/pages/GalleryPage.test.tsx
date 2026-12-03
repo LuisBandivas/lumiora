@@ -64,10 +64,20 @@ describe('My gallery', () => {
 
   it('shows the totals and one tile per saved creation', () => {
     setup()
-    expect(screen.getByText('creations').parentElement).toHaveTextContent('2 creations')
+    expect(screen.getByText(/of 25 creations/).parentElement).toHaveTextContent('2 of 25 creations')
     expect(screen.getByText('shared').parentElement).toHaveTextContent('1 shared')
     expect(screen.getByRole('button', { name: 'Open Beach day' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Open Birthday' })).toBeInTheDocument()
+  })
+
+  it('says how many saves are left when the gallery is nearly full, and what to do when it is full', () => {
+    setup({ overview: { total: 22, unfiled: 22, folders: [] } })
+    expect(screen.getByRole('status')).toHaveTextContent('3 saves left.')
+  })
+
+  it('tells the owner to delete something once the gallery is full', () => {
+    setup({ overview: { total: 25, unfiled: 25, folders: [] } })
+    expect(screen.getByRole('status')).toHaveTextContent('Your gallery is full. Delete a creation to save another.')
   })
 
   it('marks shared creations with a badge', () => {

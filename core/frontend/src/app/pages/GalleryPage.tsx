@@ -3,7 +3,8 @@ import { FiPlus, FiFolderPlus, FiTrash2, FiDownload, FiEdit2, FiFolder, FiGrid, 
 import { useAuth } from '../../features/auth/authContext'
 import { useWorkspaces } from '../../platform/workspaces/workspaceContext'
 import { downloadBlob } from '../../features/export/downloadBlob'
-import { deleteMyAccount, downloadCreation, type GalleryCreation } from '../../features/gallery/galleryApi'
+import { MAX_SAVED_CREATIONS, deleteMyAccount, downloadCreation, type GalleryCreation } from '../../features/gallery/galleryApi'
+import { quotaStatus } from '../../features/gallery/quota'
 import { CreationViewer } from '../../features/gallery/CreationViewer'
 import { PhotoGrid } from '../../features/gallery/PhotoGrid'
 import { ConfirmDialog, Modal, PromptDialog } from '../../features/gallery/Dialogs'
@@ -41,6 +42,7 @@ export function GalleryPage({ onCreate, onLogin }: { onCreate: () => void; onLog
   const selectedIndex = items.findIndex((item) => item.id === selectedId)
   const selected = selectedIndex >= 0 ? items[selectedIndex] : undefined
   const currentFolder = overview.folders.find((entry) => entry.id === scope)
+  const quota = quotaStatus(overview.total, MAX_SAVED_CREATIONS)
   const heading = scope === 'all' ? 'All creations' : scope === 'unfiled' ? 'Unfiled' : currentFolder?.name ?? 'Folder'
   const folderShare = currentFolder ? gallery.sharedFor(null, currentFolder.id) : undefined
   const searching = gallery.search.trim().length > 0
@@ -104,11 +106,14 @@ export function GalleryPage({ onCreate, onLogin }: { onCreate: () => void; onLog
                 <IconButton label="Settings" onClick={() => setDialog({ kind: 'settings' })}><FiSettings /></IconButton>
               </div>
               <ul className="gallery-stats">
-                <li><strong>{overview.total}</strong> creations</li>
+                <li><strong>{overview.total}</strong> of {MAX_SAVED_CREATIONS} creations</li>
                 <li><strong>{overview.folders.length}</strong> folders</li>
                 <li><strong>{gallery.shares.length}</strong> shared</li>
               </ul>
               <p className="mt-2 text-sm text-muted-foreground">A private home for the moments you choose to keep.</p>
+              {quota.message && (
+                <p role="status" className={`mt-1 text-sm font-medium ${quota.full ? 'text-destructive' : 'text-muted-foreground'}`}>{quota.message}</p>
+              )}
             </div>
           </header>
 
