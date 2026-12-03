@@ -49,7 +49,7 @@ lumiora/
 ## 3. What is implemented
 
 ### Creation journey (local, no account) — implemented
-- **Choose look:** categories and a template catalog (2/3/4-cut strips; portrait, square, instant film, postcard; six frame templates; blank 1/2/3/4/6-photo). Selection reflected in URL params. Catalog awaiting product sign-off.
+- **Choose look:** categories and a template catalog (2/3/4-cut strips; portrait, square, instant film, postcard; six frame templates; blank 1/2/3/4/6-photo). Selection reflected in URL params. Catalog signed off 2026-12-03; Surprise me picks within the active category.
 - **Capture / upload:** camera (front/back, timer 0/3/5 s, mirrored capture) and local upload (JPEG/PNG/WebP ≤ 15 MB, batch decoding). Per-slot silent ~3 s capture clip recorded during the countdown; graceful fallback to stills.
 - **Customize:** frame/background colors, five filters, caption (30 chars), stickers and movable text (drag, keyboard nudge, resize, rotate, recolor, remove; max 20 items), four font choices (bundled Cormorant Garamond, Inter, Caveat + original serif), and — new — uploaded background/sticker assets.
 - **Review:** final composition with shortcut back to edit; clips autoplay/loop with Pause/Play and reduced-motion handling.
@@ -76,13 +76,13 @@ Vitest unit tests exist for: template catalog, template selection, photo placeme
 | --- | --- |
 | Hosted Supabase deploy (migrations, both Edge Functions) | **Pending.** The `custom_assets` and `fix_custom_asset_upload_policy` migrations in particular need applying. |
 | Two-account access-policy verification (RLS, Storage paths, revocation, account deletion) | **Not yet exercised** against the hosted project. |
-| Browser/device verification | Capture clips, composition video, creative controls, and custom-image export have not been verified on Chrome/Edge/Firefox desktop, Android Chrome, or iPhone Safari. Minimum versions undecided. |
-| Template catalog sign-off | Implemented, not approved. |
-| PNG format/dimensions/filename | Provisional. |
-| Local upload in first release | Implemented but listed as an open decision. |
+| Browser/device verification | Capture clips, composition video, creative controls, and custom-image export have not been verified on Chrome/Edge/Firefox desktop, Android Chrome, or iPhone Safari. Minimum versions set 2026-12-03 (see FEATURES.md, Supported browsers). |
+| Template catalog sign-off | Done 2026-12-03. |
+| PNG format/dimensions/filename | Ratified 2026-12-03 (1200 px wide, `ephemora-<template-id>.png`). |
+| Local upload in first release | Ships with camera capture. |
 | Edit persistence across refresh | Open (currently lost). |
 | Template change after capture | Open (behavior undefined). |
-| Surprise me | Not built; scope open. |
+| Surprise me | Built 2026-12-03 (active category). |
 | Reopen saved creation for editing; online video storage | Deferred. |
 | Fully custom slot layouts; more stickers/filters/layouts; pinch gestures | Later candidates. |
 | Enterprise SSO | Open. |
@@ -106,5 +106,4 @@ Vitest unit tests exist for: template catalog, template selection, photo placeme
 1. Link the hosted Supabase project, apply migrations, deploy both Edge Functions.
 2. Run the two-account verification checklist in `core/backend/README.md`.
 3. Run `npm.cmd run lint`, `test`, and `build` in `core/frontend` and record results (this snapshot did not run them).
-4. Device-test capture, clip recording, and video export; fix and record minimum browser versions.
-5. Get sign-off on the template catalog and PNG export spec, then update `docs/FEATURES.md`.
+4. Device-test capture, clip recording, video export and filtered downloads on real devices, especially iPhone Safari.

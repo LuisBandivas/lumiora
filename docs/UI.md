@@ -60,7 +60,7 @@ When there is no explicit category or template in the URL, open **Create Your Ow
 - Top-level categories: **Photostrips**, **Single Photo**, **Frames**, **Create Your Own**, shown as icon segmented tabs. The active category is shown as a raised paper segment.
 - Show a large active template preview on a stage with previous/next controls, the template name, and a badge with the photo-count label and position such as `1 / 3`. **Implemented:** every template in the category is also shown as a thumbnail card (preview, name, photo count) beside the stage on desktop and as a swipeable row on phones, so people can compare instead of paging. The selected card has a rosewood ring and `aria-current`; the cards replace the earlier dot buttons and keep their accessible names.
 - Make the active template visually clear and provide **Continue with this** as the primary action. A selected template is a starting point; editor controls can change supported visual properties later.
-- **Surprise me** can choose a template after its behavior is decided. It should still show the chosen template before advancing.
+- **Surprise me** (implemented) sits beside the category tabs. Each press shows a different random template from the active category on the stage, so it is always visible before **Continue with this**. It is disabled when the category has only one template.
 - **Create Your Own** should start from a blank composition while making its photo count and geometry clear before continuation.
 
 The proposed URL is `/create?category=frames&template=minimal-white`. It identifies only the public selection. A refresh should restore the category and template when those IDs still exist; an unknown ID should fall back to a valid visible choice with clear feedback. This URL behavior can be implemented when navigation is added.
@@ -125,8 +125,6 @@ Style choices such as monochrome, pastel and vintage belong to the photo customi
 
 - Whether the photostrip mark (2026-12-03) needs a dedicated wordmark lockup for print and share pages.
 - Initial photo style presets and how users can mix their elements.
-- Whether the implemented 18-template catalog is final (see [Features](FEATURES.md#first-release-template-catalog)). Each preview is the template drawn with its default frame and filter and empty slots.
-- Whether Surprise me selects within the current category or all templates.
 - Whether capture is automatic after countdown or initiated for each slot. The shell starts the countdown for each photo on request and moves to the next empty slot afterward.
 - Whether the phone editing layout (see Responsive layout above) needs more than three tabs once more editing tools exist. The current layout keeps the preview in view while any control is adjusted.
 

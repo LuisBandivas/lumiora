@@ -12,15 +12,15 @@ _As of 2026-12-03, from the code and the verification notes in [Coding](CODING.m
 
 | Area | Feature | Status | Still open |
 | --- | --- | --- | --- |
-| Choose look | Categories and the 18-template catalog | Built | Product sign-off of the catalog |
-| Choose look | Surprise me | Not built | Scope: active category or all |
+| Choose look | Categories and the 18-template catalog | Built, signed off 2026-12-03 | None |
+| Choose look | Surprise me (random template from the active category) | Built | None |
 | Capture | Camera, countdown timer (0 / 3 / 5 s, changeable any time), Front / Back, camera picker | Built | Browser and device verification, minimum versions |
 | Capture | Silent capture clips per photo | Built | Browser and device verification |
 | Capture | Local upload (JPEG, PNG, WebP up to 15 MB) | Built, ships with camera capture | None |
 | Customize | Frame, filters, caption, four fonts, stickers and movable text (up to 20) | Built | Physical-device and touch verification |
 | Customize | Uploaded PNG / WebP backgrounds and stickers | Built | Custom-image export not verified on devices |
 | Review | Final composition, clip playback with Pause / Play | Built | Device verification |
-| Export | PNG download (1200 px wide) | Built | Format, dimensions and filename are provisional |
+| Export | PNG download (1200 px wide) | Built, ratified 2026-12-03 | None |
 | Export | Composition video (720 px, MP4 or WebM) | Built | Browser and device verification |
 | Export | Share and Copy image | Built | Not tried on a real phone or in Safari |
 | Account | Sign-in, My gallery, folders, QR sharing, account deletion | Code complete locally | Hosted deployment and live two-account verification |
@@ -41,11 +41,11 @@ _As of 2026-12-03, from the code and the verification notes in [Coding](CODING.m
 
 A template defines its stable ID, category, photo count, image-slot geometry, and default appearance. Selecting it starts a session. The editor may override supported colors, filters, frames, stickers, and text without silently changing the required photo count or slot geometry. Changing to a template with different geometry after capture needs an explicit migration or restart decision.
 
-The selection screen should show category navigation, large previews with previous/next controls, the required photo count, a clear selected state, and a primary **Continue with this** action. **Surprise me** is an optional later browsing aid. The selected category and template may be represented by public URL parameters; photos must not be placed in the URL.
+The selection screen should show category navigation, large previews with previous/next controls, the required photo count, a clear selected state, and a primary **Continue with this** action. **Surprise me** shows a different random template from the active category; the person still presses Continue. The selected category and template may be represented by public URL parameters; photos must not be placed in the URL.
 
 ### First-release template catalog
 
-Template IDs are stable because they appear in the selection URL. A template sets its photo count, layout and default frame and filter. The person's own edits override the defaults and never change the photo count or slot geometry.
+Signed off by the product owner on 2026-12-03 as the final set for v1. Template IDs are stable because they appear in the selection URL. A template sets its photo count, layout and default frame and filter. The person's own edits override the defaults and never change the photo count or slot geometry.
 
 | Category | Templates (photos) |
 | --- | --- |
@@ -68,7 +68,7 @@ Photo shapes are fixed per template; no template resizes its photos to fit the c
 
 The table describes proposed behavior, not a promise that every control or visual treatment must ship at once. A vertical slice may start with one template, camera capture, and download, then broaden after the full path works. Local upload ships with camera capture in the current build.
 
-**Shell behavior:** Capture or upload offers both camera and local upload. The camera starts only on request, the countdown (0, 3 or 5 seconds) runs once per photo, and the captured image is mirrored to match the preview. Upload accepts JPEG, PNG and WebP up to 15 MB, and adds a photo of 24 megapixels or more with a note that it may slow a phone down (the decoded size, not the file size, is what costs memory). The PNG format and the browser and device verification are marked in the status table and remain **Open** below. Customize offers frame/background colors, five filters, a caption of up to 30 characters, six stickers and movable text, plus an Add date button that places today's date ("03 DEC 2026", amber, lower right) as an ordinary text item. Stickers and text can be dragged, nudged with the keyboard, resized, rotated, recolored and removed, up to 20 items. The panel shows how many are left ("17 of 20 left") and, at the limit, asks the person to remove one to add another. Review shows the final composition with a shortcut back to editing. Export renders a PNG locally, 1200 px wide with the template's height, named `ephemora-<template-id>.png`; the format and dimensions remain provisional. No step sends photos anywhere.
+**Shell behavior:** Capture or upload offers both camera and local upload. The camera starts only on request, the countdown (0, 3 or 5 seconds) runs once per photo, and the captured image is mirrored to match the preview. Upload accepts JPEG, PNG and WebP up to 15 MB, and adds a photo of 24 megapixels or more with a note that it may slow a phone down (the decoded size, not the file size, is what costs memory). The PNG format and the browser and device verification are marked in the status table and remain **Open** below. Customize offers frame/background colors, five filters, a caption of up to 30 characters, six stickers and movable text, plus an Add date button that places today's date ("03 DEC 2026", amber, lower right) as an ordinary text item. Stickers and text can be dragged, nudged with the keyboard, resized, rotated, recolored and removed, up to 20 items. The panel shows how many are left ("17 of 20 left") and, at the limit, asks the person to remove one to add another. Review shows the final composition with a shortcut back to editing. Export renders a PNG locally, 1200 px wide with the template's height, named `ephemora-<template-id>.png`; this format, size and filename were ratified on 2026-12-03. No step sends photos anywhere.
 
 **Capture clips:** Each camera capture keeps the still photo and pairs it with a silent three-second capture clip recorded during the existing countdown, ending when the photo is taken. The clip belongs to that photo slot. Local uploads remain still-only. If recording is unsupported or fails, a successful still photo still fills its slot; the app explains that the clip is unavailable and offers a retake. One composition clip represents the whole finished template, including all of its image slots, and is offered for download alongside the existing PNG when at least one slot has a capture clip. Its slots play simultaneously for roughly three seconds; uploaded and photo-only slots remain still. The composition clip uses the same frame, filter, caption, and stickers as the PNG.
 
@@ -81,7 +81,7 @@ If playback errors, stalls, or drops many frames, the preview shows stills and l
 ## Later candidates
 
 - More stickers, pinch-to-resize and rotate gestures, more filters, and more layouts.
-- Surprise-me selection and additional templates in each category.
+- Additional templates in each category, after v1.
 - A private gallery history with owner-managed folders and an All creations view. The first online save stores a finished PNG and thumbnail; reopening for editing and online video storage are deferred. Optional Supabase Auth supports email/password and Google login.
 - Uploaded PNG/WebP background images and stickers for use in Customize, separate from saved creations in the gallery. Fully custom slot layouts remain a later candidate.
 - View-only QR sharing for an individual saved image or a selected gallery folder without requiring the recipient to sign in. A link stays active until its owner revokes it. Deleting a saved image removes its stored files and disables its share link.
@@ -105,10 +105,7 @@ Ephemora serves consumers (create, save to a personal gallery, share) and photob
 | Decision | Why it matters |
 | --- | --- |
 | Verification on real devices | Minimum versions are set (see [Supported browsers](#supported-browsers)), but capture clips, composition video, creative controls, custom-image export, Share and Copy image have not been checked on physical devices or in Safari and Firefox. |
-| Whether the [first-release catalog](#first-release-template-catalog) is final | It is implemented and ready for review, but the product owner has not signed it off. |
-| Whether Surprise me chooses within the active category or across all categories | Determines how predictable the action feels. |
 | What happens when a template changes after photos exist | Avoids unexpected loss or mismatched slot counts. |
-| PNG export format, dimensions, and filename | The current PNG choice is still provisional; the composition video format and width are settled above. |
 | Whether editing survives refresh | Determines if local persistence is needed. |
 
 ## Supported browsers
@@ -128,7 +125,10 @@ Some features have a higher or conditional requirement, and each degrades with a
 - **Filters on a download:** the PNG and video apply a filter by drawing through the canvas filter feature. Chrome, Edge and Firefox support it. Safari's support is **not confirmed**, so on Safari a filter other than Original may be refused with the message "Choose the Original filter in Customize". This needs a real iPhone and Mac check.
 - **Share and Copy image:** each button appears only where the browser supports it; Copy image also needs a secure page (https or localhost).
 
-**Settled by the current build (change only if the product owner says so):** local upload ships with camera capture, and the font set is the original serif plus bundled Cormorant Garamond, Inter and Caveat under the SIL Open Font License.
+**Settled (change only if the product owner says so):**
+
+- 2026-12-03, by the product owner: the 18-template [first-release catalog](#first-release-template-catalog) is final for v1 (later templates go to a backlog); the PNG is 1200 px wide with the template's height, named `ephemora-<template-id>.png`; Surprise me chooses within the active category.
+- By the current build: local upload ships with camera capture, and the font set is the original serif plus bundled Cormorant Garamond, Inter and Caveat under the SIL Open Font License.
 
 **Gallery organization, retention, and deletion (agreed):** A saved creation belongs to at most one owner-managed folder. New saves start unfiled; All creations shows every creation. Keep creations until their owner deletes them. Deleting a folder leaves its images unfiled and visible in All creations; deleting a saved image removes its stored PNG and thumbnail and disables its share link. Guest sign-in from Export returns to the same creation; uploading happens only after the person confirms Save to gallery. A shared folder link shows its current contents, including creations added later, until the owner revokes sharing.
 

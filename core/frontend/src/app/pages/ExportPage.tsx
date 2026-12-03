@@ -29,7 +29,7 @@ interface Props {
   onLogin: () => void
 }
 
-// Format, size and filename are provisional (docs/FEATURES.md): PNG, 1200 px wide.
+// Format, size and filename were ratified 2026-12-03 (docs/FEATURES.md): PNG, 1200 px wide, ephemora-<template-id>.png.
 export function ExportPage({ template, photos, edits, onBack, onStartOver, onLogin }: Props) {
   const { user } = useAuth()
   const [status, setStatus] = useState<Status>('ready')
