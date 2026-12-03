@@ -12,6 +12,7 @@ interface Props {
 export function UploadPanel({ targetLabel, onFiles }: Props) {
   const inputId = useId()
   const [errors, setErrors] = useState<string[]>([])
+  const [warnings, setWarnings] = useState<string[]>([])
   const [reading, setReading] = useState(false)
   const [dragging, setDragging] = useState(false)
   const [batch] = useState(() => createUploadBatch(readImageFile, URL.revokeObjectURL))
@@ -26,6 +27,7 @@ export function UploadPanel({ targetLabel, onFiles }: Props) {
     if (!results) return
     const urls = results.flatMap((r) => ('url' in r ? [r.url] : []))
     const problems = results.flatMap((r) => ('error' in r ? [r.error] : []))
+    setWarnings(results.flatMap((r) => ('warning' in r && r.warning ? [r.warning] : [])))
     if (urls.length > 0) {
       const placed = onFilesRef.current(urls)
       if (placed < urls.length) problems.push('Some photos were skipped because every slot is filled.')
@@ -80,6 +82,11 @@ export function UploadPanel({ targetLabel, onFiles }: Props) {
       <p role="status" className="mt-2 text-center text-sm text-muted-foreground">
         {reading ? 'Reading photos. Wait before adding more; the selected slot is filled when reading finishes.' : ''}
       </p>
+      {warnings.length > 0 && (
+        <div role="status" className="mt-2 flex flex-col gap-1 rounded-xl border border-input bg-muted/60 px-4 py-3 text-center text-sm text-foreground">
+          {warnings.map((message) => <p key={message}>{message}</p>)}
+        </div>
+      )}
       <div role="alert" className="mt-3 min-h-6 text-center text-sm text-destructive">
         {errors.map((message) => (
           <p key={message}>{message}</p>
