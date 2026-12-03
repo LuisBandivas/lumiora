@@ -1,0 +1,110 @@
+# Ephemora (Lumiora) — System Structure and Progress
+
+_Snapshot: 2026-12-02, branch `dev`. Derived from the code and the working-draft docs; where they disagree, the code wins._
+
+## 1. What it is
+
+A browser-based photo-booth app. A person picks a template, captures or uploads photos, customizes, reviews, and downloads a PNG (plus an optional short composition clip). Everything works **locally with no account**. Signed-in users can optionally save finished creations to a private online gallery, organize them in folders, and share them by QR link.
+
+## 2. System structure
+
+```
+lumiora/
+├─ core/
+│  ├─ frontend/                 React 19 + Vite 8 + TypeScript + Tailwind 4 (browser app)
+│  │  └─ src/
+│  │     ├─ app/
+│  │     │  ├─ App.tsx, journey.ts       step state machine + URL routing (/, /create, /gallery, /share/<token>)
+│  │     │  ├─ layouts/                  AppHeader, AppFooter, StepIndicator, BrandMark
+│  │     │  └─ pages/                    Landing, ChooseLook, Capture, Customize, Review, Export, Gallery, SharedGallery
+│  │     ├─ features/
+│  │     │  ├─ templates/   catalog, layout geometry, selection hook, preview
+│  │     │  ├─ camera/      useCamera, capture, clip recording, upload, photo session store, motion playback
+│  │     │  ├─ editor/      edit settings, overlays (stickers/text), fonts, presets, canvas rendering, custom assets
+│  │     │  ├─ export/      PNG download helper, composition video renderer
+│  │     │  ├─ auth/        Supabase client, AuthProvider, LoginScreen (modal)
+│  │     │  └─ gallery/     galleryApi, useGallery, viewer, share panel, dialogs, signed-URL cache, pending-export draft
+│  │     └─ components/ui/  ChoiceGroup, tab navigation
+│  └─ backend/                  No Node server; Supabase assets only
+│     └─ supabase/
+│        ├─ migrations/         5 SQL migrations (gallery schema, sharing, custom assets, upload-policy fix, scaling)
+│        ├─ functions/          Edge Functions: shared-gallery (public view-only), delete-account
+│        └─ config.toml
+├─ docs/                        FEATURES, UI, ARCHITECTURE, FRONTEND, CODING, agents/*
+├─ CONTEXT.md                   domain glossary
+└─ AGENTS.md                    working rules
+```
+
+### Data flow
+
+| Concern | Where it lives |
+| --- | --- |
+| Photos, clips, edits | Browser memory only (lost on refresh). Never sent anywhere unless the user chooses Save to gallery. |
+| Rendering | Canvas in the browser (`renderComposition`, `drawCompositionFrame`, `renderCompositionVideo`). |
+| Identity | Supabase Auth (email/password; Google shown only if the project enables it). Publishable key in `.env.local`. |
+| Saved creations | Supabase Postgres (owner-scoped RLS) + private Storage buckets (PNG + thumbnail). |
+| Sharing | Owner-only share tokens; public `shared-gallery` Edge Function validates the token on every request, no-store responses. |
+| Sign-in mid-export | Draft held temporarily in browser IndexedDB, restored after redirect, then deleted. |
+
+## 3. What is implemented
+
+### Creation journey (local, no account) — implemented
+- **Choose look:** categories and a template catalog (2/3/4-cut strips; portrait, square, instant film, postcard; six frame templates; blank 1/2/3/4/6-photo). Selection reflected in URL params. Catalog awaiting product sign-off.
+- **Capture / upload:** camera (front/back, timer 0/3/5 s, mirrored capture) and local upload (JPEG/PNG/WebP ≤ 15 MB, batch decoding). Per-slot silent ~3 s capture clip recorded during the countdown; graceful fallback to stills.
+- **Customize:** frame/background colors, five filters, caption (30 chars), stickers and movable text (drag, keyboard nudge, resize, rotate, recolor, remove; max 20 items), four font choices (bundled Cormorant Garamond, Inter, Caveat + original serif), and — new — uploaded background/sticker assets.
+- **Review:** final composition with shortcut back to edit; clips autoplay/loop with Pause/Play and reduced-motion handling.
+- **Export:** PNG (1200 px wide, `ephemora-<template-id>.png`) and composition video (720 px, ~30 fps, MP4/WebM), with separate retry paths.
+
+### Accounts and gallery (code complete locally, **cloud deployment pending**)
+- Login/signup modal, `/login` and `/signup` deep links, sign-out in header.
+- **Save to gallery** from Export (explicit action, limits shown: 25 creations, 25 MB each). Guests sign in and return to the same export.
+- **My gallery** (`/gallery`): folders, All creations, move, rename, delete, download; keyset pagination, overview RPCs, cached thumbnail URLs.
+- **QR sharing** for one image or a folder via `/share/<token>`; revocable; folder links show later additions.
+- **Custom assets:** PNG/WebP backgrounds and stickers (≤ 5 MB, ≤ 4096 px/side), used in preview and exports.
+- **Account deletion** removes images, folders, assets, share links, then the Auth user.
+
+### UI shell
+- Landing page, header with mobile menu, avatar/user chip, slim footer, step indicator.
+- 2026-12-03: shadcn/ui adopted across every screen, with a new brand system (rosewood action colour, photostrip mark, Inter + Cormorant) and shared journey layouts. See [ADR 0002](adr/0002-ui-library-shadcn.md) and [UI](UI.md#brand-system).
+
+### Tests
+Vitest unit tests exist for: template catalog, template selection, photo placement, upload batching, overlay logic, signed-URL cache. No component/e2e tests.
+
+## 4. What is not done / open
+
+| Area | Status |
+| --- | --- |
+| Hosted Supabase deploy (migrations, both Edge Functions) | **Pending.** The `custom_assets` and `fix_custom_asset_upload_policy` migrations in particular need applying. |
+| Two-account access-policy verification (RLS, Storage paths, revocation, account deletion) | **Not yet exercised** against the hosted project. |
+| Browser/device verification | Capture clips, composition video, creative controls, and custom-image export have not been verified on Chrome/Edge/Firefox desktop, Android Chrome, or iPhone Safari. Minimum versions undecided. |
+| Template catalog sign-off | Implemented, not approved. |
+| PNG format/dimensions/filename | Provisional. |
+| Local upload in first release | Implemented but listed as an open decision. |
+| Edit persistence across refresh | Open (currently lost). |
+| Template change after capture | Open (behavior undefined). |
+| Surprise me | Not built; scope open. |
+| Reopen saved creation for editing; online video storage | Deferred. |
+| Fully custom slot layouts; more stickers/filters/layouts; pinch gestures | Later candidates. |
+| Enterprise SSO | Open. |
+| Google sign-in | Depends on provider being enabled in the hosted project. |
+
+## 5. Recent history (latest first)
+
+1. Docs: gallery, custom-asset, hosted-Supabase decisions
+2. Header redesign (avatar, compact actions)
+3. Save to gallery from Export with sign-in return; Google provider check
+4. Custom backgrounds and stickers
+5. Supabase CLI + hosted deployment guide
+6. Full-width header/footer and mobile menu
+7. Icon-based, full-width gallery feed
+8. Paginated gallery data with batched, cached thumbnail URLs
+9. Keyset pagination and overview RPCs
+10. Private gallery schema, sharing, Edge Functions
+
+## 6. Suggested next steps
+
+1. Link the hosted Supabase project, apply migrations, deploy both Edge Functions.
+2. Run the two-account verification checklist in `core/backend/README.md`.
+3. Run `npm.cmd run lint`, `test`, and `build` in `core/frontend` and record results (this snapshot did not run them).
+4. Device-test capture, clip recording, and video export; fix and record minimum browser versions.
+5. Get sign-off on the template catalog and PNG export spec, then update `docs/FEATURES.md`.
