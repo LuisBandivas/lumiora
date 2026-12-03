@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { framePresets, filterPresets } from './presets'
 import {
+  MAX_OVERLAYS,
+  overlaysRemaining,
   SIZE_RANGE,
   clamp01,
   createSticker,
@@ -11,6 +13,15 @@ import {
 } from './overlays'
 import { defaultEdits, resolveEdits } from './useEditSettings'
 import { findTemplate } from '../templates/catalog'
+
+describe('overlay limit', () => {
+  it('counts down from the limit and never goes below zero', () => {
+    expect(overlaysRemaining(0)).toBe(MAX_OVERLAYS)
+    expect(overlaysRemaining(17)).toBe(MAX_OVERLAYS - 17)
+    expect(overlaysRemaining(MAX_OVERLAYS)).toBe(0)
+    expect(overlaysRemaining(MAX_OVERLAYS + 3)).toBe(0)
+  })
+})
 
 describe('overlays', () => {
   it('clamps positions into the composition', () => {

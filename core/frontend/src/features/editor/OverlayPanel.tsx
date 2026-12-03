@@ -4,6 +4,7 @@ import { Input } from '@/components/ui/input'
 import { ChoiceGroup } from '../../components/ui/ChoiceGroup'
 import {
   MAX_OVERLAYS,
+  overlaysRemaining,
   SIZE_RANGE,
   TEXT_MAX_LENGTH,
   createSticker,
@@ -68,11 +69,10 @@ export function OverlayPanel({ edits, textColor, selected, onSelect }: Props) {
             Add text
           </Button>
         </div>
-        <p className="mt-2 text-xs text-muted-foreground">
-          {full
-            ? `Limit of ${MAX_OVERLAYS} items reached.`
-            : 'Drag items on the preview, or select one and use the arrow keys.'}
+        <p role="status" className={`mt-2 text-xs font-medium ${full ? 'text-destructive' : 'text-muted-foreground'}`}>
+          {full ? `Limit of ${MAX_OVERLAYS} items reached. Remove one to add another.` : `${overlaysRemaining(count)} of ${MAX_OVERLAYS} left`}
         </p>
+        {!full && <p className="mt-1 text-xs text-muted-foreground">Drag items on the preview, or select one and use the arrow keys.</p>}
       </fieldset>
 
       {selected && (

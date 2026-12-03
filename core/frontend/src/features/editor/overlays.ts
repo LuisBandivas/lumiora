@@ -83,6 +83,9 @@ export const SIZE_RANGE = { sticker: { min: 8, max: 60 }, image: { min: 8, max: 
 export const TEXT_MAX_LENGTH = 24
 export const MAX_OVERLAYS = 20
 
+/** How many more stickers or text items can be added. */
+export const overlaysRemaining = (count: number) => Math.max(0, MAX_OVERLAYS - count)
+
 let counter = 0
 const nextId = () => `overlay-${Date.now().toString(36)}-${counter++}`
 
