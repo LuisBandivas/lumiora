@@ -1,6 +1,6 @@
-# Working on Lumiora
+# Working on Ephemora
 
-Lumiora is in setup and planning. Treat the documents in [docs/README.md](docs/README.md) as working drafts; a planned feature or technology is not an approved implementation decision.
+Ephemora is in setup and planning. Treat the documents in [docs/README.md](docs/README.md) as working drafts; a planned feature or technology is not an approved implementation decision.
 
 Before a change, read the relevant document: [features](docs/FEATURES.md) for behavior and scope, [UI](docs/UI.md) for screens, interaction and the brand system, [architecture](docs/ARCHITECTURE.md) for boundaries and data flow, [frontend](docs/FRONTEND.md) for client structure and the shadcn/ui component rules, and [coding](docs/CODING.md) for implementation and verification.
 

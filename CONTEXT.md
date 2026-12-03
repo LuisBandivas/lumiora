@@ -25,8 +25,8 @@ A finished photo composition the person opted to keep in their online gallery. I
 **Gallery folder**:
 A collection the account owner creates and names to organize saved creations. A creation belongs to at most one folder; All creations shows every creation.
 
-**Ephemora / Lumiora**:
-Ephemora is the user-facing product name. Lumiora is the repository and codename.
+**Ephemora**:
+The product name, used everywhere a person or a document refers to the product, including the export filename (`ephemora-<template-id>.png`). Decided 2026-12-03. "Lumiora" survives only as a technical identifier that is costly to rename: the GitHub repository (`LuisBandivas/lumiora`), the local Supabase project id and its Docker container names (`supabase_edge_runtime_lumiora`), and the working folder. Do not use it in product copy or document titles.
 
 **Workspace**:
 The ownership boundary for saved content (`workspace_id` on photos, galleries and shares). Every account has a personal workspace; a person can also create or join business workspaces. Access follows membership and role, the same rules for personal and business. See [ADR 0001](docs/adr/0001-workspace-tenancy.md).

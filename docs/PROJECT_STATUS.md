@@ -1,4 +1,4 @@
-# Ephemora (Lumiora) — System Structure and Progress
+# Ephemora — System Structure and Progress
 
 _Snapshot: 2026-12-02, branch `dev`. Derived from the code and the working-draft docs; where they disagree, the code wins._
 
