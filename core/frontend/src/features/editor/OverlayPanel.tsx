@@ -56,7 +56,7 @@ export function OverlayPanel({ edits, textColor, selected, onSelect }: Props) {
               disabled={full}
               onClick={() => add(createSticker(sticker.id, count))}
               aria-label={`Add ${sticker.label} sticker`}
-              className="grid size-11 cursor-pointer place-items-center rounded-xl border border-border bg-card text-foreground shadow-[0_1px_2px_#3b2a1f0d] transition-[border-color,color,transform] hover:-translate-y-0.5 hover:border-primary/40 hover:text-primary focus-visible:ring-[3px] focus-visible:ring-ring/35 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-40"
+              className="grid size-11 cursor-pointer place-items-center rounded-xl border border-border bg-card text-foreground shadow-xs transition-[border-color,color,transform] hover:-translate-y-0.5 hover:border-primary/40 hover:text-primary focus-visible:ring-[3px] focus-visible:ring-ring/35 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-40"
             >
               <svg viewBox="0 0 24 24" aria-hidden="true" className="size-6">
                 <path d={sticker.path} fill="currentColor" fillRule={sticker.evenodd ? 'evenodd' : 'nonzero'} />

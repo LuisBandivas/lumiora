@@ -103,7 +103,7 @@ export function BrandingPanel({ workspace }: { workspace: Workspace }) {
       <h2 id="branding-heading" className="text-xl">Client page branding</h2>
       <p className="mt-1 text-sm text-muted-foreground">Clients who open one of your links see your logo, name and colour. Ephemora is still credited on every page.</p>
 
-      {notice && <p role={notice.tone === 'error' ? 'alert' : 'status'} className={`mt-3 rounded-xl border px-4 py-3 text-sm ${notice.tone === 'error' ? 'border-red-200 bg-red-50 text-destructive' : 'border-line bg-surface text-ink'}`}>{notice.text}</p>}
+      {notice && <p role={notice.tone === 'error' ? 'alert' : 'status'} className={`mt-3 rounded-xl border px-4 py-3 text-sm ${notice.tone === 'error' ? 'border-destructive/30 bg-destructive/10 text-destructive' : 'border-line bg-surface text-ink'}`}>{notice.text}</p>}
 
       <form onSubmit={submit} className="mt-4 space-y-4">
         <div>

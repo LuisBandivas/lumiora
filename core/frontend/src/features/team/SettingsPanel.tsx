@@ -62,7 +62,7 @@ export function SettingsPanel({ workspace, userId, onChanged }: Props) {
 
   return (
     <div className="space-y-8">
-      {notice && <p role={notice.tone === 'error' ? 'alert' : 'status'} className={`rounded-xl border px-4 py-3 text-sm ${notice.tone === 'error' ? 'border-red-200 bg-red-50 text-destructive' : 'border-line bg-surface text-ink'}`}>{notice.text}</p>}
+      {notice && <p role={notice.tone === 'error' ? 'alert' : 'status'} className={`rounded-xl border px-4 py-3 text-sm ${notice.tone === 'error' ? 'border-destructive/30 bg-destructive/10 text-destructive' : 'border-line bg-surface text-ink'}`}>{notice.text}</p>}
 
       <section aria-labelledby="name-heading">
         <h2 id="name-heading" className="text-xl">Workspace name</h2>
@@ -98,7 +98,7 @@ export function SettingsPanel({ workspace, userId, onChanged }: Props) {
             )}
           </section>
 
-          <section aria-labelledby="delete-heading" className="rounded-xl border border-red-200 p-4">
+          <section aria-labelledby="delete-heading" className="rounded-xl border border-destructive/30 p-4">
             <h2 id="delete-heading" className="text-xl">Delete this workspace</h2>
             <p className="mt-1 text-sm text-muted-foreground">Permanently removes the workspace, its team and pending invitations. This cannot be undone. Your personal gallery is not affected.</p>
             <Button variant="destructive-outline" type="button" disabled={busy} onClick={() => setDialog({ kind: 'delete' })} className="mt-3">Delete workspace…</Button>

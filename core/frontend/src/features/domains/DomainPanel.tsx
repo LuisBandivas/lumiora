@@ -89,7 +89,7 @@ export function DomainPanel({ workspace }: { workspace: Workspace }) {
       <h2 id="domain-heading" className="text-xl">Custom domain</h2>
       <p className="mt-1 text-sm text-muted-foreground">Serve client links from your own address, such as photos.yourstudio.com. Only your clients&apos; shared galleries load there, never your workspace.</p>
 
-      {notice && <p role={notice.tone === 'error' ? 'alert' : 'status'} className={`mt-3 rounded-xl border px-4 py-3 text-sm ${notice.tone === 'error' ? 'border-red-200 bg-red-50 text-destructive' : 'border-line bg-surface text-ink'}`}>{notice.text}</p>}
+      {notice && <p role={notice.tone === 'error' ? 'alert' : 'status'} className={`mt-3 rounded-xl border px-4 py-3 text-sm ${notice.tone === 'error' ? 'border-destructive/30 bg-destructive/10 text-destructive' : 'border-line bg-surface text-ink'}`}>{notice.text}</p>}
 
       {domain === null ? (
         <form onSubmit={add} className="mt-4 flex flex-wrap items-end gap-2">
@@ -103,7 +103,7 @@ export function DomainPanel({ workspace }: { workspace: Workspace }) {
         <div className="mt-4">
           <p className="flex flex-wrap items-center gap-2">
             <span className="font-mono text-sm">{domain.host}</span>
-            <span className={`rounded-full border px-2 py-0.5 text-xs font-medium ${domain.status === 'verified' ? 'border-green-300 bg-green-50 text-green-900' : 'border-line bg-surface text-muted-foreground'}`}>{domain.status === 'verified' ? 'Verified' : 'Not verified yet'}</span>
+            <span className={`rounded-full border px-2 py-0.5 text-xs font-medium ${domain.status === 'verified' ? 'border-sage/40 bg-sage/10 text-sage' : 'border-line bg-surface text-muted-foreground'}`}>{domain.status === 'verified' ? 'Verified' : 'Not verified yet'}</span>
           </p>
 
           {domain.status === 'verified' ? (

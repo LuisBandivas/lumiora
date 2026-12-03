@@ -98,7 +98,7 @@ export function TeamPanel({ workspace, userId, onChanged }: Props) {
         <p className="mt-1 text-sm text-muted-foreground">{ROLE_SUMMARIES[workspace.role]}</p>
       </section>
 
-      {notice && <p role={notice.tone === 'error' ? 'alert' : 'status'} className={`rounded-xl border px-4 py-3 text-sm ${notice.tone === 'error' ? 'border-red-200 bg-red-50 text-destructive' : 'border-line bg-surface text-ink'}`}>{notice.text}</p>}
+      {notice && <p role={notice.tone === 'error' ? 'alert' : 'status'} className={`rounded-xl border px-4 py-3 text-sm ${notice.tone === 'error' ? 'border-destructive/30 bg-destructive/10 text-destructive' : 'border-line bg-surface text-ink'}`}>{notice.text}</p>}
 
       {!manages ? (
         <section aria-labelledby="team-heading">

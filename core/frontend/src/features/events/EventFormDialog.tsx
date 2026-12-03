@@ -51,7 +51,7 @@ export function EventFormDialog({ title, confirmLabel, initial, busy, error, onS
           </>
         )}
         <p className="mt-2 text-sm text-muted-foreground">The event name is the title clients see on a shared link. The date and client name stay inside your workspace.</p>
-        {error && <p role="alert" className="mt-3 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-destructive">{error}</p>}
+        {error && <p role="alert" className="mt-3 rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">{error}</p>}
         <div className="mt-5 flex justify-end gap-2">
           <Button variant="secondary" type="button" onClick={onClose}>Cancel</Button>
           <Button type="submit" disabled={!valid || busy}>{busy ? 'Saving…' : confirmLabel}</Button>

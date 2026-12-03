@@ -162,7 +162,7 @@ export function EventView({ event, workspace, userId, onBack, onChanged }: Props
       </div>
 
       {archived && <p className="mt-3 rounded-xl border border-line bg-surface px-4 py-3 text-sm text-muted-foreground">This event is archived: new photos cannot be saved to it. Client links keep working until you stop sharing.</p>}
-      {notice && <p role="alert" className="mt-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-destructive">{notice}</p>}
+      {notice && <p role="alert" className="mt-3 rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">{notice}</p>}
 
       {canShare && (
         <section aria-labelledby="client-link-heading" className="mt-6">

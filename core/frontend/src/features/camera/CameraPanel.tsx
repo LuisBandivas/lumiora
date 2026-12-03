@@ -171,7 +171,7 @@ interface MessageProps {
 }
 
 function CameraMessage({ state, onStart, onUseUpload }: MessageProps) {
-  const button = 'mt-4 inline-flex h-10 cursor-pointer items-center gap-2 rounded-full bg-card px-5 text-sm font-medium text-foreground transition-colors hover:bg-white focus-visible:ring-[3px] focus-visible:ring-white/50 focus-visible:outline-none'
+  const button = 'mt-4 inline-flex h-10 cursor-pointer items-center gap-2 rounded-full bg-card px-5 text-sm font-medium text-foreground transition-colors hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-white/50 focus-visible:outline-none'
   switch (state) {
     case 'requesting':
       return <p>Waiting for camera permission…</p>
