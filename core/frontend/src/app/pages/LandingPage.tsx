@@ -1,4 +1,6 @@
-import { useState } from 'react'
+import { useState, type CSSProperties } from 'react'
+import { LuArrowRight, LuArrowUpRight, LuCamera, LuChevronLeft, LuChevronRight, LuDownload, LuLayoutTemplate, LuShieldCheck } from 'react-icons/lu'
+import { Button } from '@/components/ui/button'
 import { CompositionPreview } from '../../features/editor/CompositionPreview'
 import { defaultEdits } from '../../features/editor/useEditSettings'
 import { findTemplate } from '../../features/templates/catalog'
@@ -21,9 +23,15 @@ const slides = [
 ]
 
 const howItWorks = [
-  { number: '01', title: 'Choose your frame', text: 'Start with a photostrip, a classic frame, or a blank canvas.' },
-  { number: '02', title: 'Make it yours', text: 'Capture a new moment or add photos already on your device.' },
-  { number: '03', title: 'Keep the feeling', text: 'Add your finishing touches, then download your keepsake.' },
+  { number: '01', title: 'Choose your frame', text: 'Start with a photostrip, a classic frame, or a blank canvas.', icon: <LuLayoutTemplate /> },
+  { number: '02', title: 'Make it yours', text: 'Capture a new moment or add photos already on your device.', icon: <LuCamera /> },
+  { number: '03', title: 'Keep the feeling', text: 'Add your finishing touches, then download your keepsake.', icon: <LuDownload /> },
+]
+
+const fanTemplates = [
+  { id: '4-cut', label: 'A little nostalgia' },
+  { id: 'instant-film', label: 'Fresh and simple' },
+  { id: 'retro-grid', label: 'Made by you' },
 ]
 
 export function LandingPage({ onTemplates, onBlank }: Props) {
@@ -44,10 +52,10 @@ export function LandingPage({ onTemplates, onBlank }: Props) {
           <h1 id="start-heading">A little frame<br /><em>for a lot of feeling.</em></h1>
           <p className="landing-lede">Turn the moments you love into something you can hold onto. Make a photo strip, a tiny album page, or whatever feels like you.</p>
           <div className="landing-actions">
-            <button type="button" onClick={onTemplates} className="landing-button landing-button-primary">Choose a template <span aria-hidden="true">↗</span></button>
-            <button type="button" onClick={onBlank} className="landing-button landing-button-quiet">Start with a blank page <span aria-hidden="true">→</span></button>
+            <Button size="lg" onClick={onTemplates} className="group/cta h-13 px-7 text-base">Choose a template <LuArrowUpRight aria-hidden="true" className="transition-transform group-hover/cta:-translate-y-0.5 group-hover/cta:translate-x-0.5" /></Button>
+            <Button size="lg" variant="ghost" onClick={onBlank} className="h-13 px-5 text-base text-foreground">Start with a blank page <LuArrowRight aria-hidden="true" /></Button>
           </div>
-          <p className="landing-reassurance"><span aria-hidden="true">✦</span> No account needed · Your photos stay in this browser</p>
+          <p className="landing-reassurance"><LuShieldCheck aria-hidden="true" className="size-4 text-sage" /> No account needed · Your photos stay in this browser</p>
         </div>
 
         <div className="landing-showcase" aria-label="Sample Ephemora photo compositions">
@@ -61,12 +69,12 @@ export function LandingPage({ onTemplates, onBlank }: Props) {
             <div className="landing-caption"><span className="landing-caption-dot" /><span>{slide.title}</span><span className="landing-caption-note">{slide.note}</span></div>
           </div>
           <div className="landing-preview-controls" aria-label="Choose a sample composition">
-            <button type="button" onClick={() => changeSlide(-1)} aria-label="Previous sample composition">←</button>
+            <button type="button" onClick={() => changeSlide(-1)} aria-label="Previous sample composition"><LuChevronLeft aria-hidden="true" /></button>
             <div className="landing-slide-dots">
               {slides.map((item, index) => <button key={item.id} type="button" onClick={() => setActiveSlide(index)} aria-label={`Show sample ${index + 1}: ${item.title}`} aria-current={index === activeSlide ? 'true' : undefined} />)}
             </div>
             <span className="landing-slide-count">0{activeSlide + 1} / 0{slides.length}</span>
-            <button type="button" onClick={() => changeSlide(1)} aria-label="Next sample composition">→</button>
+            <button type="button" onClick={() => changeSlide(1)} aria-label="Next sample composition"><LuChevronRight aria-hidden="true" /></button>
           </div>
         </div>
       </section>
@@ -80,7 +88,7 @@ export function LandingPage({ onTemplates, onBlank }: Props) {
         <div className="landing-steps">
           {howItWorks.map((item) => <article className="landing-step" key={item.number}>
             <span className="landing-step-number">{item.number}</span>
-            <span className="landing-step-flower" aria-hidden="true">✿</span>
+            <span className="landing-step-flower" aria-hidden="true">{item.icon}</span>
             <h3>{item.title}</h3>
             <p>{item.text}</p>
           </article>)}
@@ -92,21 +100,26 @@ export function LandingPage({ onTemplates, onBlank }: Props) {
           <p className="landing-eyebrow">A frame for every kind of day</p>
           <h2 id="templates-heading">Your moments.<br /><em>Your kind of lovely.</em></h2>
           <p>Pick a shape that feels right. Go soft and simple, a little retro, or make a blank page completely your own.</p>
-          <button type="button" onClick={onTemplates} className="landing-button landing-button-primary">Explore the templates <span aria-hidden="true">↗</span></button>
+          <Button size="lg" onClick={onTemplates} className="h-12 px-6">Explore the templates <LuArrowUpRight aria-hidden="true" /></Button>
         </div>
-        <div className="landing-template-chips" aria-label="Template styles">
-          <span className="landing-chip landing-chip-peach">A little nostalgia</span>
-          <span className="landing-chip landing-chip-sage">Fresh and simple</span>
-          <span className="landing-chip landing-chip-lilac">Made by you</span>
-          <span className="landing-template-stamp" aria-hidden="true">made<br />with love <span>♡</span></span>
-        </div>
+        {/* Real templates from the catalog, filled with the illustrative sample scenes. */}
+        <ul className="landing-template-fan" aria-label="Template styles">
+          {fanTemplates.map(({ id, label }, i) => {
+            const t = findTemplate(id)!
+            return (
+              <li key={id} className="landing-fan-card" style={{ '--i': i } as CSSProperties}>
+                <CompositionPreview template={t} slots={Array.from({ length: t.photoCount }, (_, s) => sampleScenes[(s + i) % sampleScenes.length])} edits={defaultEdits} height="clamp(10rem, 19vw, 16rem)" />
+                <span className="landing-fan-label">{label}</span>
+              </li>
+            )
+          })}
+        </ul>
       </section>
 
       <section className="landing-last-call" aria-labelledby="last-call-heading">
-        <span className="landing-last-flower" aria-hidden="true">✿</span>
         <p className="landing-eyebrow">Whenever you’re ready</p>
         <h2 id="last-call-heading">Let’s make a little<br /><em>something to remember.</em></h2>
-        <button type="button" onClick={onTemplates} className="landing-button landing-button-primary">Choose a template <span aria-hidden="true">↗</span></button>
+        <Button size="lg" onClick={onTemplates} className="mt-7 h-13 px-7 text-base">Choose a template <LuArrowUpRight aria-hidden="true" /></Button>
         <p>Your photos stay in this browser until you choose to download.</p>
       </section>
     </div>
