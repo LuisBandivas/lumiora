@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { LuCheck, LuCloudUpload, LuDownload, LuFilm, LuImageDown, LuImages, LuRotateCcw } from 'react-icons/lu'
+import { useEffect, useMemo, useState } from 'react'
+import { LuCheck, LuClipboardCopy, LuCloudUpload, LuDownload, LuFilm, LuImageDown, LuImages, LuRotateCcw, LuShare2 } from 'react-icons/lu'
 import { Button } from '@/components/ui/button'
 import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { NativeSelect } from '@/components/ui/input'
@@ -11,6 +11,7 @@ import { EXPORT_WIDTH, FilterUnsupportedError, exportHeight, renderComposition }
 import type { EditSession } from '../../features/editor/useEditSettings'
 import type { Template } from '../../features/templates/catalog'
 import { downloadBlob } from '../../features/export/downloadBlob'
+import { canCopyImage, canShareImage, copyImage, shareImage } from '../../features/export/shareImage'
 import { renderCompositionVideo, VIDEO_WIDTH } from '../../features/export/renderCompositionVideo'
 import { useAuth } from '../../features/auth/authContext'
 import { MAX_SAVED_CREATIONS, saveCreation } from '../../features/gallery/galleryApi'
@@ -44,6 +45,33 @@ export function ExportPage({ template, photos, edits, onBack, onStartOver, onLog
   // The default is always My gallery; a chosen event that disappears (archived, access removed) falls back to it.
   const chosen = options.find((option) => option.id === destinationId) ?? options[0]
   const filename = `ephemora-${template.id}.png`
+
+  // Share and Copy need the image ready at the moment of the click: browsers (Safari especially) refuse to open the
+  // share sheet if the tap has to wait for rendering first. The image is made here once, on this device.
+  const [png, setPng] = useState<Blob | null>(null)
+  const [shareMessage, setShareMessage] = useState('')
+  useEffect(() => {
+    let current = true
+    renderComposition(template, photos.slots, edits.settings).then((blob) => { if (current) setPng(blob) }, () => undefined)
+    return () => { current = false }
+  }, [template, photos.slots, edits.settings])
+  const pngFile = useMemo(() => (png ? new File([png], filename, { type: 'image/png' }) : null), [png, filename])
+  const canShare = pngFile !== null && canShareImage(pngFile)
+  const canCopy = canCopyImage()
+
+  const share = async () => {
+    if (!pngFile) return
+    setShareMessage('')
+    const outcome = await shareImage(pngFile, `${template.name} from Ephemora`)
+    if (outcome === 'failed') setShareMessage('The share sheet could not open. Download the PNG instead.')
+  }
+
+  const copy = async () => {
+    if (!png) return
+    setShareMessage('')
+    const outcome = await copyImage(png)
+    setShareMessage(outcome === 'done' ? 'Image copied. Paste it into a message or document.' : 'Your browser would not copy the image. Download the PNG instead.')
+  }
 
   const saveOnline = async () => {
     if (!user) { onLogin(); return }
@@ -137,6 +165,21 @@ export function ExportPage({ template, photos, edits, onBack, onStartOver, onLog
                 {status === 'exporting' && 'Creating your image…'}
                 {status === 'downloaded' && `Downloaded ${filename}.`}
               </p>
+              {(canShare || canCopy) && (
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {canShare && (
+                    <Button variant="secondary" onClick={() => void share()}>
+                      <LuShare2 aria-hidden="true" />Share
+                    </Button>
+                  )}
+                  {canCopy && (
+                    <Button variant="secondary" disabled={!png} onClick={() => void copy()} className={canShare ? '' : 'sm:col-span-2'}>
+                      <LuClipboardCopy aria-hidden="true" />Copy image
+                    </Button>
+                  )}
+                </div>
+              )}
+              <p role="status" className="min-h-5 text-center text-sm text-muted-foreground">{shareMessage}</p>
               {photos.hasMotion && (
                 <>
                   <Button variant="secondary" size="lg" disabled={videoStatus === 'exporting'} onClick={downloadVideo} className="w-full">
