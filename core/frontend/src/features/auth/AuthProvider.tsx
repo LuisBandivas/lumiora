@@ -67,12 +67,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const { error } = await requireClient().auth.signInWithPassword({ email, password })
       if (error) throw error
     },
-    async signUp({ email, password, firstName, lastName, username }) {
+    async signUp({ email, password, firstName, lastName, username, acceptance }) {
       const { data, error } = await requireClient().auth.signUp({
         email,
         password,
         options: {
-          data: { first_name: firstName, last_name: lastName, username },
+          data: { first_name: firstName, last_name: lastName, username, ...acceptance },
           emailRedirectTo: `${window.location.origin}/login`,
         },
       })

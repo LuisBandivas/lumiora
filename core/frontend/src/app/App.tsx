@@ -17,6 +17,7 @@ import { ExportPage } from './pages/ExportPage'
 import { LandingPage } from './pages/LandingPage'
 import { GalleryPage } from './pages/GalleryPage'
 import { SharedGalleryPage } from './pages/SharedGalleryPage'
+import { LegalPage } from './pages/LegalPage'
 import { usePhotoSession } from '../features/camera/usePhotoSession'
 import { defaultEdits, useEditSettings } from '../features/editor/useEditSettings'
 import { hasPhotos } from '../features/session/sessionSnapshot'
@@ -119,6 +120,11 @@ function App() {
     window.scrollTo(0, 0)
   }, [step])
 
+  const openLegal = (document: 'terms' | 'privacy') => {
+    window.history.pushState(null, '', `/${document}`)
+    setStep(document)
+  }
+
   const index = isOutsideJourney(step) ? 0 : stepIndex(step)
   const go =(delta: number) => setStep(steps[index + delta].id)
 
@@ -171,7 +177,16 @@ function App() {
               exit={{ opacity: 0, y: -12 }}
               transition={{ duration: 0.2, ease: 'easeOut' }}
             >
-              {step === 'share' ? <SharedGalleryPage token={window.location.pathname.slice('/share/'.length)} /> : step === 'invite' ? (
+              {step === 'share' ? <SharedGalleryPage token={window.location.pathname.slice('/share/'.length)} /> : step === 'terms' || step === 'privacy' ? (
+                <LegalPage
+                  document={step}
+                  onOpen={openLegal}
+                  onHome={() => {
+                    window.history.pushState(null, '', '/')
+                    setStep('home')
+                  }}
+                />
+              ) : step === 'invite' ? (
                 <InvitePage
                   token={resumedInvite ?? window.location.pathname.slice('/invite/'.length)}
                   onLogin={() => setAuthMode('login')}
@@ -251,7 +266,7 @@ function App() {
             </motion.div>
           </AnimatePresence>
         </main>
-        <AppFooter hasSavedPhotos={hasPhotos(photos.state)} onClearSaved={startOver} />
+        <AppFooter hasSavedPhotos={hasPhotos(photos.state)} onClearSaved={startOver} onLegal={openLegal} />
         {authMode && (
           <LoginScreen
             mode={authMode}

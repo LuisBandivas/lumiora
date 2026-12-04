@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input'
 import { BrandMark } from '../../app/layouts/BrandMark'
 import { useAuth } from './authContext'
 import { clearPendingExport } from '../gallery/pendingExport'
+import { acceptanceRecord } from '../legal/legalContent'
 
 interface Props {
   mode: 'login' | 'signup'
@@ -62,6 +63,11 @@ export function LoginScreen({ mode, onClose, onSwitchMode, beforeRedirect }: Pro
 
     try {
       if (isSignup) {
+        // The checkbox is also `required` in the form; this is the backstop, and nothing is sent without it.
+        if (fields.get('acceptTerms') !== 'on') {
+          setNotice('Please agree to the Terms of Service and Privacy Policy to create an account.')
+          return
+        }
         await beforeRedirect?.()
         const hasSession = await signUp({
           email,
@@ -69,6 +75,7 @@ export function LoginScreen({ mode, onClose, onSwitchMode, beforeRedirect }: Pro
           firstName: String(fields.get('firstName') ?? '').trim(),
           lastName: String(fields.get('lastName') ?? '').trim(),
           username: String(fields.get('username') ?? '').trim(),
+          acceptance: acceptanceRecord(new Date()),
         })
         if (hasSession) { await clearPendingExport(); onClose() }
         else setNotice('Check your email for a confirmation link to finish creating your account.')
@@ -117,6 +124,11 @@ export function LoginScreen({ mode, onClose, onSwitchMode, beforeRedirect }: Pro
             <span aria-hidden="true" className="grid size-5 place-items-center rounded border border-line text-xs font-semibold text-muted-foreground">G</span>
             Continue with Google
           </Button>
+          <p className="mt-2 text-center text-xs text-muted-foreground">
+            By continuing with Google you agree to the{' '}
+            <a href="/terms" target="_blank" rel="noopener" className="underline underline-offset-4">Terms of Service</a> and{' '}
+            <a href="/privacy" target="_blank" rel="noopener" className="underline underline-offset-4">Privacy Policy</a>.
+          </p>
           <div className="my-6 flex items-center gap-3 text-xs text-muted-foreground"><span className="h-px flex-1 bg-line" />or use email<span className="h-px flex-1 bg-line" /></div>
         </>}
         {configured && googleEnabled === false && <p className="mb-5 rounded-xl bg-secondary px-4 py-3 text-center text-sm text-muted-foreground">Google sign-in is not enabled for this environment. Use email and password here.</p>}
@@ -139,6 +151,18 @@ export function LoginScreen({ mode, onClose, onSwitchMode, beforeRedirect }: Pro
           <label className="block text-sm font-medium" htmlFor="password">Password
             <Input id="password" name="password" type="password" autoComplete={isSignup ? 'new-password' : 'current-password'} minLength={isSignup ? 8 : undefined} required placeholder={isSignup ? 'Create a password (8+ characters)' : 'Enter your password'} className="mt-2 h-12 font-normal sm:h-12" />
           </label>
+          {isSignup && (
+            <label className="flex cursor-pointer items-start gap-2.5 text-sm text-muted-foreground">
+              <input type="checkbox" name="acceptTerms" required className="mt-0.5 size-4 shrink-0 cursor-pointer accent-primary" />
+              <span>
+                I agree to the{' '}
+                <a href="/terms" target="_blank" rel="noopener" className="font-medium text-primary underline underline-offset-4">Terms of Service</a>
+                {' '}and the{' '}
+                <a href="/privacy" target="_blank" rel="noopener" className="font-medium text-primary underline underline-offset-4">Privacy Policy</a>
+                <span className="sr-only"> (both open in a new tab)</span>.
+              </span>
+            </label>
+          )}
           <Button type="submit" size="lg" disabled={!configured || loading || busy} className="w-full">{busy ? 'Please wait...' : isSignup ? 'Create account' : 'Sign in'}</Button>
         </form>
 

@@ -6,10 +6,26 @@ interface Props {
   /** True while photos are being kept on this device, so the person can delete them. */
   hasSavedPhotos?: boolean
   onClearSaved?: () => void
+  /** Opens the Terms or Privacy page without leaving the app. Without it the links still work as ordinary links. */
+  onLegal?: (document: 'terms' | 'privacy') => void
 }
 
 // A slim, light footer so it never competes with the photo on journey screens.
-export function AppFooter({ hasSavedPhotos = false, onClearSaved }: Props) {
+export function AppFooter({ hasSavedPhotos = false, onClearSaved, onLegal }: Props) {
+  const legalLink = (document: 'terms' | 'privacy', label: string) => (
+    <a
+      href={`/${document}`}
+      onClick={(event) => {
+        // Let modified clicks (new tab, new window) behave normally.
+        if (!onLegal || event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return
+        event.preventDefault()
+        onLegal(document)
+      }}
+      className="underline underline-offset-4 hover:text-foreground"
+    >
+      {label}
+    </a>
+  )
   return (
     <footer className="site-footer">
       <div className="site-footer-inner">
@@ -32,7 +48,11 @@ export function AppFooter({ hasSavedPhotos = false, onClearSaved }: Props) {
             </Button>
           )}
         </div>
-        <p className="text-xs">© {new Date().getFullYear()} Ephemora</p>
+        <nav aria-label="Legal" className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
+          {legalLink('terms', 'Terms')}
+          {legalLink('privacy', 'Privacy')}
+          <span>© {new Date().getFullYear()} Ephemora</span>
+        </nav>
       </div>
     </footer>
   )

@@ -10,7 +10,8 @@ export interface AuthContextValue {
   dismissSessionNotice: () => void
   signInWithGoogle: () => Promise<void>
   signInWithPassword: (email: string, password: string) => Promise<void>
-  signUp: (details: { email: string; password: string; firstName: string; lastName: string; username: string }) => Promise<boolean>
+  /** `acceptance` is the Terms and Privacy versions agreed to and when; it is stored in the new account's profile. */
+  signUp: (details: { email: string; password: string; firstName: string; lastName: string; username: string; acceptance: Record<string, string> }) => Promise<boolean>
   signOut: () => Promise<void>
 }
 
