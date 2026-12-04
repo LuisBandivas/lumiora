@@ -120,9 +120,9 @@ export function CapturePage({ template, session, onBack, onContinue }: Props) {
       </div>
 
       <p className="mx-auto mt-4 w-full max-w-6xl px-4 text-sm text-muted-foreground sm:px-6 md:hidden">
-        Photos and clips stay in this browser tab and are lost if you refresh or close it.
+        Photos stay on this device, and a copy is kept so a refresh does not lose them.
       </p>
-      <JourneyActionBar onBack={onBack} backLabel="Back to Choose look" note="Photos and clips stay in this browser tab and are lost if you refresh or close it.">
+      <JourneyActionBar onBack={onBack} backLabel="Back to Choose look" note="Photos stay on this device, and a copy is kept so a refresh does not lose them.">
         <ContinueButton disabled={!session.complete} onClick={onContinue}>
           {session.complete ? 'Continue' : `Add ${remaining} more ${remaining === 1 ? 'photo' : 'photos'} to continue`}
         </ContinueButton>

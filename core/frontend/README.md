@@ -11,7 +11,7 @@ npm ci
 npm run dev
 ```
 
-Open the local URL printed by Vite. Camera access starts only when requested; photos remain in the browser tab and are lost on refresh or close.
+Open the local URL printed by Vite. Camera access starts only when requested; photos stay in this browser (never on a server), and a copy of the current session is kept in the browser's own storage for up to 7 days so a refresh does not lose it. Use Start over or Clear saved photos to delete it.
 
 ## Checks
 

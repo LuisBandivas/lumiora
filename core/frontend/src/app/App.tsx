@@ -18,7 +18,10 @@ import { LandingPage } from './pages/LandingPage'
 import { GalleryPage } from './pages/GalleryPage'
 import { SharedGalleryPage } from './pages/SharedGalleryPage'
 import { usePhotoSession } from '../features/camera/usePhotoSession'
-import { useEditSettings } from '../features/editor/useEditSettings'
+import { defaultEdits, useEditSettings } from '../features/editor/useEditSettings'
+import { hasPhotos } from '../features/session/sessionSnapshot'
+import { useSessionPersistence } from '../features/session/useSessionPersistence'
+import { SessionBanner } from './layouts/SessionBanner'
 import { useTemplateSelection } from '../features/templates/useTemplateSelection'
 import { LoginScreen } from '../features/auth/LoginScreen'
 import { preserveExport, restoreExport, RETURN_MARKER } from '../features/gallery/pendingExport'
@@ -41,6 +44,30 @@ function App() {
   const photos = usePhotoSession(selection.template)
   const edits = useEditSettings()
   const previousStep = useRef<AppStep>('home')
+
+  // The in-progress session is kept on this device so a refresh does not lose the photos (see features/session).
+  // When the person is coming back from sign-in, that return flow restores the session itself.
+  const persistence = useSessionPersistence({
+    photos: photos.state,
+    edits: edits.settings,
+    templateId: selection.template.id,
+    skipRestore: sessionStorage.getItem(RETURN_MARKER) === '1',
+    onRestore: (restored) => {
+      const template = findTemplate(restored.templateId)
+      if (!template) return
+      selection.restoreTemplate(template)
+      photos.hydrate(restored.photos, template.id)
+      edits.restore(restored.edits)
+    },
+  })
+
+  /** Empties the session everywhere: the screen, the edits and the copy kept on this device. */
+  const startOver = () => {
+    photos.clearAll()
+    edits.restore(defaultEdits)
+    void persistence.clear()
+    persistence.dismissRestored()
+  }
 
   useEffect(() => {
     if (resumedInvite) window.history.replaceState(null, '', `/invite/${resumedInvite}`)
@@ -116,6 +143,18 @@ function App() {
             window.history.pushState(null, '', '/')
             setStep('home')
           }}
+        />
+        <SessionBanner
+          restoredAt={persistence.restoredAt}
+          problem={persistence.problem}
+          inJourney={!isOutsideJourney(step)}
+          onContinue={() => {
+            window.history.pushState(null, '', `/create?category=${selection.template.category}&template=${selection.template.id}`)
+            persistence.dismissRestored()
+            setStep('source')
+          }}
+          onStartOver={startOver}
+          onDismiss={persistence.dismissRestored}
         />
         {!isOutsideJourney(step) && <StepIndicator current={step} onNavigate={setStep} />}
         {/* overflow-x-clip, not hidden: hidden makes main a scroll container and breaks sticky bars. */}
@@ -202,8 +241,7 @@ function App() {
                   onBack={() => go(-1)}
                   onLogin={() => setAuthMode('login')}
                   onStartOver={() => {
-                    photos.clearAll()
-                    edits.reset()
+                    startOver()
                     setStep('select')
                   }}
                 />
@@ -211,7 +249,7 @@ function App() {
             </motion.div>
           </AnimatePresence>
         </main>
-        <AppFooter />
+        <AppFooter hasSavedPhotos={hasPhotos(photos.state)} onClearSaved={startOver} />
         {authMode && (
           <LoginScreen
             mode={authMode}
