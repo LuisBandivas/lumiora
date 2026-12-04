@@ -15,6 +15,7 @@ _As of 2026-12-03, from the code and the verification notes in [Coding](CODING.m
 | Choose look | Categories and the 18-template catalog | Built, signed off 2026-12-03 | None |
 | Choose look | Surprise me (random template from the active category) | Built | None |
 | Capture | Camera, countdown timer (0 / 3 / 5 s, changeable any time), Front / Back, camera picker | Built | Browser and device verification, minimum versions |
+| Capture | Reorder photos (Earlier / Later) and Retake all | Built | Touch drag is not built; arrows only |
 | Capture | Silent capture clips per photo | Built | Browser and device verification |
 | Capture | Local upload (JPEG, PNG, WebP up to 15 MB) | Built, ships with camera capture | None |
 | Customize | Frame, filters, caption, four fonts, stickers and movable text (up to 20) | Built | Physical-device and touch verification |
@@ -81,6 +82,8 @@ The table describes proposed behavior, not a promise that every control or visua
 If playback errors, stalls, or drops many frames, the preview shows stills and leaves Play available to try again. The captured clips and video export remain available; this fallback affects preview playback only.
 
 **Creative controls:** Offer independent caption and movable-text fonts: original serif, bundled Cormorant Garamond, bundled Inter, and bundled Caveat. The three bundled fonts and SIL Open Font License texts are in the frontend public assets. The timer choice of 0, 3, or 5 seconds appears on Capture or upload, defaults to 3, and can be changed at any time; a change applies to the next camera photo. Each clip keeps the length it was recorded with, and the composition video lasts as long as the longest clip (a shorter one holds its last frame). Other templates inherit the last selected timer. Zero-second captures save a still without a clip; timed captures record during the selected countdown. Front and Back choices persist for the current session and can switch between shots. When the device has more than one camera, a Camera picker lists them by name (a webcam, a phone's extra lenses); picking one starts that camera, and cameras plugged in or removed later update the list. Each slot retains its orientation through preview and composition video rendering. If Back is unavailable, the camera panel offers Front or upload. Browser and device verification remains **Open**.
+
+**Arranging photos:** once a photo exists, Capture shows Earlier and Later buttons that move the selected photo one slot, in reading order, taking its capture clip, camera direction and clip length with it; the moved photo stays selected so the same button keeps moving it, and a button is disabled at the end of the strip. Retake all empties the current template's slots after a confirmation that says how many photos go and that it cannot be undone; other templates' photos are untouched. Dragging photos is not built.
 
 ## Later candidates
 
