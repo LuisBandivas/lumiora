@@ -15,6 +15,7 @@ _As of 2026-12-03, from the code and the verification notes in [Coding](CODING.m
 | Choose look | Categories and the 18-template catalog | Built, signed off 2026-12-03 | None |
 | Choose look | Surprise me (random template from the active category) | Built | None |
 | Capture | Camera, countdown timer (0 / 3 / 5 s, changeable any time), Front / Back, camera picker | Built | Browser and device verification, minimum versions |
+| Capture | Take all remaining photos with one press (1 s pause between shots, Stop) | Built | Not tried with a physical camera |
 | Capture | Reorder photos (Earlier / Later) and Retake all | Built | Touch drag is not built; arrows only |
 | Capture | Silent capture clips per photo | Built | Browser and device verification |
 | Capture | Local upload (JPEG, PNG, WebP up to 15 MB) | Built, ships with camera capture | None |

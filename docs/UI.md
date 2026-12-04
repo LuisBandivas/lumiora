@@ -34,6 +34,8 @@ flowchart LR
 
 **Gallery navigation and organization:** Put My gallery in the header. A guest selecting it sees a sign-in prompt. Each saved creation belongs to at most one folder, and new saves start unfiled. All creations includes images from every folder. Owners can create and rename folders, move images between them, and delete folders without deleting their images. A shared folder page reflects current contents, including later additions; the share UI must make that effect clear before enabling it. My gallery shows its use of the personal limit ("2 of 25 creations"), warns in the last fifth ("3 saves left."), and at the limit says to delete a creation to save another.
 
+**Taking photos (decided 2026-12-04):** Take photo N starts one countdown and shot, then moves to the next empty slot. When two or more slots are empty, **Take all N** repeats that shot for each empty slot with a one-second pause between shots; each shot keeps the person's timer and records its own clip. While a burst runs the button becomes **Stop** (ends it, including a countdown in progress; a shot already being captured still finishes), and the camera, direction and Turn off controls are disabled. The burst ends by itself when the slots are full or a shot fails. The status line says "Next photo in a moment. Press Stop to finish early." during the pause. Nothing else is configurable.
+
 **Arranging photos on Capture:** below the slot strip, a group named "Arrange photos" holds Earlier and Later buttons (named for the selected slot, for example "Move photo 2 earlier") and a quiet Retake all button. The group shows only when a photo exists. Retake all opens a confirmation dialog with a destructive action, because it discards every photo on the template at once; removing one photo with its X needs no confirmation.
 
 **Saved session:** a slim banner under the header says "Welcome back. Your photos from (the date and time they were saved) are still here, kept on this device only." with **Continue** (only when the person is outside the five steps, for example on the landing page), **Start over** and **Dismiss**. A second banner appears only when the session could not be kept. The footer says plainly that a copy is kept in this browser and is deleted after 7 days or by Start over, and shows a **Clear saved photos** button whenever photos exist. The Capture screen's note says the same in one line. Deleting is always one press, with no confirmation, because the copy is only a convenience and the person can retake or re-upload.
@@ -130,7 +132,6 @@ Style choices such as monochrome, pastel and vintage belong to the photo customi
 
 - Whether the photostrip mark (2026-12-03) needs a dedicated wordmark lockup for print and share pages.
 - Initial photo style presets and how users can mix their elements.
-- Whether capture is automatic after countdown or initiated for each slot. The shell starts the countdown for each photo on request and moves to the next empty slot afterward.
 - Whether the phone editing layout (see Responsive layout above) needs more than three tabs once more editing tools exist. The current layout keeps the preview in view while any control is adjusted.
 
 ## Remaining visual review
