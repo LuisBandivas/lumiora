@@ -39,7 +39,7 @@ lumiora/
 
 | Concern | Where it lives |
 | --- | --- |
-| Photos, clips, edits | Browser memory only (lost on refresh). Never sent anywhere unless the user chooses Save to gallery. |
+| Photos, clips, edits | The browser only: memory while editing, plus a copy in the browser's IndexedDB for up to 7 days so a refresh does not lose it (since 2026-12-04). Never sent anywhere unless the user chooses Save to gallery. |
 | Rendering | Canvas in the browser (`renderComposition`, `drawCompositionFrame`, `renderCompositionVideo`). |
 | Identity | Supabase Auth (email/password; Google shown only if the project enables it). Publishable key in `.env.local`. |
 | Saved creations | Supabase Postgres (owner-scoped RLS) + private Storage buckets (PNG + thumbnail). |
@@ -80,7 +80,7 @@ Vitest unit tests exist for: template catalog, template selection, photo placeme
 | Template catalog sign-off | Done 2026-12-03. |
 | PNG format/dimensions/filename | Ratified 2026-12-03 (1200 px wide, `ephemora-<template-id>.png`). |
 | Local upload in first release | Ships with camera capture. |
-| Edit persistence across refresh | Open (currently lost). |
+| Edit persistence across refresh | Built 2026-12-04 (IndexedDB, 7 days, Start over and Clear saved photos). |
 | Template change after capture | Built 2026-12-04: photos move to the new template; extras stay on the old one. |
 | Surprise me | Built 2026-12-03 (active category). |
 | Reopen saved creation for editing; online video storage | Deferred. |

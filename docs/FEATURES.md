@@ -27,6 +27,7 @@ _As of 2026-12-03, from the code and the verification notes in [Coding](CODING.m
 | Account | Sign-in, My gallery, folders, QR sharing, account deletion | Code complete locally | Hosted deployment and live two-account verification |
 | Business | Workspaces, events, branding, custom domains | Code present | Hosted deployment and live verification; see [ADR 0001](adr/0001-workspace-tenancy.md) |
 | Capture | Template change after capture (photos move to the new template) | Built | None |
+| Core journey | Session persistence: photos and edits survive a refresh (IndexedDB, 7 days) | Built | Checked in Chrome only; Safari and Firefox storage limits untested |
 | Product | Edits surviving a refresh | Not built | Whether local persistence is needed |
 
 ## Template Selection System
@@ -75,7 +76,7 @@ The table describes proposed behavior, not a promise that every control or visua
 
 **Capture clips:** Each camera capture keeps the still photo and pairs it with a silent three-second capture clip recorded during the existing countdown, ending when the photo is taken. The clip belongs to that photo slot. Local uploads remain still-only. If recording is unsupported or fails, a successful still photo still fills its slot; the app explains that the clip is unavailable and offers a retake. One composition clip represents the whole finished template, including all of its image slots, and is offered for download alongside the existing PNG when at least one slot has a capture clip. Its slots play simultaneously for roughly three seconds; uploaded and photo-only slots remain still. The composition clip uses the same frame, filter, caption, and stickers as the PNG.
 
-**Further clip behavior:** Each camera capture clip is mirrored in playback and composition export to match its still photo. Replacing or removing a slot's photo also removes its capture clip. Available clips autoplay and loop by default, with one visible Pause/Play control for the motion shown on each screen. When reduced motion is requested, show stills until the person presses Play. Clips stay in the same temporary browser session as photos and are lost on refresh or close unless downloaded. If composition video export fails, keep the PNG download available and offer a separate video retry. Export also offers Share (the device's share sheet, with the PNG attached) where the browser supports sharing files, and Copy image (to the clipboard) where it supports image clipboard writes; each button appears only when it can work, and neither sends the image anywhere except to the app or place the person chooses. The PNG is rendered once when Export opens so these buttons can respond straight from the tap. Target current Chrome, Edge, and Firefox on desktop, Chrome on Android, and Safari on iPhone, with photo-only fallback when recording is unavailable. The video uses a browser-supported MP4 or WebM format with the matching filename extension, and is 720 px wide at the template aspect ratio at about 30 fps. Device verification remains **Open**.
+**Further clip behavior:** Each camera capture clip is mirrored in playback and composition export to match its still photo. Replacing or removing a slot's photo also removes its capture clip. Available clips autoplay and loop by default, with one visible Pause/Play control for the motion shown on each screen. When reduced motion is requested, show stills until the person presses Play. Clips are kept with their photos in the saved session (see Session persistence below) and are deleted with it. If composition video export fails, keep the PNG download available and offer a separate video retry. Export also offers Share (the device's share sheet, with the PNG attached) where the browser supports sharing files, and Copy image (to the clipboard) where it supports image clipboard writes; each button appears only when it can work, and neither sends the image anywhere except to the app or place the person chooses. The PNG is rendered once when Export opens so these buttons can respond straight from the tap. Target current Chrome, Edge, and Firefox on desktop, Chrome on Android, and Safari on iPhone, with photo-only fallback when recording is unavailable. The video uses a browser-supported MP4 or WebM format with the matching filename extension, and is 720 px wide at the template aspect ratio at about 30 fps. Device verification remains **Open**.
 
 If playback errors, stalls, or drops many frames, the preview shows stills and leaves Play available to try again. The captured clips and video export remain available; this fallback affects preview playback only.
 
@@ -94,7 +95,7 @@ Gallery and sharing depend on product and privacy decisions in [Architecture](AR
 ## Cross-cutting behavior
 
 - Uploads accept one batch at a time and decode sequentially. The selected slot at completion receives the first photo, using the latest slot state. Leaving the upload panel cancels the pending batch and releases its decoded photos. No files are sent to a server.
-- A session should make clear when its photos exist only in the browser and may be lost on refresh or close.
+- **Session persistence:** the in-progress session is kept on the device, in the browser's own storage and never on a server, so a refresh or a closed tab does not lose it. It is saved shortly after each change, restored on the next visit with a "Welcome back" notice (Continue, Start over, Dismiss), and deleted after 7 days, by Start over, or by Clear saved photos in the footer. A session with no photos is not kept. If the browser's storage is full or blocked, a notice says the photos will not survive a refresh. Only the latest session is kept, so two tabs overwrite each other. The footer, the Capture screen and the README say plainly that a copy is kept.
 - Camera permission denial, unavailable hardware, capture failure, and export failure need distinct user-facing states.
 - Controls should work with keyboard and touch; countdown status and errors need text equivalents.
 - Captured images and generated strips should not leave the device without an explicit user action.
@@ -108,7 +109,6 @@ Ephemora serves consumers (create, save to a personal gallery, share) and photob
 | Decision | Why it matters |
 | --- | --- |
 | Verification on real devices | Minimum versions are set (see [Supported browsers](#supported-browsers)), but capture clips, composition video, creative controls, custom-image export, Share and Copy image have not been checked on physical devices or in Safari and Firefox. |
-| Whether editing survives refresh | Determines if local persistence is needed. |
 
 ## Supported browsers
 

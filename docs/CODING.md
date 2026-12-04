@@ -65,6 +65,8 @@ The 2026-12-03 palette and dark-mode change (Refined Rosewood light palette, war
 
 Capture, Customize, Review, Export and the signed-in screens were not looked at in dark mode.
 
+The 2026-12-04 backlog work (auth session handling, template change after capture, undo/redo, session persistence, camera picker, share and copy, date stamp, counters) passed lint, build and all unit and component tests (365 at the end). Session persistence was also checked in Chrome against the real IndexedDB: two uploaded photos were saved (as PNG blobs), survived a reload, came back in order with Continue enabled, and Clear saved photos deleted the saved copy and the banner. The photos were synthetic images made in the page. Not checked in the browser: auth refresh against a real expired session, camera capture and the camera picker, Share on a phone, undo and redo by clicking, and persistence in Safari and Firefox, so storage limits there are untested.
+
 ## Change review
 
 A feature is ready for review when its acceptance criteria are demonstrable, relevant failures have recovery paths, keyboard and touch use have been considered, and the checks above pass. Leave unresolved product choices in the docs as **Open** rather than silently deciding them in code.
