@@ -7,7 +7,9 @@ import { Label } from '@/components/ui/label'
 import { JourneyActionBar, JourneyIntro } from '../layouts/JourneyLayout'
 import type { PhotoSession } from '../../features/camera/usePhotoSession'
 import { CompositionPreview } from '../../features/editor/CompositionPreview'
-import { EXPORT_WIDTH, FilterUnsupportedError, exportHeight, renderComposition } from '../../features/editor/renderComposition'
+import { FilterUnsupportedError, renderComposition } from '../../features/editor/renderComposition'
+import { ChoiceGroup } from '../../components/ui/ChoiceGroup'
+import { defaultExportOptions, describeExport, exportDimensions, exportFilename, optionsKey, sizeChoices, type ExportOptions, type ExportSize } from '../../features/export/exportOptions'
 import type { EditSession } from '../../features/editor/useEditSettings'
 import type { Template } from '../../features/templates/catalog'
 import { downloadBlob } from '../../features/export/downloadBlob'
@@ -44,17 +46,23 @@ export function ExportPage({ template, photos, edits, onBack, onStartOver, onLog
   const options = useSaveOptions()
   // The default is always My gallery; a chosen event that disappears (archived, access removed) falls back to it.
   const chosen = options.find((option) => option.id === destinationId) ?? options[0]
-  const filename = `ephemora-${template.id}.png`
+  // What the downloaded, shared or copied PNG looks like. Saving to the gallery always uses the standard size.
+  const [exportOptions, setExportOptions] = useState<ExportOptions>(defaultExportOptions)
+  const optionsId = optionsKey(exportOptions)
+  const dimensions = exportDimensions(template.aspect, exportOptions)
+  const filename = exportFilename(template.id, exportOptions)
 
   // Share and Copy need the image ready at the moment of the click: browsers (Safari especially) refuse to open the
-  // share sheet if the tap has to wait for rendering first. The image is made here once, on this device.
-  const [png, setPng] = useState<Blob | null>(null)
+  // share sheet if the tap has to wait for rendering first. The image is made here, on this device, and made again
+  // when the options change; an image made for other options is never offered.
+  const [prepared, setPrepared] = useState<{ id: string; blob: Blob } | null>(null)
+  const png = prepared?.id === optionsId ? prepared.blob : null
   const [shareMessage, setShareMessage] = useState('')
   useEffect(() => {
     let current = true
-    renderComposition(template, photos.slots, edits.settings).then((blob) => { if (current) setPng(blob) }, () => undefined)
+    renderComposition(template, photos.slots, edits.settings, exportOptions).then((blob) => { if (current) setPrepared({ id: optionsId, blob }) }, () => undefined)
     return () => { current = false }
-  }, [template, photos.slots, edits.settings])
+  }, [template, photos.slots, edits.settings, exportOptions, optionsId])
   const pngFile = useMemo(() => (png ? new File([png], filename, { type: 'image/png' }) : null), [png, filename])
   const canShare = pngFile !== null && canShareImage(pngFile)
   const canCopy = canCopyImage()
@@ -90,7 +98,7 @@ export function ExportPage({ template, photos, edits, onBack, onStartOver, onLog
   const download = async () => {
     setStatus('exporting')
     try {
-      const blob = await renderComposition(template, photos.slots, edits.settings)
+      const blob = await renderComposition(template, photos.slots, edits.settings, exportOptions)
       downloadBlob(blob, filename)
       setStatus('downloaded')
     } catch (error) {
@@ -148,10 +156,32 @@ export function ExportPage({ template, photos, edits, onBack, onStartOver, onLog
             <CardHeader>
               <CardTitle className="flex items-center gap-2"><LuDownload aria-hidden="true" className="size-4 text-primary" />Download</CardTitle>
               <CardDescription>
-                PNG · {EXPORT_WIDTH} × {exportHeight(template)} px · created in your browser.
+                {describeExport(dimensions, exportOptions)} · created in your browser.
+                {dimensions.capped && <><br />Reduced a little so your device can draw it.</>}
                 {photos.hasMotion && <><br />Video · up to {VIDEO_WIDTH} px wide · MP4 where your browser can make it, otherwise WebM.</>}
               </CardDescription>
             </CardHeader>
+            <div className="mb-4 flex flex-col gap-3">
+              <ChoiceGroup
+                legend="Image size"
+                name="export-size"
+                value={exportOptions.size}
+                choices={sizeChoices}
+                onChange={(id) => setExportOptions((current) => ({ ...current, size: id as ExportSize }))}
+              />
+              <label className="flex cursor-pointer items-start gap-2.5 text-sm">
+                <input
+                  type="checkbox"
+                  checked={exportOptions.transparent}
+                  onChange={(event) => setExportOptions((current) => ({ ...current, transparent: event.target.checked }))}
+                  className="mt-0.5 size-4 shrink-0 cursor-pointer accent-primary"
+                />
+                <span>
+                  <span className="font-medium text-foreground">Transparent background</span>
+                  <span className="block text-muted-foreground">Leaves out the frame colour and any custom background, so the photos can sit on anything. Applies to Download, Share and Copy.</span>
+                </span>
+              </label>
+            </div>
             <div className="flex flex-col gap-2">
               <Button size="lg" disabled={status === 'exporting'} onClick={download} className="w-full">
                 {status === 'downloaded' ? <LuCheck aria-hidden="true" /> : <LuImageDown aria-hidden="true" />}
