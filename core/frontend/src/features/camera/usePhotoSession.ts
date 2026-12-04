@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState } from 'react'
 import type { Template } from '../templates/catalog'
+import type { PhotoState } from '../session/sessionSnapshot'
 import { findTemplate } from '../templates/catalog'
 import { carryMessage, carryPhotos } from './carryPhotos'
 import { compositionSeconds } from './clipDuration'
@@ -68,6 +69,27 @@ export function usePhotoSession(template: Template) {
   const clipSeconds = clipSecondsStore[template.id] ?? Array.from({ length: template.photoCount }, () => null)
   const active = Math.min(activeRaw, template.photoCount - 1)
   const filled = slots.filter(Boolean).length
+
+  /** Everything the session holds, for saving it between visits (see features/session). */
+  const state = useMemo<PhotoState<string>>(
+    () => ({ slots: store, clips: clipStore, cameras: cameraStore, clipSeconds: clipSecondsStore, timers: timerStore, lastTimer, lastFilledId, cameraFacing }),
+    [store, clipStore, cameraStore, clipSecondsStore, timerStore, lastTimer, lastFilledId, cameraFacing],
+  )
+
+  /** Replaces the whole session with a restored one and selects the first empty slot of the template that is open. */
+  const hydrate = (next: PhotoState<string>, openTemplateId: string) => {
+    setStore(next.slots)
+    setClipStore(next.clips)
+    setCameraStore(next.cameras)
+    setClipSecondsStore(next.clipSeconds)
+    setTimerStore(next.timers)
+    setLastTimer(next.lastTimer)
+    setLastFilledId(next.lastFilledId)
+    setCameraFacing(next.cameraFacing)
+    setCarryNotice(null)
+    const empty = next.slots[openTemplateId]?.findIndex((slot) => slot === null) ?? -1
+    setActive(empty === -1 ? 0 : empty)
+  }
 
   const commit = (next: Slots, nextActive: number) => {
     setStore((s) => ({ ...s, [template.id]: next }))
@@ -203,6 +225,8 @@ export function usePhotoSession(template: Template) {
       setClipSecondsStore((s) => ({ ...s, [id]: restored.clips.map((clip) => (clip ? restored.timer : null)) }))
       setLastFilledId(id)
     },
+    state,
+    hydrate,
     carryOver,
     carryNotice,
     dismissCarryNotice: () => setCarryNotice(null),
