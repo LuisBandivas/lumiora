@@ -170,7 +170,7 @@ function App() {
                   }}
                 />
               ) : step === 'select' ? (
-                <ChooseLookPage selection={selection} onContinue={() => go(1)} />
+                <ChooseLookPage selection={selection} onContinue={() => { photos.carryOver(); go(1) }} />
               ) : step === 'source' ? (
                 <CapturePage
                   template={selection.template}

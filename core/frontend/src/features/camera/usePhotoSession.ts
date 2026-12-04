@@ -1,5 +1,7 @@
 import { useCallback, useMemo, useState } from 'react'
 import type { Template } from '../templates/catalog'
+import { findTemplate } from '../templates/catalog'
+import { carryMessage, carryPhotos } from './carryPhotos'
 import { compositionSeconds } from './clipDuration'
 
 /** A filled slot holds an object URL for a photo that exists only in this browser. */
@@ -37,7 +39,7 @@ export function placePhotos(slots: Slots, active: number, urls: string[]) {
 }
 
 // Photos are stored per template ID, so switching template neither loses photos nor mismatches
-// slot counts. How to migrate photos between templates remains an open decision (docs/FEATURES.md).
+// slot counts. carryOver() moves them to the new template when the person continues (docs/FEATURES.md).
 export function usePhotoSession(template: Template) {
   const [store, setStore] = useState<Record<string, Slots>>({})
   const [clipStore, setClipStore] = useState<Record<string, Slots>>({})
@@ -46,6 +48,9 @@ export function usePhotoSession(template: Template) {
   // The timer each clip was recorded with, per slot. The timer can change between photos.
   const [clipSecondsStore, setClipSecondsStore] = useState<Record<string, (TimerSeconds | null)[]>>({})
   const [lastTimer, setLastTimer] = useState<TimerSeconds>(3)
+  // The template that last held photos, so a change of template can bring them along (see carryOver).
+  const [lastFilledId, setLastFilledId] = useState<string | null>(null)
+  const [carryNotice, setCarryNotice] = useState<string | null>(null)
   const [cameraFacing, setCameraFacing] = useState<CameraFacing>('user')
   const rememberCameraFacing = useCallback((value: CameraFacing) => setCameraFacing(value), [])
   const [activeRaw, setActive] = useState(0)
@@ -67,6 +72,44 @@ export function usePhotoSession(template: Template) {
   const commit = (next: Slots, nextActive: number) => {
     setStore((s) => ({ ...s, [template.id]: next }))
     setActive(nextActive)
+    setLastFilledId((previous) => (next.some(Boolean) ? template.id : previous === template.id ? null : previous))
+  }
+
+  /**
+   * Called when the person continues with a template. If it has no photos yet and photos exist on the template they
+   * were using, those photos move across in order (see carryPhotos). Returns whether anything moved.
+   */
+  const carryOver = () => {
+    if (filled > 0 || !lastFilledId || lastFilledId === template.id) return false
+    const sourceTemplate = findTemplate(lastFilledId)
+    const sourcePhotos = store[lastFilledId]
+    if (!sourceTemplate || !sourcePhotos?.some(Boolean)) return false
+    const blank = <T,>(): (T | null)[] => Array.from({ length: sourceTemplate.photoCount }, () => null)
+    const result = carryPhotos(
+      {
+        photos: sourcePhotos,
+        clips: clipStore[lastFilledId] ?? blank<string>(),
+        cameras: cameraStore[lastFilledId] ?? blank<CameraFacing>(),
+        seconds: clipSecondsStore[lastFilledId] ?? blank<TimerSeconds>(),
+      },
+      template.photoCount,
+    )
+    const from = lastFilledId
+    setStore((s) => ({ ...s, [from]: result.remaining.photos, [template.id]: result.moved.photos }))
+    setClipStore((s) => ({ ...s, [from]: result.remaining.clips, [template.id]: result.moved.clips }))
+    setCameraStore((s) => ({ ...s, [from]: result.remaining.cameras, [template.id]: result.moved.cameras }))
+    setClipSecondsStore((s) => ({ ...s, [from]: result.remaining.seconds, [template.id]: result.moved.seconds }))
+    const nextEmpty = result.moved.photos.findIndex((photo) => photo === null)
+    setActive(nextEmpty === -1 ? 0 : nextEmpty)
+    setLastFilledId(template.id)
+    setCarryNotice(carryMessage({
+      movedCount: result.movedCount,
+      leftOutCount: result.leftOutCount,
+      targetSlots: template.photoCount,
+      sourceName: sourceTemplate.name,
+      targetName: template.name,
+    }))
+    return true
   }
 
   /** Fills the active slot first, then the remaining empty slots. Returns how many were placed. */
@@ -143,6 +186,8 @@ export function usePhotoSession(template: Template) {
     setCameraStore({})
     setClipSecondsStore({})
     setTimerStore({})
+    setLastFilledId(null)
+    setCarryNotice(null)
     setActive(0)
     setLastTimer(3)
     setCameraFacing('user')
@@ -156,7 +201,11 @@ export function usePhotoSession(template: Template) {
       setCameraStore((s) => ({ ...s, [id]: restored.cameras }))
       setTimerStore((s) => ({ ...s, [id]: restored.timer }))
       setClipSecondsStore((s) => ({ ...s, [id]: restored.clips.map((clip) => (clip ? restored.timer : null)) }))
+      setLastFilledId(id)
     },
+    carryOver,
+    carryNotice,
+    dismissCarryNotice: () => setCarryNotice(null),
     slots,
     clips,
     cameras,

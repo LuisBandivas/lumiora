@@ -41,6 +41,13 @@ export function CapturePage({ template, session, onBack, onContinue }: Props) {
         description={<>{templateSummary(template)}. Select a slot to retake or replace it.</>}
       />
 
+      {session.carryNotice && (
+        <div role="status" className="mx-auto mt-5 flex w-full max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 sm:px-6">
+          <p className="min-w-0 flex-1 rounded-xl border border-primary/25 bg-blush/60 px-4 py-2.5 text-sm text-foreground">{session.carryNotice}</p>
+          <Button variant="ghost" size="sm" onClick={session.dismissCarryNotice}>Dismiss</Button>
+        </div>
+      )}
+
       <div className="mx-auto mt-6 grid w-full max-w-6xl flex-1 gap-5 px-4 sm:px-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:items-start lg:gap-6">
         <div className="journey-card min-w-0">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
