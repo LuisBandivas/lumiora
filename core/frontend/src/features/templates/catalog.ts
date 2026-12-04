@@ -60,6 +60,10 @@ export const templates: Template[] = [
   define({ id: '2-cut', name: '2-cut strip', category: 'photostrips', photoCount: 2 }),
   define({ id: '3-cut', name: '3-cut strip', category: 'photostrips', photoCount: 3 }),
   define({ id: '4-cut', name: '4-cut strip', category: 'photostrips', photoCount: 4 }),
+  // Added 2026-12-04 from common photobooth formats: the long 2x8 "jumbo" strip, and wide strips for 6x4 prints.
+  define({ id: 'jumbo-strip', name: 'Jumbo strip', category: 'photostrips', photoCount: 5, layout: { padding: 6, gap: 2.5, captionHeight: 7 } }),
+  define({ id: 'wide-3', name: 'Wide 3-cut', category: 'photostrips', photoCount: 3, columns: 3, cellRatio: 0.8 }),
+  define({ id: 'wide-4', name: 'Wide 4-cut', category: 'photostrips', photoCount: 4, columns: 4, cellRatio: 0.62, layout: { padding: 4, gap: 2, captionHeight: 7 } }),
 
   define({ id: 'portrait', name: 'Portrait', category: 'single', photoCount: 1, cellRatio: 0.75, layout: { padding: 6, captionHeight: 10 } }),
   define({ id: 'square', name: 'Square', category: 'single', photoCount: 1, cellRatio: 1, layout: { padding: 6, captionHeight: 10 } }),
@@ -74,6 +78,9 @@ export const templates: Template[] = [
     filterId: 'vintage',
   }),
   define({ id: 'postcard', name: 'Postcard', category: 'single', photoCount: 1, cellRatio: 1.5, layout: { padding: 4, captionHeight: 9 } }),
+  define({ id: 'landscape', name: 'Landscape', category: 'single', photoCount: 1, cellRatio: 4 / 3, layout: { padding: 5, captionHeight: 9 } }),
+  define({ id: 'widescreen', name: 'Widescreen', category: 'single', photoCount: 1, cellRatio: 16 / 9, layout: { padding: 4, captionHeight: 8 } }),
+  define({ id: 'story', name: 'Story', category: 'single', photoCount: 1, cellRatio: 9 / 16, layout: { padding: 5, captionHeight: 8 } }),
 
   define({ id: 'minimal-white', name: 'Minimal white', category: 'frames', photoCount: 3, layout: { padding: 7, gap: 4 } }),
   define({ id: 'film-noir', name: 'Film noir', category: 'frames', photoCount: 3, frameId: 'black', filterId: 'mono' }),
@@ -81,6 +88,12 @@ export const templates: Template[] = [
   define({ id: 'retro-grid', name: 'Retro grid', category: 'frames', photoCount: 4, columns: 2, cellRatio: 1, frameId: 'cream', filterId: 'vintage' }),
   define({ id: 'sky-quad', name: 'Sky quad', category: 'frames', photoCount: 4, columns: 2, cellRatio: 1, frameId: 'sky', layout: { padding: 6, gap: 4 } }),
   define({ id: 'sage-pair', name: 'Sage pair', category: 'frames', photoCount: 2, columns: 2, cellRatio: 0.8, frameId: 'sage', filterId: 'warm', layout: { padding: 6, captionHeight: 12 } }),
+  define({ id: 'instant-duo', name: 'Instant duo', category: 'frames', photoCount: 2, cellRatio: 1, frameId: 'cream', filterId: 'faded', layout: { padding: 7, gap: 4, captionHeight: 18, captionFont: 7 } }),
+  define({ id: 'postcard-duo', name: 'Postcard duo', category: 'frames', photoCount: 2, cellRatio: 1.5, layout: { padding: 4, gap: 3, captionHeight: 9 } }),
+  define({ id: 'side-by-side', name: 'Side by side', category: 'frames', photoCount: 2, columns: 2, cellRatio: 4 / 3, frameId: 'butter', filterId: 'golden' }),
+  define({ id: 'memory-strip', name: 'Memory strip', category: 'frames', photoCount: 3, frameId: 'terracotta', filterId: 'matte', layout: { padding: 6, captionHeight: 16, captionFont: 6 } }),
+  define({ id: 'contact-sheet', name: 'Contact sheet', category: 'frames', photoCount: 6, columns: 3, cellRatio: 1, frameId: 'midnight', filterId: 'silver', layout: { gap: 2 } }),
+  define({ id: 'nine-up', name: 'Nine-up', category: 'frames', photoCount: 9, columns: 3, cellRatio: 1, frameId: 'lilac', filterId: 'bright', layout: { gap: 2 } }),
 
   define({ id: 'blank-1', name: 'Blank · 1 photo', category: 'create', photoCount: 1, cellRatio: 1 }),
   define({ id: 'blank-2', name: 'Blank · 2 photos', category: 'create', photoCount: 2, columns: 2, cellRatio: 1 }),

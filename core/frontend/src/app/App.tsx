@@ -17,9 +17,13 @@ import { ExportPage } from './pages/ExportPage'
 import { LandingPage } from './pages/LandingPage'
 import { GalleryPage } from './pages/GalleryPage'
 import { SharedGalleryPage } from './pages/SharedGalleryPage'
+import { LegalPage } from './pages/LegalPage'
 import { usePhotoSession } from '../features/camera/usePhotoSession'
-import { useEditSettings } from '../features/editor/useEditSettings'
-import { useTemplateSelection } from '../features/templates/useTemplateSelection'
+import { defaultEdits, useEditSettings } from '../features/editor/useEditSettings'
+import { hasPhotos } from '../features/session/sessionSnapshot'
+import { useSessionPersistence } from '../features/session/useSessionPersistence'
+import { SessionBanner } from './layouts/SessionBanner'
+import { namesATemplate, useTemplateSelection } from '../features/templates/useTemplateSelection'
 import { LoginScreen } from '../features/auth/LoginScreen'
 import { preserveExport, restoreExport, RETURN_MARKER } from '../features/gallery/pendingExport'
 import { findTemplate } from '../features/templates/catalog'
@@ -41,6 +45,32 @@ function App() {
   const photos = usePhotoSession(selection.template)
   const edits = useEditSettings()
   const previousStep = useRef<AppStep>('home')
+
+  // The in-progress session is kept on this device so a refresh does not lose the photos (see features/session).
+  // When the person is coming back from sign-in, that return flow restores the session itself.
+  const persistence = useSessionPersistence({
+    photos: photos.state,
+    edits: edits.settings,
+    templateId: selection.template.id,
+    skipRestore: sessionStorage.getItem(RETURN_MARKER) === '1',
+    onRestore: (restored) => {
+      const template = findTemplate(restored.templateId)
+      if (!template) return
+      // A link that names a template wins; the restored photos then follow it when the person continues (carryOver).
+      const open = namesATemplate(window.location.search) ? selection.template : template
+      if (open.id !== selection.template.id) selection.restoreTemplate(open)
+      photos.hydrate(restored.photos, open.id)
+      edits.restore(restored.edits)
+    },
+  })
+
+  /** Empties the session everywhere: the screen, the edits and the copy kept on this device. */
+  const startOver = () => {
+    photos.clearAll()
+    edits.restore(defaultEdits)
+    void persistence.clear()
+    persistence.dismissRestored()
+  }
 
   useEffect(() => {
     if (resumedInvite) window.history.replaceState(null, '', `/invite/${resumedInvite}`)
@@ -90,6 +120,11 @@ function App() {
     window.scrollTo(0, 0)
   }, [step])
 
+  const openLegal = (document: 'terms' | 'privacy') => {
+    window.history.pushState(null, '', `/${document}`)
+    setStep(document)
+  }
+
   const index = isOutsideJourney(step) ? 0 : stepIndex(step)
   const go =(delta: number) => setStep(steps[index + delta].id)
 
@@ -117,6 +152,18 @@ function App() {
             setStep('home')
           }}
         />
+        <SessionBanner
+          restoredAt={persistence.restoredAt}
+          problem={persistence.problem}
+          inJourney={!isOutsideJourney(step)}
+          onContinue={() => {
+            window.history.pushState(null, '', `/create?category=${selection.template.category}&template=${selection.template.id}`)
+            persistence.dismissRestored()
+            setStep('source')
+          }}
+          onStartOver={startOver}
+          onDismiss={persistence.dismissRestored}
+        />
         {!isOutsideJourney(step) && <StepIndicator current={step} onNavigate={setStep} />}
         {/* overflow-x-clip, not hidden: hidden makes main a scroll container and breaks sticky bars. */}
         <main id="main-content" tabIndex={-1} className="flex flex-1 flex-col overflow-x-clip">
@@ -130,7 +177,16 @@ function App() {
               exit={{ opacity: 0, y: -12 }}
               transition={{ duration: 0.2, ease: 'easeOut' }}
             >
-              {step === 'share' ? <SharedGalleryPage token={window.location.pathname.slice('/share/'.length)} /> : step === 'invite' ? (
+              {step === 'share' ? <SharedGalleryPage token={window.location.pathname.slice('/share/'.length)} /> : step === 'terms' || step === 'privacy' ? (
+                <LegalPage
+                  document={step}
+                  onOpen={openLegal}
+                  onHome={() => {
+                    window.history.pushState(null, '', '/')
+                    setStep('home')
+                  }}
+                />
+              ) : step === 'invite' ? (
                 <InvitePage
                   token={resumedInvite ?? window.location.pathname.slice('/invite/'.length)}
                   onLogin={() => setAuthMode('login')}
@@ -170,7 +226,7 @@ function App() {
                   }}
                 />
               ) : step === 'select' ? (
-                <ChooseLookPage selection={selection} onContinue={() => go(1)} />
+                <ChooseLookPage selection={selection} onContinue={() => { photos.carryOver(); go(1) }} />
               ) : step === 'source' ? (
                 <CapturePage
                   template={selection.template}
@@ -202,8 +258,7 @@ function App() {
                   onBack={() => go(-1)}
                   onLogin={() => setAuthMode('login')}
                   onStartOver={() => {
-                    photos.clearAll()
-                    edits.reset()
+                    startOver()
                     setStep('select')
                   }}
                 />
@@ -211,7 +266,7 @@ function App() {
             </motion.div>
           </AnimatePresence>
         </main>
-        <AppFooter />
+        <AppFooter hasSavedPhotos={hasPhotos(photos.state)} onClearSaved={startOver} onLegal={openLegal} />
         {authMode && (
           <LoginScreen
             mode={authMode}

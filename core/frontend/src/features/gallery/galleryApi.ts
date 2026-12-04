@@ -1,4 +1,5 @@
 import { supabase } from '../auth/supabaseClient'
+import { expectSignOut } from '../auth/sessionEvents'
 import { createSignedUrlCache } from './signedUrlCache'
 
 export const MAX_SAVED_CREATIONS = 25
@@ -112,6 +113,7 @@ export async function functionErrorMessage(error: { message: string; context?: u
 export async function deleteMyAccount() {
   const { error } = await client().functions.invoke('delete-account', { method: 'POST' })
   if (error) throw new Error(await functionErrorMessage(error))
+  expectSignOut() // The person asked for this, so the app should not say "your session ended".
   await client().auth.signOut({ scope: 'local' })
 }
 

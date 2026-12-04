@@ -1,6 +1,18 @@
 import { describe, expect, it } from 'vitest'
 import { templatesIn } from './catalog'
-import { pickSurprise, resolveSelection, selectionUrl } from './useTemplateSelection'
+import { namesATemplate, pickSurprise, resolveSelection, selectionUrl } from './useTemplateSelection'
+
+describe('namesATemplate', () => {
+  it('is true when the address picks a template, so a saved session leaves the choice alone', () => {
+    expect(namesATemplate('?category=frames&template=contact-sheet')).toBe(true)
+    expect(namesATemplate('?template=2-cut')).toBe(true)
+  })
+
+  it('is false for a bare address or one with only a category', () => {
+    expect(namesATemplate('')).toBe(false)
+    expect(namesATemplate('?category=frames')).toBe(false)
+  })
+})
 
 describe('pickSurprise', () => {
   const frames = templatesIn('frames')
@@ -18,8 +30,11 @@ describe('pickSurprise', () => {
   })
 
   it('can reach every other template', () => {
-    const reached = new Set([0, 0.25, 0.5, 0.75, 0.99].map((roll) => pickSurprise(frames, frames[0].id, () => roll)?.id))
-    expect(reached.size).toBe(frames.length - 1)
+    // One roll in the middle of each of the (length - 1) equal slices of 0..1 must land on a different template.
+    const others = frames.length - 1
+    const rolls = Array.from({ length: others }, (_, i) => (i + 0.5) / others)
+    const reached = new Set(rolls.map((roll) => pickSurprise(frames, frames[0].id, () => roll)?.id))
+    expect(reached.size).toBe(others)
   })
 
   it('returns the only template when there is nothing else, and nothing for an empty list', () => {

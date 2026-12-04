@@ -40,4 +40,4 @@ Events and event galleries with workspace-based Storage paths (including Storage
 
 ## 10. Product decisions still open
 
-Kiosk or PIN mode; guest accounts and PIN-protected galleries; plans and pricing; badge-removal rule; template catalog sign-off; PNG format and dimensions; edit persistence across refresh; template change after capture; the "Surprise me" scope.
+Kiosk or PIN mode; guest accounts and PIN-protected galleries; plans and pricing; badge-removal rule; edit persistence across refresh. (Settled 2026-12-03 and 2026-12-04: template catalog sign-off, PNG format and dimensions, template change after capture, the "Surprise me" scope; see FEATURES.md.)

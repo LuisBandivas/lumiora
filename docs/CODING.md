@@ -42,7 +42,7 @@ npm test
 
 There is no automated browser test in the repository. The camera, upload, drag, export and responsive behavior were checked once by hand-driving Edge with Playwright and a fake camera (26 steps across the whole journey on desktop and a 390 px phone, including a real PNG download compared with the preview). That script is not committed. Adding browser automation to the project is still **Open**; until then, repeat that pass in a real browser after changes to capture, the editor or export.
 
-The 2026-11-20 browser pass used headless Edge and a temporary local Playwright script. All 18 templates fit at 320, 768 and 1280 px with their aspect ratios preserved. It also verified wide-template Customize/Review/Export layouts at those widths, heading focus, tab navigation, keyboard decoration selection/movement/deletion, upload placement after slot changes, cancellation and URL cleanup during decoding, fake-camera capture and a successful PNG download. Mobile screenshots were inspected. Safari, Firefox, physical-camera behavior and touch dragging were not rechecked in this pass.
+The 2026-11-20 browser pass used headless Edge and a temporary local Playwright script. All 18 templates of that time fit at 320, 768 and 1280 px with their aspect ratios preserved. It also verified wide-template Customize/Review/Export layouts at those widths, heading focus, tab navigation, keyboard decoration selection/movement/deletion, upload placement after slot changes, cancellation and URL cleanup during decoding, fake-camera capture and a successful PNG download. Mobile screenshots were inspected. Safari, Firefox, physical-camera behavior and touch dragging were not rechecked in this pass.
 
 The 2026-12-03 UI refresh (shadcn/ui adoption, brand system and journey layouts) passed lint, build and all 270 tests, followed by a Chrome pass at 1874 px and in a 390 × 780 px frame. The Chrome profile's default font size was 12 px, so 16 px was forced on the page for review screenshots. The pass checked:
 
@@ -64,6 +64,10 @@ The 2026-12-03 palette and dark-mode change (Refined Rosewood light palette, war
 - The phone menu, in a 390 px frame, shows "Theme: Dark".
 
 Capture, Customize, Review, Export and the signed-in screens were not looked at in dark mode.
+
+The 2026-12-04 backlog work (auth session handling, template change after capture, undo/redo, session persistence, camera picker, share and copy, date stamp, counters) passed lint, build and all unit and component tests (365 at the end). Session persistence was also checked in Chrome against the real IndexedDB: two uploaded photos were saved (as PNG blobs), survived a reload, came back in order with Continue enabled, and Clear saved photos deleted the saved copy and the banner. The photos were synthetic images made in the page. Not checked in the browser: auth refresh against a real expired session, camera capture and the camera picker, Share on a phone, undo and redo by clicking, and persistence in Safari and Firefox, so storage limits there are untested.
+
+The later 2026-12-04 work (burst capture, export options, 12 filters, 12 stickers, 13 layouts, the Terms and Privacy draft) passed lint, build and all 422 unit and component tests. In Chrome it was checked that: the generated PNGs have the expected sizes, filenames and transparent corners for every export option (the download click was intercepted, so no file was saved); a Noir contact-sheet PNG has all six photos grey on the Midnight frame; the sticker and filter sheets were inspected by eye, which found and fixed three faults (note and bow winding, Cool and Dusk hue shift, Terracotta contrast); the new layouts show correctly in Choose look; and the legal pages, footer links and the sign-up agreement checkbox work. Not checked in the browser: burst capture and the camera picker (they need a physical camera), Share and Copy on a phone, and anything in Safari or Firefox.
 
 ## Change review
 

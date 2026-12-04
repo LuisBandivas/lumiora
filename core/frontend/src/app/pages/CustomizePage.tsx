@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { LuPalette, LuRotateCcw, LuSticker, LuType } from 'react-icons/lu'
+import { useEffect, useState } from 'react'
+import { LuPalette, LuRedo2, LuRotateCcw, LuSticker, LuType, LuUndo2 } from 'react-icons/lu'
 import { Button } from '@/components/ui/button'
 import { Card, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -49,12 +49,27 @@ const frameChoices = framePresets.map((f) => ({
 const filterChoices = filterPresets.map((f) => ({ id: f.id, label: f.label }))
 
 export function CustomizePage({ template, photos, edits, onBack, onContinue }: Props) {
-  const { settings, update, reset, isDefault } = edits
+  const { settings, update, reset, isDefault, undo, redo, canUndo, canRedo } = edits
   // Which item is selected and which tab is open are temporary UI state, apart from the edit data.
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [panel, setPanel] = useState<Panel>('look')
   const resolved = resolveEdits(settings, template)
   const selected = settings.overlays.find((o) => o.id === selectedId)
+
+  // Ctrl/Cmd+Z undoes and Ctrl/Cmd+Shift+Z (or Ctrl+Y) redoes, except while a text field has focus: there the
+  // browser's own text undo should win, or typing a caption would be undone a letter at a time by the wrong control.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (!(event.ctrlKey || event.metaKey) || event.altKey) return
+      const target = event.target
+      if (target instanceof HTMLElement && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))) return
+      const key = event.key.toLowerCase()
+      if (key === 'z' && !event.shiftKey) { event.preventDefault(); undo() }
+      else if ((key === 'z' && event.shiftKey) || key === 'y') { event.preventDefault(); redo() }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [undo, redo])
 
   // Selecting an item on the preview opens its controls, even if another tab was showing.
   const selectItem = (id: string | null) => {
@@ -77,19 +92,27 @@ export function CustomizePage({ template, photos, edits, onBack, onContinue }: P
         className="pt-4"
         description={<span className="hidden sm:inline">Start from the {template.name} look, then change the frame, filter, caption, stickers and text. Your photos are not changed.</span>}
         aside={
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => {
-              reset()
-              setSelectedId(null)
-            }}
-            disabled={isDefault}
-            className="hidden scroll-mt-4 md:inline-flex"
-          >
-            <LuRotateCcw aria-hidden="true" />
-            Reset edits
-          </Button>
+          <div className="flex items-center gap-1">
+            <Button variant="ghost" size="icon-sm" onClick={undo} disabled={!canUndo} aria-label="Undo" aria-keyshortcuts="Control+Z Meta+Z" title="Undo (Ctrl+Z)">
+              <LuUndo2 aria-hidden="true" />
+            </Button>
+            <Button variant="ghost" size="icon-sm" onClick={redo} disabled={!canRedo} aria-label="Redo" aria-keyshortcuts="Control+Shift+Z Control+Y Meta+Shift+Z" title="Redo (Ctrl+Shift+Z)">
+              <LuRedo2 aria-hidden="true" />
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                reset()
+                setSelectedId(null)
+              }}
+              disabled={isDefault}
+              className="hidden scroll-mt-4 md:inline-flex"
+            >
+              <LuRotateCcw aria-hidden="true" />
+              Reset edits
+            </Button>
+          </div>
         }
       />
 

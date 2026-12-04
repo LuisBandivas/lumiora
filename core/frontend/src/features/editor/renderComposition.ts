@@ -1,9 +1,9 @@
 import type { Template } from '../templates/catalog'
 import { drawCompositionFrame } from './drawCompositionFrame'
+import { defaultExportOptions, exportDimensions, STANDARD_WIDTH, type ExportOptions } from '../export/exportOptions'
 import { resolveEdits, type EditSettings } from './useEditSettings'
 
-export const EXPORT_WIDTH = 1200
-export const exportHeight = (template: Template) => Math.round(EXPORT_WIDTH / template.aspect)
+export const EXPORT_WIDTH = STANDARD_WIDTH
 
 export class FilterUnsupportedError extends Error {
   constructor(label: string) {
@@ -45,12 +45,14 @@ export async function loadEditImages(edits: EditSettings) {
   return new Map(images)
 }
 
-/** Renders the composition to a PNG from the original photos and edit choices. */
-export async function renderComposition(template: Template, slots: (string | null)[], edits: EditSettings): Promise<Blob> {
+/**
+ * Renders the composition to a PNG from the original photos and edit choices. The default is the standard
+ * 1200 px wide image; `options` picks a larger size, a print sheet, or a transparent background.
+ */
+export async function renderComposition(template: Template, slots: (string | null)[], edits: EditSettings, options: ExportOptions = defaultExportOptions): Promise<Blob> {
   await document.fonts.ready
   assertCanvasFilter(template, edits)
-  const width = EXPORT_WIDTH
-  const height = exportHeight(template)
+  const { width, height, placement } = exportDimensions(template.aspect, options)
   const canvas = document.createElement('canvas')
   canvas.width = width
   canvas.height = height
@@ -58,7 +60,14 @@ export async function renderComposition(template: Template, slots: (string | nul
   if (!context) throw new Error('Canvas is unavailable')
   const images = await Promise.all(slots.map((url) => (url ? loadImage(url) : null)))
   const editImages = await loadEditImages(edits)
-  drawCompositionFrame(context, template, images, edits, width, height, [], editImages)
+  const onSheet = placement.width !== width || placement.height !== height
+  if (onSheet && !options.transparent) {
+    // A print sheet is wider or taller than the composition; the margin takes the frame's own colour.
+    context.fillStyle = resolveEdits(edits, template).frame.background
+    context.fillRect(0, 0, width, height)
+  }
+  context.translate(placement.x, placement.y)
+  drawCompositionFrame(context, template, images, edits, placement.width, placement.height, [], editImages, { transparent: options.transparent })
   return new Promise((resolve, reject) => {
     canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('Could not encode the image'))), 'image/png')
   })

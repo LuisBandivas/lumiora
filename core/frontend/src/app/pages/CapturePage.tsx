@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { LuCamera, LuPause, LuPlay, LuTimer, LuUpload } from 'react-icons/lu'
+import { LuCamera, LuChevronLeft, LuChevronRight, LuPause, LuPlay, LuRotateCcw, LuTimer, LuUpload } from 'react-icons/lu'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { SegmentedTabs } from '@/components/ui/segmented-tabs'
@@ -10,6 +10,7 @@ import { SlotStrip } from '../../features/camera/SlotStrip'
 import { UploadPanel } from '../../features/camera/UploadPanel'
 import type { PhotoSession } from '../../features/camera/usePhotoSession'
 import { useMotionPlayback } from '../../features/camera/useMotionPlayback'
+import { ConfirmDialog } from '../../features/gallery/Dialogs'
 import { ContinueButton, JourneyActionBar, JourneyIntro } from '../layouts/JourneyLayout'
 
 type Source = 'camera' | 'upload'
@@ -28,6 +29,7 @@ const sources = [
 
 export function CapturePage({ template, session, onBack, onContinue }: Props) {
   const [source, setSource] = useState<Source>('camera')
+  const [confirmingRetake, setConfirmingRetake] = useState(false)
   const playback = useMotionPlayback()
   const targetLabel = `photo ${session.active + 1}`
   const remaining = template.photoCount - session.filled
@@ -40,6 +42,13 @@ export function CapturePage({ template, session, onBack, onContinue }: Props) {
         title="Capture or upload"
         description={<>{templateSummary(template)}. Select a slot to retake or replace it.</>}
       />
+
+      {session.carryNotice && (
+        <div role="status" className="mx-auto mt-5 flex w-full max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 sm:px-6">
+          <p className="min-w-0 flex-1 rounded-xl border border-primary/25 bg-blush/60 px-4 py-2.5 text-sm text-foreground">{session.carryNotice}</p>
+          <Button variant="ghost" size="sm" onClick={session.dismissCarryNotice}>Dismiss</Button>
+        </div>
+      )}
 
       <div className="mx-auto mt-6 grid w-full max-w-6xl flex-1 gap-5 px-4 sm:px-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:items-start lg:gap-6">
         <div className="journey-card min-w-0">
@@ -77,6 +86,7 @@ export function CapturePage({ template, session, onBack, onContinue }: Props) {
             {source === 'camera' ? (
               <CameraPanel
                 targetLabel={targetLabel}
+                remaining={remaining}
                 timer={session.timer}
                 facing={session.cameraFacing}
                 onFacingChange={session.setCameraFacing}
@@ -102,6 +112,31 @@ export function CapturePage({ template, session, onBack, onContinue }: Props) {
             ))}
           </div>
           <SlotStrip template={template} session={session} playing={playback.playing} onPlaybackFailure={playback.fail} />
+          {session.filled > 0 && (
+            <div role="group" aria-label="Arrange photos" className="flex flex-wrap items-center justify-center gap-2">
+              <Button
+                variant="secondary"
+                size="sm"
+                disabled={!session.slots[session.active] || session.active === 0}
+                onClick={() => session.swap(session.active, session.active - 1)}
+                aria-label={`Move photo ${session.active + 1} earlier`}
+              >
+                <LuChevronLeft aria-hidden="true" />Earlier
+              </Button>
+              <Button
+                variant="secondary"
+                size="sm"
+                disabled={!session.slots[session.active] || session.active === template.photoCount - 1}
+                onClick={() => session.swap(session.active, session.active + 1)}
+                aria-label={`Move photo ${session.active + 1} later`}
+              >
+                Later<LuChevronRight aria-hidden="true" />
+              </Button>
+              <Button variant="ghost" size="sm" onClick={() => setConfirmingRetake(true)}>
+                <LuRotateCcw aria-hidden="true" />Retake all
+              </Button>
+            </div>
+          )}
           {session.hasMotion && (
             <Button variant="secondary" size="sm" onClick={playback.toggle}>
               {playback.playing ? <LuPause aria-hidden="true" /> : <LuPlay aria-hidden="true" />}
@@ -113,9 +148,19 @@ export function CapturePage({ template, session, onBack, onContinue }: Props) {
       </div>
 
       <p className="mx-auto mt-4 w-full max-w-6xl px-4 text-sm text-muted-foreground sm:px-6 md:hidden">
-        Photos and clips stay in this browser tab and are lost if you refresh or close it.
+        Photos stay on this device, and a copy is kept so a refresh does not lose them.
       </p>
-      <JourneyActionBar onBack={onBack} backLabel="Back to Choose look" note="Photos and clips stay in this browser tab and are lost if you refresh or close it.">
+      {confirmingRetake && (
+        <ConfirmDialog
+          title="Retake all photos?"
+          description={`This removes ${session.filled === 1 ? 'your photo' : `all ${session.filled} photos`} (and their clips) from ${template.name} so you can take them again. This cannot be undone.`}
+          confirmLabel="Remove and retake"
+          danger
+          onConfirm={() => { session.retakeAll(); setConfirmingRetake(false) }}
+          onClose={() => setConfirmingRetake(false)}
+        />
+      )}
+      <JourneyActionBar onBack={onBack} backLabel="Back to Choose look" note="Photos stay on this device, and a copy is kept so a refresh does not lose them.">
         <ContinueButton disabled={!session.complete} onClick={onContinue}>
           {session.complete ? 'Continue' : `Add ${remaining} more ${remaining === 1 ? 'photo' : 'photos'} to continue`}
         </ContinueButton>

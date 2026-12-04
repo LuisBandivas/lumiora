@@ -40,12 +40,15 @@ function drawOverlay(context: CanvasRenderingContext2D, item: OverlayItem, width
 }
 
 /** One frame of both PNG and video export, using the same geometry and edits. */
-export function drawCompositionFrame(context: CanvasRenderingContext2D, template: Template, sources: FrameSource[], edits: EditSettings, width: number, height: number, cameras: (CameraFacing | null)[] = [], editImages = new Map<string, HTMLImageElement>()) {
+export function drawCompositionFrame(context: CanvasRenderingContext2D, template: Template, sources: FrameSource[], edits: EditSettings, width: number, height: number, cameras: (CameraFacing | null)[] = [], editImages = new Map<string, HTMLImageElement>(), options: { transparent?: boolean } = {}) {
   const { frame, filter, caption, overlays } = resolveEdits(edits, template)
   context.filter = 'none'
-  context.fillStyle = frame.background
-  context.fillRect(0, 0, width, height)
-  if (edits.backgroundUrl) {
+  // A transparent export leaves out the frame colour and the custom background; the photos, caption and stickers stay.
+  if (!options.transparent) {
+    context.fillStyle = frame.background
+    context.fillRect(0, 0, width, height)
+  }
+  if (edits.backgroundUrl && !options.transparent) {
     const image = editImages.get(edits.backgroundUrl)
     if (image) {
       const scale = Math.max(width / image.naturalWidth, height / image.naturalHeight)

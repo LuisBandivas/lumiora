@@ -9,6 +9,7 @@
 | [Architecture](ARCHITECTURE.md) | System boundaries, data flow, privacy, later services |
 | [Frontend](FRONTEND.md) | Frontend modules, state, browser APIs, rendering |
 | [Coding](CODING.md) | AI-assisted workflow, conventions, testing and checks |
+| [Legal review](legal-review.md) | The draft Terms and Privacy pages: what the owner must fill in and confirm before publishing |
 
 ## Status vocabulary
 
