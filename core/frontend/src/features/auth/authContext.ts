@@ -5,6 +5,9 @@ export interface AuthContextValue {
   user: User | null
   loading: boolean
   configured: boolean
+  /** Set when the person was signed out without asking (an ended or revoked session); null otherwise. */
+  sessionNotice: string | null
+  dismissSessionNotice: () => void
   signInWithGoogle: () => Promise<void>
   signInWithPassword: (email: string, password: string) => Promise<void>
   signUp: (details: { email: string; password: string; firstName: string; lastName: string; username: string }) => Promise<boolean>

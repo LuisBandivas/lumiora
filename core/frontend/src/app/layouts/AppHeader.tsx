@@ -15,7 +15,7 @@ interface Props {
 }
 
 export function AppHeader({ onHome, isHome = false, onTemplates, onLogin, onGallery, onBusiness }: Props) {
-  const { user, signOut } = useAuth()
+  const { user, signOut, sessionNotice, dismissSessionNotice } = useAuth()
   const [authNotice, setAuthNotice] = useState('')
   const [menuOpen, setMenuOpen] = useState(false)
   const close = () => setMenuOpen(false)
@@ -82,6 +82,15 @@ export function AppHeader({ onHome, isHome = false, onTemplates, onLogin, onGall
           </div>
         </div>
       </div>
+      {sessionNotice && (
+        <div role="status" className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-border bg-blush px-4 py-2.5 text-sm text-foreground sm:px-6 lg:px-10">
+          <p className="min-w-0 flex-1">{sessionNotice}</p>
+          <span className="flex shrink-0 gap-2">
+            {onLogin && <Button size="sm" onClick={() => { dismissSessionNotice(); onLogin() }}>Sign in</Button>}
+            <Button size="sm" variant="ghost" onClick={dismissSessionNotice}>Dismiss</Button>
+          </span>
+        </div>
+      )}
       {authNotice && <p role="status" className="px-4 pb-2 text-right text-xs text-muted-foreground sm:px-6 lg:px-10">{authNotice}</p>}
     </header>
   )
