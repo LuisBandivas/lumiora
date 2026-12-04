@@ -86,6 +86,7 @@ export function CapturePage({ template, session, onBack, onContinue }: Props) {
             {source === 'camera' ? (
               <CameraPanel
                 targetLabel={targetLabel}
+                remaining={remaining}
                 timer={session.timer}
                 facing={session.cameraFacing}
                 onFacingChange={session.setCameraFacing}

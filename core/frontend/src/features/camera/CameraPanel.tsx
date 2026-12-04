@@ -4,15 +4,18 @@ import { captureFrame } from './captureFrame'
 import { useCamera } from './useCamera'
 import { playableClipUrl, startClip } from './recordClip'
 import type { CameraFacing, TimerSeconds } from './usePhotoSession'
-import { LuAperture, LuCamera, LuCameraOff } from 'react-icons/lu'
+import { LuAperture, LuCamera, LuCameraOff, LuRepeat, LuSquare } from 'react-icons/lu'
 import { Button } from '@/components/ui/button'
 import { NativeSelect } from '@/components/ui/input'
+import { useBurst } from './useBurst'
 
-// Capture clips cover the full three-second countdown.
+// A capture clip lasts as long as the countdown it was recorded during.
 
 interface Props {
   /** Which slot the next photo goes to, e.g. "photo 2". */
   targetLabel: string
+  /** How many photo slots are still empty; "Take all" is offered when there are at least two. */
+  remaining: number
   timer: TimerSeconds
   facing: CameraFacing
   onFacingChange: (facing: CameraFacing) => void
@@ -21,8 +24,14 @@ interface Props {
   onUseUpload: () => void
 }
 
-export function CameraPanel({ targetLabel, timer, facing: initialFacing, onFacingChange, onCapture, onUseUpload }: Props) {
+export function CameraPanel({ targetLabel, remaining, timer, facing: initialFacing, onFacingChange, onCapture, onUseUpload }: Props) {
   const { videoRef, state, facing, choices, deviceId, start, stop } = useCamera(initialFacing, onFacingChange)
+  const remainingRef = useRef(remaining)
+  useEffect(() => { remainingRef.current = remaining })
+  // "Take all" repeats the ordinary shot for every empty slot, with a short pause between shots.
+  const beginShotRef = useRef<() => void>(() => undefined)
+  const burst = useBurst({ remaining, onNext: () => beginShotRef.current() })
+  const { shotDone } = burst
   const [count, setCount] = useState<number | null>(null)
   const [capturing, setCapturing] = useState(false)
   const [captureError, setCaptureError] = useState(false)
@@ -55,12 +64,15 @@ export function CameraPanel({ targetLabel, timer, facing: initialFacing, onFacin
       onCaptureRef.current(photoUrl, clipUrl, facing, shotSecondsRef.current)
       setClipError(!clipUrl)
       setCaptureError(false)
+      // A photo without a clip is still a good photo, so the burst carries on.
+      shotDone(true, remainingRef.current > 1)
     } catch {
       setCaptureError(true)
+      shotDone(false, false)
     } finally {
       setCapturing(false)
     }
-  }, [videoRef, facing])
+  }, [videoRef, facing, shotDone])
 
   useEffect(() => {
     if (count === null) return
@@ -75,20 +87,47 @@ export function CameraPanel({ targetLabel, timer, facing: initialFacing, onFacin
     return () => clearTimeout(id)
   }, [count, shoot])
 
+  /** One ordinary shot: start recording the clip, then count down (or shoot at once with the timer off). */
+  const beginShot = useCallback(() => {
+    const stream = videoRef.current?.srcObject
+    shotSecondsRef.current = timer
+    try {
+      recordingRef.current = timer > 0 && stream instanceof MediaStream ? startClip(stream) : null
+      setClipError(timer > 0 && !recordingRef.current)
+    } catch {
+      recordingRef.current = null
+      setClipError(timer > 0)
+    }
+    if (timer === 0) void shoot()
+    else setCount(timer)
+  }, [videoRef, timer, shoot])
+  useEffect(() => { beginShotRef.current = beginShot })
+
+  /** Stops a burst, including a countdown already running. A shot already being captured still finishes. */
+  const stopBurst = () => {
+    burst.stop()
+    setCount(null)
+    recordingRef.current?.cancel()
+    recordingRef.current = null
+  }
+
   const ready = state === 'ready'
   const busy = count !== null || capturing
+  const locked = busy || burst.active
 
   const status = capturing
     ? 'Capturing photo…'
     : count !== null
       ? `Taking ${targetLabel} in ${timer} seconds. Get ready.`
-      : captureError
-        ? 'That photo could not be captured. Try again.'
-        : clipError
-          ? 'Photo saved without a clip. Select that photo slot to retake it.'
-        : ready
-          ? `Camera ready. Next: ${targetLabel}.`
-          : ''
+      : burst.active
+        ? 'Next photo in a moment. Press Stop to finish early.'
+        : captureError
+          ? 'That photo could not be captured. Try again.'
+          : clipError
+            ? 'Photo saved without a clip. Select that photo slot to retake it.'
+            : ready
+              ? `Camera ready. Next: ${targetLabel}.`
+              : ''
 
   return (
     <div>
@@ -135,7 +174,7 @@ export function CameraPanel({ targetLabel, timer, facing: initialFacing, onFacin
         <div className="mt-2 flex flex-wrap items-center justify-center gap-2 sm:gap-3">
           {choices.length > 1 && (
             <label className="flex min-w-0 items-center gap-2 text-sm font-medium">Camera
-              <NativeSelect aria-label="Choose camera" value={deviceId ?? ''} disabled={busy}
+              <NativeSelect aria-label="Choose camera" value={deviceId ?? ''} disabled={locked}
                 onChange={(event) => void start(facing, event.target.value)}
                 className="w-auto max-w-56 rounded-full">
                 {deviceId === null && <option value="" disabled>Choose a camera</option>}
@@ -144,34 +183,32 @@ export function CameraPanel({ targetLabel, timer, facing: initialFacing, onFacin
             </label>
           )}
           <label className="flex items-center gap-2 text-sm font-medium">Facing
-            <NativeSelect aria-label="Camera direction" value={facing} disabled={busy}
+            <NativeSelect aria-label="Camera direction" value={facing} disabled={locked}
               onChange={(event) => void start(event.target.value as CameraFacing)}
               className="w-auto rounded-full">
               <option value="user">Front</option><option value="environment">Back</option>
             </NativeSelect>
           </label>
-          <Button
-            size="lg"
-            disabled={busy}
-            onClick={() => {
-              const stream = videoRef.current?.srcObject
-              shotSecondsRef.current = timer
-              try {
-                recordingRef.current = timer > 0 && stream instanceof MediaStream ? startClip(stream) : null
-                setClipError(timer > 0 && !recordingRef.current)
-              } catch {
-                recordingRef.current = null
-                setClipError(timer > 0)
-              }
-              if (timer === 0) void shoot()
-              else setCount(timer)
-            }}
-            className="px-7"
-          >
-            <LuAperture aria-hidden="true" className="size-5" />
-            Take {targetLabel}
-          </Button>
-          <Button variant="ghost" disabled={busy} onClick={stop}>
+          {burst.active ? (
+            <Button size="lg" variant="destructive-outline" onClick={stopBurst} className="px-7">
+              <LuSquare aria-hidden="true" className="size-4" />
+              Stop
+            </Button>
+          ) : (
+            <>
+              <Button size="lg" disabled={busy} onClick={beginShot} className="px-7">
+                <LuAperture aria-hidden="true" className="size-5" />
+                Take {targetLabel}
+              </Button>
+              {remaining >= 2 && (
+                <Button size="lg" variant="secondary" disabled={busy} onClick={burst.start}>
+                  <LuRepeat aria-hidden="true" className="size-4" />
+                  Take all {remaining}
+                </Button>
+              )}
+            </>
+          )}
+          <Button variant="ghost" disabled={locked} onClick={stop}>
             <LuCameraOff aria-hidden="true" />
             Turn off camera
           </Button>
