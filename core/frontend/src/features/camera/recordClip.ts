@@ -1,4 +1,5 @@
-export const CLIP_SECONDS = 3
+// A clip lasts as long as the countdown it was recorded during (the 3 or 5 second timer). With the timer off there
+// is no countdown, so no clip is recorded.
 
 /**
  * MP4 (H.264) first: iPhones and iPads cannot play WebM, even though recent Safari can record it. WebM is only the
