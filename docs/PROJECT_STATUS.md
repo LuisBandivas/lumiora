@@ -81,7 +81,7 @@ Vitest unit tests exist for: template catalog, template selection, photo placeme
 | PNG format/dimensions/filename | Ratified 2026-12-03 (1200 px wide, `ephemora-<template-id>.png`). |
 | Local upload in first release | Ships with camera capture. |
 | Edit persistence across refresh | Open (currently lost). |
-| Template change after capture | Open (behavior undefined). |
+| Template change after capture | Built 2026-12-04: photos move to the new template; extras stay on the old one. |
 | Surprise me | Built 2026-12-03 (active category). |
 | Reopen saved creation for editing; online video storage | Deferred. |
 | Fully custom slot layouts; more stickers/filters/layouts; pinch gestures | Later candidates. |

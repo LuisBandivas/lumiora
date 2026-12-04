@@ -89,6 +89,7 @@ The proposed selection URL is `/create?category=frames&template=minimal-white`. 
 - Acquire camera access in response to the capture journey, handle denial and missing devices, and stop old tracks when leaving or switching cameras.
 - If local upload is included, validate file type and size and decode it into the same slot model used for camera captures.
 - Store photos in a form suitable for preview and rendering while watching memory use on phones.
+- Photos are stored per template ID. On Continue from Choose look, `carryOver` in `usePhotoSession` moves the photos (with clips, cameras and clip lengths) from the template that last held photos to the new, empty one, using the pure `carryPhotos`; whatever does not fit stays on the old template and a notice explains. Moving instead of copying keeps one owner per object URL, so replacing a photo can never revoke a URL another template still shows.
 - Define template geometry independently from screen pixels so a responsive preview and exported image use the same arrangement.
 - Keep editing choices as data. Render from the original captures plus choices so edits can be changed or undone without degrading the source images.
 - Test export dimensions and orientation with representative portrait and landscape inputs once those requirements are fixed.
@@ -131,7 +132,6 @@ Use Vite client environment variables only for values safe to expose in a built 
 ## Open choices
 
 - Whether the small step state machine and URL handling in `journey.ts` (no router library) should be replaced by a router if routes multiply. It is enough for `/`, `/create`, `/gallery` and `/share/<token>` today.
-- The behavior when someone changes to a template with a different slot count after adding photos. The current code keeps photos separately for each template; a migration between templates is not built.
 - Session state mechanism and whether drafts survive refresh.
 - Preview rendering strategy and its performance on lower-powered phones.
 - Browser automation tools for the camera, drag, export and responsive checks. The unit test runner is settled (Vitest).

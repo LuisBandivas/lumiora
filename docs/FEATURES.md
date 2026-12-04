@@ -25,7 +25,7 @@ _As of 2026-12-03, from the code and the verification notes in [Coding](CODING.m
 | Export | Share and Copy image | Built | Not tried on a real phone or in Safari |
 | Account | Sign-in, My gallery, folders, QR sharing, account deletion | Code complete locally | Hosted deployment and live two-account verification |
 | Business | Workspaces, events, branding, custom domains | Code present | Hosted deployment and live verification; see [ADR 0001](adr/0001-workspace-tenancy.md) |
-| Product | Template change after capture | Behavior undefined | Migrate, keep per template, or restart |
+| Capture | Template change after capture (photos move to the new template) | Built | None |
 | Product | Edits surviving a refresh | Not built | Whether local persistence is needed |
 
 ## Template Selection System
@@ -39,7 +39,9 @@ _As of 2026-12-03, from the code and the verification notes in [Coding](CODING.m
 | Frames | Pre-designed compositions with visible frame previews. |
 | Create Your Own | A blank starting point; photo count and geometry must still be defined before capture. |
 
-A template defines its stable ID, category, photo count, image-slot geometry, and default appearance. Selecting it starts a session. The editor may override supported colors, filters, frames, stickers, and text without silently changing the required photo count or slot geometry. Changing to a template with different geometry after capture needs an explicit migration or restart decision.
+A template defines its stable ID, category, photo count, image-slot geometry, and default appearance. Selecting it starts a session. The editor may override supported colors, filters, frames, stickers, and text without silently changing the required photo count or slot geometry. Changing template after photos exist brings the photos along (see below), so a person can try another look without retaking them.
+
+**Template change after capture:** when the person continues with a template that has no photos yet, the photos from the template they were using move across in order, filling the new template from its first slot, together with each photo's capture clip and camera. If the new template has more slots, the rest stay empty and the first empty slot is selected. If it has fewer, the photos that do not fit stay on the old template, nothing is deleted, and a notice on Capture says how many came along and where the rest are ("Postcard holds 1 photo, so 1 came along and 3 stayed on 4-cut strip. Switch back to 4-cut strip to use them."). If the new template already has photos of its own, nothing moves. Photos are moved, never copied, so each has one owner.
 
 The selection screen should show category navigation, large previews with previous/next controls, the required photo count, a clear selected state, and a primary **Continue with this** action. **Surprise me** shows a different random template from the active category; the person still presses Continue. The selected category and template may be represented by public URL parameters; photos must not be placed in the URL.
 
@@ -105,7 +107,6 @@ Ephemora serves consumers (create, save to a personal gallery, share) and photob
 | Decision | Why it matters |
 | --- | --- |
 | Verification on real devices | Minimum versions are set (see [Supported browsers](#supported-browsers)), but capture clips, composition video, creative controls, custom-image export, Share and Copy image have not been checked on physical devices or in Safari and Firefox. |
-| What happens when a template changes after photos exist | Avoids unexpected loss or mismatched slot counts. |
 | Whether editing survives refresh | Determines if local persistence is needed. |
 
 ## Supported browsers
