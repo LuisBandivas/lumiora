@@ -1,5 +1,6 @@
-import { useState } from 'react'
+import { useCallback, useReducer } from 'react'
 import type { Template } from '../templates/catalog'
+import { createHistory, historyReducer, type EditHistory, type HistoryAction } from './editHistory'
 import { filterPresets, framePresets } from './presets'
 import type { OverlayItem, OverlayPatch } from './overlays'
 
@@ -30,21 +31,38 @@ export const resolveEdits = (settings: EditSettings, template: Template) => ({
 })
 
 export function useEditSettings() {
-  const [settings, setSettings] = useState<EditSettings>(defaultEdits)
+  const [history, dispatch] = useReducer(
+    historyReducer as (state: EditHistory<EditSettings>, action: HistoryAction<EditSettings>) => EditHistory<EditSettings>,
+    defaultEdits,
+    createHistory<EditSettings>,
+  )
+  const settings = history.present
+  const undo = useCallback(() => dispatch({ type: 'undo' }), [])
+  const redo = useCallback(() => dispatch({ type: 'redo' }), [])
+  // `key` names the kind of change so rapid repeats (typing, dragging) merge into one undo step.
+  const edit = (next: (current: EditSettings) => EditSettings, key?: string) => dispatch({ type: 'edit', next, key, at: Date.now() })
   return {
     settings,
-    restore: (value: EditSettings) => setSettings(value),
+    /** Replaces everything and forgets the undo history, for restoring a saved draft. */
+    restore: (value: EditSettings) => dispatch({ type: 'replace', value }),
     update: (patch: Partial<Pick<EditSettings, 'frameId' | 'filterId' | 'caption' | 'captionFontId' | 'backgroundUrl'>>) =>
-      setSettings((s) => ({ ...s, ...patch })),
-    addOverlay: (item: OverlayItem) => setSettings((s) => ({ ...s, overlays: [...s.overlays, item] })),
+      edit((s) => ({ ...s, ...patch }), 'caption' in patch ? 'caption' : undefined),
+    addOverlay: (item: OverlayItem) => edit((s) => ({ ...s, overlays: [...s.overlays, item] })),
     updateOverlay: (id: string, patch: OverlayPatch) =>
-      setSettings((s) => ({
-        ...s,
-        overlays: s.overlays.map((o) => (o.id === id ? ({ ...o, ...patch } as OverlayItem) : o)),
-      })),
-    removeOverlay: (id: string) =>
-      setSettings((s) => ({ ...s, overlays: s.overlays.filter((o) => o.id !== id) })),
-    reset: () => setSettings(defaultEdits),
+      edit(
+        (s) => ({
+          ...s,
+          overlays: s.overlays.map((o) => (o.id === id ? ({ ...o, ...patch } as OverlayItem) : o)),
+        }),
+        `overlay:${id}:${Object.keys(patch).sort().join(',')}`,
+      ),
+    removeOverlay: (id: string) => edit((s) => ({ ...s, overlays: s.overlays.filter((o) => o.id !== id) })),
+    /** Back to the template's own look. This can be undone. */
+    reset: () => edit(() => defaultEdits),
+    undo,
+    redo,
+    canUndo: history.past.length > 0,
+    canRedo: history.future.length > 0,
     isDefault:
       settings.frameId === null &&
       settings.filterId === null &&
