@@ -22,7 +22,7 @@ import { defaultEdits, useEditSettings } from '../features/editor/useEditSetting
 import { hasPhotos } from '../features/session/sessionSnapshot'
 import { useSessionPersistence } from '../features/session/useSessionPersistence'
 import { SessionBanner } from './layouts/SessionBanner'
-import { useTemplateSelection } from '../features/templates/useTemplateSelection'
+import { namesATemplate, useTemplateSelection } from '../features/templates/useTemplateSelection'
 import { LoginScreen } from '../features/auth/LoginScreen'
 import { preserveExport, restoreExport, RETURN_MARKER } from '../features/gallery/pendingExport'
 import { findTemplate } from '../features/templates/catalog'
@@ -55,8 +55,10 @@ function App() {
     onRestore: (restored) => {
       const template = findTemplate(restored.templateId)
       if (!template) return
-      selection.restoreTemplate(template)
-      photos.hydrate(restored.photos, template.id)
+      // A link that names a template wins; the restored photos then follow it when the person continues (carryOver).
+      const open = namesATemplate(window.location.search) ? selection.template : template
+      if (open.id !== selection.template.id) selection.restoreTemplate(open)
+      photos.hydrate(restored.photos, open.id)
       edits.restore(restored.edits)
     },
   })

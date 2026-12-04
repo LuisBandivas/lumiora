@@ -38,6 +38,9 @@ export function resolveSelection(search: string): Selection {
   }
 }
 
+/** Whether the address names a template on purpose (a shared link, a bookmark), which a saved session must not override. */
+export const namesATemplate = (search: string) => new URLSearchParams(search).has('template')
+
 /**
  * Surprise me: a random template from the given options (the active category), never the one already showing, so
  * every press visibly changes something. With a single option there is nothing else to pick. `random` is injectable
