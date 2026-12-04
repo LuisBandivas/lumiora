@@ -24,6 +24,7 @@ _As of 2026-12-03, from the code and the verification notes in [Coding](CODING.m
 | Customize | Uploaded PNG / WebP backgrounds and stickers | Built | Custom-image export not verified on devices |
 | Review | Final composition, clip playback with Pause / Play | Built | Device verification |
 | Export | PNG download (1200 px wide) | Built, ratified 2026-12-03 | None |
+| Export | Size options (Large 2×, Print 4×6 and 2×6 in at 300 dpi) and Transparent background | Built 2026-12-04 | GIF export deferred by the product owner |
 | Export | Composition video (720 px, MP4 or WebM) | Built | Browser and device verification |
 | Export | Share and Copy image | Built | Not tried on a real phone or in Safari |
 | Account | Sign-in, My gallery, folders, QR sharing, account deletion | Code complete locally | Hosted deployment and live two-account verification |
@@ -85,6 +86,17 @@ If playback errors, stalls, or drops many frames, the preview shows stills and l
 **Creative controls:** Offer independent caption and movable-text fonts: original serif, bundled Cormorant Garamond, bundled Inter, and bundled Caveat. The three bundled fonts and SIL Open Font License texts are in the frontend public assets. The timer choice of 0, 3, or 5 seconds appears on Capture or upload, defaults to 3, and can be changed at any time; a change applies to the next camera photo. Each clip keeps the length it was recorded with, and the composition video lasts as long as the longest clip (a shorter one holds its last frame). Other templates inherit the last selected timer. Zero-second captures save a still without a clip; timed captures record during the selected countdown. Front and Back choices persist for the current session and can switch between shots. When the device has more than one camera, a Camera picker lists them by name (a webcam, a phone's extra lenses); picking one starts that camera, and cameras plugged in or removed later update the list. Each slot retains its orientation through preview and composition video rendering. If Back is unavailable, the camera panel offers Front or upload. Browser and device verification remains **Open**.
 
 **Arranging photos:** once a photo exists, Capture shows Earlier and Later buttons that move the selected photo one slot, in reading order, taking its capture clip, camera direction and clip length with it; the moved photo stays selected so the same button keeps moving it, and a button is disabled at the end of the strip. Retake all empties the current template's slots after a confirmation that says how many photos go and that it cannot be undone; other templates' photos are untouched. Dragging photos is not built.
+
+**Export options (decided 2026-12-04):** the default stays the ratified 1200 px wide PNG named `ephemora-<template-id>.png`. Export also offers an Image size and a Transparent background switch, which apply to Download, Share and Copy image:
+
+| Size | Pixels | Filename suffix |
+| --- | --- | --- |
+| Standard | 1200 px wide, height from the template | none |
+| Large (2×) | 2400 px wide, reduced when a very tall template would exceed 16 million pixels (the canvas limit on iPhone Safari), with a note on screen | `-2x` |
+| Print 4×6 in | 1200 × 1800 px, 300 dpi | `-4x6` |
+| Print 2×6 in | 600 × 1800 px, 300 dpi | `-2x6` |
+
+Print sizes fit the whole composition inside the sheet, centred, without cropping or stretching; the margin takes the frame colour. Transparent background leaves out the frame colour (and the margin on print sizes) and any custom background; photos, caption and stickers stay, and the caption keeps the frame's ink colour, so check it against where the image will be used. A transparent image adds `-transparent` to the filename. Save to gallery always stores the standard size with the frame colour. The video export is unchanged, and animated GIF export is deferred.
 
 ## Later candidates
 
