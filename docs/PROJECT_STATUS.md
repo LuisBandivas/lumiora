@@ -49,9 +49,9 @@ lumiora/
 ## 3. What is implemented
 
 ### Creation journey (local, no account) — implemented
-- **Choose look:** categories and a template catalog (2/3/4-cut strips; portrait, square, instant film, postcard; six frame templates; blank 1/2/3/4/6-photo). Selection reflected in URL params. Catalog signed off 2026-12-03; Surprise me picks within the active category.
+- **Choose look:** categories and a template catalog (31 templates since 2026-12-04: 2/3/4-cut and jumbo and wide strips; portrait, square, instant film, postcard, landscape, widescreen, story; twelve frame templates; blank 1/2/3/4/6-photo). Selection reflected in URL params. Catalog signed off 2026-12-03; Surprise me picks within the active category.
 - **Capture / upload:** camera (front/back, timer 0/3/5 s, mirrored capture) and local upload (JPEG/PNG/WebP ≤ 15 MB, batch decoding). Per-slot silent ~3 s capture clip recorded during the countdown; graceful fallback to stills.
-- **Customize:** frame/background colors, five filters, caption (30 chars), stickers and movable text (drag, keyboard nudge, resize, rotate, recolor, remove; max 20 items), four font choices (bundled Cormorant Garamond, Inter, Caveat + original serif), and — new — uploaded background/sticker assets.
+- **Customize:** frame/background colors (10), filters (17), caption (30 chars), stickers (18) and movable text (drag, keyboard nudge, resize, rotate, recolor, remove; max 20 items), four font choices (bundled Cormorant Garamond, Inter, Caveat + original serif), and — new — uploaded background/sticker assets.
 - **Review:** final composition with shortcut back to edit; clips autoplay/loop with Pause/Play and reduced-motion handling.
 - **Export:** PNG (1200 px wide, `ephemora-<template-id>.png`) and composition video (720 px, ~30 fps, MP4/WebM), with separate retry paths.
 
