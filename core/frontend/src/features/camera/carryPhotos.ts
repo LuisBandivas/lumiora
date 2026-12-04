@@ -43,7 +43,20 @@ export function carryPhotos(source: SlotData, targetSlots: number) {
   return { moved, remaining, movedCount: moving.length, leftOutCount: filled.length - moving.length }
 }
 
-const photosWord = (count: number) => (count === 1 ? '1 photo' : `${count} photos`)
+/**
+ * Swaps two slots, with each photo's clip, camera and clip length travelling with it. Swapping with an empty slot
+ * moves the photo there. Returns new lists and leaves the input alone.
+ */
+export function swapSlotData(data: SlotData, a: number, b: number): SlotData {
+  const swapIn = <T,>(list: T[]) => {
+    const next = [...list]
+    ;[next[a], next[b]] = [next[b], next[a]]
+    return next
+  }
+  return { photos: swapIn(data.photos), clips: swapIn(data.clips), cameras: swapIn(data.cameras), seconds: swapIn(data.seconds) }
+}
+
+const photosWord =(count: number) => (count === 1 ? '1 photo' : `${count} photos`)
 
 /** What to tell the person after their photos changed template. */
 export function carryMessage(options: { movedCount: number; leftOutCount: number; targetSlots: number; sourceName: string; targetName: string }) {

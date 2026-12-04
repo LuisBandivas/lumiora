@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { carryMessage, carryPhotos, type SlotData } from './carryPhotos'
+import { carryMessage, carryPhotos, swapSlotData, type SlotData } from './carryPhotos'
 
 const data = (photos: (string | null)[]): SlotData => ({
   photos,
@@ -41,6 +41,33 @@ describe('carryPhotos', () => {
   it('does not change its input', () => {
     const source = data(['a', 'b'])
     carryPhotos(source, 1)
+    expect(source.photos).toEqual(['a', 'b'])
+  })
+})
+
+describe('swapSlotData', () => {
+  it('swaps two photos and keeps each clip, camera and clip length with its own photo', () => {
+    const source: SlotData = {
+      photos: ['a', 'b', null],
+      clips: ['a-clip', null, null],
+      cameras: ['user', 'environment', null],
+      seconds: [3, null, null],
+    }
+    const result = swapSlotData(source, 0, 1)
+    expect(result.photos).toEqual(['b', 'a', null])
+    expect(result.clips).toEqual([null, 'a-clip', null])
+    expect(result.cameras).toEqual(['environment', 'user', null])
+    expect(result.seconds).toEqual([null, 3, null])
+  })
+
+  it('moves a photo into an empty slot', () => {
+    const result = swapSlotData(data(['a', null, 'c']), 0, 1)
+    expect(result.photos).toEqual([null, 'a', 'c'])
+  })
+
+  it('does not change its input', () => {
+    const source = data(['a', 'b'])
+    swapSlotData(source, 0, 1)
     expect(source.photos).toEqual(['a', 'b'])
   })
 })

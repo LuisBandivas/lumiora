@@ -2,7 +2,7 @@ import { useCallback, useMemo, useState } from 'react'
 import type { Template } from '../templates/catalog'
 import type { PhotoState } from '../session/sessionSnapshot'
 import { findTemplate } from '../templates/catalog'
-import { carryMessage, carryPhotos } from './carryPhotos'
+import { carryMessage, carryPhotos, swapSlotData } from './carryPhotos'
 import { compositionSeconds } from './clipDuration'
 
 /** A filled slot holds an object URL for a photo that exists only in this browser. */
@@ -199,6 +199,30 @@ export function usePhotoSession(template: Template) {
     commit(next, index)
   }
 
+  /** Swaps two slots of this template; the photo that moved stays selected so the same control can keep moving it. */
+  const swap = (a: number, b: number) => {
+    const last = slots.length - 1
+    if (a === b || a < 0 || b < 0 || a > last || b > last) return
+    const next = swapSlotData({ photos: slots, clips, cameras, seconds: clipSeconds }, a, b)
+    setStore((s) => ({ ...s, [template.id]: next.photos }))
+    setClipStore((s) => ({ ...s, [template.id]: next.clips }))
+    setCameraStore((s) => ({ ...s, [template.id]: next.cameras }))
+    setClipSecondsStore((s) => ({ ...s, [template.id]: next.seconds }))
+    setActive(b)
+  }
+
+  /** Empties this template's slots so every photo can be taken again. */
+  const retakeAll = () => {
+    ;[...slots, ...clips].forEach((url) => { if (url) URL.revokeObjectURL(url) })
+    const blank = () => Array.from({ length: template.photoCount }, () => null)
+    setStore((s) => ({ ...s, [template.id]: blank() }))
+    setClipStore((s) => ({ ...s, [template.id]: blank() }))
+    setCameraStore((s) => ({ ...s, [template.id]: blank() }))
+    setClipSecondsStore((s) => ({ ...s, [template.id]: blank() }))
+    setLastFilledId((previous) => (previous === template.id ? null : previous))
+    setActive(0)
+  }
+
   /** Releases every photo in the session, for all templates. */
   const clearAll = () => {
     Object.values(store).forEach((list) => list.forEach((url) => url && URL.revokeObjectURL(url)))
@@ -225,6 +249,8 @@ export function usePhotoSession(template: Template) {
       setClipSecondsStore((s) => ({ ...s, [id]: restored.clips.map((clip) => (clip ? restored.timer : null)) }))
       setLastFilledId(id)
     },
+    swap,
+    retakeAll,
     state,
     hydrate,
     carryOver,

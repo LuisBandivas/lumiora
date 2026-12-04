@@ -65,6 +65,29 @@ describe('template change after photos exist', () => {
     expect(occupied.result.current.slots).toEqual(['a', null])
   })
 
+  it('swaps two photos, keeps the moved one selected, and ignores slots that do not exist', () => {
+    const { result } = setup('3-cut')
+    act(() => { result.current.place(['a', 'b', 'c']) })
+    act(() => { result.current.swap(0, 1) })
+    expect(result.current.slots).toEqual(['b', 'a', 'c'])
+    expect(result.current.active).toBe(1)
+    act(() => { result.current.swap(1, 7) })
+    act(() => { result.current.swap(-1, 0) })
+    expect(result.current.slots).toEqual(['b', 'a', 'c'])
+  })
+
+  it('retakes everything on this template only, leaving other templates alone', () => {
+    const { result, rerender } = setup('2-cut')
+    act(() => { result.current.place(['a', 'b']) })
+    rerender({ id: '3-cut' })
+    act(() => { result.current.place(['x']) })
+    act(() => { result.current.retakeAll() })
+    expect(result.current.slots).toEqual([null, null, null])
+    expect(result.current.active).toBe(0)
+    rerender({ id: '2-cut' })
+    expect(result.current.slots).toEqual(['a', 'b'])
+  })
+
   it('forgets the notice and the memory of where photos were when the session is cleared', () => {
     const { result, rerender } = setup('2-cut')
     act(() => { result.current.place(['a']) })
