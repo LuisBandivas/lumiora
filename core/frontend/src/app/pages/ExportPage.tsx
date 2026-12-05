@@ -7,7 +7,7 @@ import { Label } from '@/components/ui/label'
 import { JourneyActionBar, JourneyIntro } from '../layouts/JourneyLayout'
 import type { PhotoSession } from '../../features/camera/usePhotoSession'
 import { CompositionPreview } from '../../features/editor/CompositionPreview'
-import { FilterUnsupportedError, renderComposition } from '../../features/editor/renderComposition'
+import { renderComposition } from '../../features/editor/renderComposition'
 import { ChoiceGroup } from '../../components/ui/ChoiceGroup'
 import { defaultExportOptions, describeExport, exportDimensions, exportFilename, optionsKey, sizeChoices, type ExportOptions, type ExportSize } from '../../features/export/exportOptions'
 import type { EditSession } from '../../features/editor/useEditSettings'
@@ -101,12 +101,8 @@ export function ExportPage({ template, photos, edits, onBack, onStartOver, onLog
       const blob = await renderComposition(template, photos.slots, edits.settings, exportOptions)
       downloadBlob(blob, filename)
       setStatus('downloaded')
-    } catch (error) {
-      setMessage(
-        error instanceof FilterUnsupportedError
-          ? `${error.message} Choose the Original filter in Customize, or try another browser.`
-          : 'The image could not be created. Try again.',
-      )
+    } catch {
+      setMessage('The image could not be created. Try again.')
       setStatus('error')
     }
   }
@@ -120,10 +116,8 @@ export function ExportPage({ template, photos, edits, onBack, onStartOver, onLog
       downloadBlob(blob, name)
       setVideoFilename(name)
       setVideoStatus('downloaded')
-    } catch (error) {
-      setVideoMessage(error instanceof FilterUnsupportedError
-        ? `${error.message} Choose the Original filter in Customize, or try another browser.`
-        : 'The video could not be created. Try again.')
+    } catch {
+      setVideoMessage('The video could not be created. Try again.')
       setVideoStatus('error')
     }
   }

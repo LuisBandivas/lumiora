@@ -1,6 +1,6 @@
 import type { Template } from '../templates/catalog'
 import { drawCompositionFrame, type FrameSource } from '../editor/drawCompositionFrame'
-import { assertCanvasFilter, loadEditImages, loadImage } from '../editor/renderComposition'
+import { chooseFilterMode, loadEditImages, loadImage } from '../editor/renderComposition'
 import type { EditSettings } from '../editor/useEditSettings'
 import { recordingMimeType } from '../camera/recordClip'
 import type { CameraFacing, TimerSeconds } from '../camera/usePhotoSession'
@@ -44,7 +44,8 @@ export async function renderCompositionVideo(
 ): Promise<Blob> {
   await document.fonts.ready
   if (!clips.some(Boolean)) throw new Error('No capture clips are available')
-  assertCanvasFilter(template, edits)
+  // Every frame carries the filter: natively where the canvas applies it, otherwise through our own pixel filter.
+  const filterMode = chooseFilterMode()
   const mimeType = recordingMimeType()
   if (!mimeType) throw new Error('Video recording is unavailable in this browser')
 
@@ -107,11 +108,11 @@ export async function renderCompositionVideo(
     void (async () => {
       try {
         await Promise.all(videos.map((video) => video.play()))
-        drawCompositionFrame(context, template, sources, edits, width, height, cameras, editImages)
+        drawCompositionFrame(context, template, sources, edits, width, height, cameras, editImages, { filterMode })
         recorder.start()
         const draw = () => {
           try {
-            drawCompositionFrame(context, template, sources, edits, width, height, cameras, editImages)
+            drawCompositionFrame(context, template, sources, edits, width, height, cameras, editImages, { filterMode })
             frameId = requestAnimationFrame(draw)
           } catch (error) {
             fail(error)

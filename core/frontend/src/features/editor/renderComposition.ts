@@ -1,15 +1,9 @@
 import type { Template } from '../templates/catalog'
-import { drawCompositionFrame } from './drawCompositionFrame'
+import { drawCompositionFrame, type FilterMode } from './drawCompositionFrame'
 import { defaultExportOptions, exportDimensions, STANDARD_WIDTH, type ExportOptions } from '../export/exportOptions'
 import { resolveEdits, type EditSettings } from './useEditSettings'
 
 export const EXPORT_WIDTH = STANDARD_WIDTH
-
-export class FilterUnsupportedError extends Error {
-  constructor(label: string) {
-    super(`This browser cannot apply the ${label} filter to a download.`)
-  }
-}
 
 let filterSupport: boolean | undefined
 
@@ -27,9 +21,12 @@ function supportsCanvasFilter() {
   return (filterSupport = r === g && g === b)
 }
 
-export function assertCanvasFilter(template: Template, edits: EditSettings) {
-  const { filter } = resolveEdits(edits, template)
-  if (filter.css !== 'none' && !supportsCanvasFilter()) throw new FilterUnsupportedError(filter.label)
+/**
+ * Saved images and clips always carry the filter. Where the browser's canvas applies it, use that (it is fast);
+ * where it does not, apply the same recipe to the pixels ourselves, so a save is never silently unfiltered.
+ */
+export function chooseFilterMode(): FilterMode {
+  return supportsCanvasFilter() ? 'native' : 'pixels'
 }
 
 export function loadImage(url: string) {
@@ -51,7 +48,6 @@ export async function loadEditImages(edits: EditSettings) {
  */
 export async function renderComposition(template: Template, slots: (string | null)[], edits: EditSettings, options: ExportOptions = defaultExportOptions): Promise<Blob> {
   await document.fonts.ready
-  assertCanvasFilter(template, edits)
   const { width, height, placement } = exportDimensions(template.aspect, options)
   const canvas = document.createElement('canvas')
   canvas.width = width
@@ -67,7 +63,7 @@ export async function renderComposition(template: Template, slots: (string | nul
     context.fillRect(0, 0, width, height)
   }
   context.translate(placement.x, placement.y)
-  drawCompositionFrame(context, template, images, edits, placement.width, placement.height, [], editImages, { transparent: options.transparent })
+  drawCompositionFrame(context, template, images, edits, placement.width, placement.height, [], editImages, { transparent: options.transparent, filterMode: chooseFilterMode() })
   return new Promise((resolve, reject) => {
     canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('Could not encode the image'))), 'image/png')
   })
