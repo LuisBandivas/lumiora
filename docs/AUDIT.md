@@ -125,6 +125,31 @@ Not covered by this pass: the Export "Save to" panel at phone width, signed-in M
 
 Workspaces and backfill (Phase 3), business roles (4), events (5), gallery and share unification (6), branding (7), custom domains (8), entitlements (9). See [ADR 0001](adr/0001-workspace-tenancy.md).
 
+## Hosted rollout of event contributions (2026-12-05)
+
+Run from the repository against the linked production project `ephemora-backend`, with the project owner's approval. Read-only checks first, then each change, then a check of the result.
+
+**Found before changing anything**
+- The migration history on the hosted project was behind what had been applied by hand: three migrations (`20261202190000`, `20261205100000`, `20261205110000`) were present in the schema but not recorded. Each was confirmed present (tables and functions) before it was recorded.
+- **The service role had no `SELECT` on any public table.** `20261202200000_service_role_grants.sql` had never been applied, so `shared-gallery` and `delete-account` were at risk of "permission denied" on the hosted project (the failure the README warns about). This is the same class of problem as the earlier share-link outage.
+- Platform settings were right: photo limit 2,000, event cap 200, expiry 7 days, three business workspaces, and three approved accounts from the backfill.
+
+**Done**
+1. Recorded the three migrations as applied (history only, no schema change).
+2. Previewed, then applied `20261202200000` (service-role grants) and `20261205120000` (event contributions), with `--include-all` because the first is older than the latest recorded migration.
+3. Deployed `event-contribution` (new, JWT check off because it checks the session itself) and `shared-gallery` (now lists approved photos only), both active.
+
+**Checked afterwards (read-only)**
+- The three new tables exist with row level security on; the two new photo columns exist.
+- `anon` and signed-in browsers cannot run the five service-only functions; the service role can. Signed-in browsers can run the host and report functions; `anon` cannot.
+- The service role can read the tables the functions need; `anon` can read none of the new or existing ones checked.
+- Smoke tests with the publishable key and no session: a random link on `shared-gallery` returns 404 (not 500, so the grants work); on `event-contribution`, a random link returns 404, a malformed one 400, an upload with no session 401, an own-photo request with no session 401, and a wrong method 405.
+
+**Not done**
+- The Authentication dashboard settings for emailed codes (both email templates, 6-digit codes valid 10 minutes, a custom sender). These cannot be made from the repository.
+- The two-account rehearsal on real devices (see the Phase G steps in the plan), and the frontend deployment of the guest page.
+- A check that account deletion, share revocation and the other two-account checks below pass on the hosted project (still the project owner's checklist).
+
 ## Hosted-project checklist (for the project owner)
 
 1. Link the project and confirm the ref matches `core/frontend/.env.local`.

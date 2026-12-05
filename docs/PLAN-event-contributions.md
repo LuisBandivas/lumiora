@@ -150,6 +150,15 @@ Email
 - Record results in [Audit](AUDIT.md) and update [Features](FEATURES.md) and [Project status](PROJECT_STATUS.md).
 - Only then change the ADRs from Proposed to Accepted.
 
+**Status (2026-12-05): database and functions rolled out and checked; the rehearsal and the email settings are still to do.**
+- **Done on the hosted project** (with the project owner's approval; full record in [Audit](AUDIT.md#hosted-rollout-of-event-contributions-2026-12-05)): migration history repaired; `20261202200000` (service-role grants, which the project had never received) and `20261205120000` applied; `event-contribution` and `shared-gallery` deployed; schema, privileges and function behaviour checked read-only and with smoke tests.
+- **Left for the project owner or a joint session** (nothing here can be done from the repository):
+  1. Authentication dashboard: both email templates (`supabase/templates/email-code.html`), 6-digit codes valid 600 seconds, and a custom sender (the built-in sender allows only a few emails an hour).
+  2. Deploy the frontend (the guest page is not live until then), with the hosted URL and publishable key.
+  3. Rehearsal with two or three real accounts and a real phone: an owner creates an event, sets a limit and last day, turns guest photos on and copies the link; a second account with no membership opens the link on the phone, makes a photo and saves it with an emailed code; check the host sees it with the uploader, then try each refusal (the guest's own limit, the event limit, the last day, switched off, blocked, a replaced link), held photos with the client link, the delete setting both ways, and account deletion.
+  4. Record the results in the Audit, then change ADR 0003 and 0004 from Proposed to Accepted.
+- **Open:** the outcome and administrator emails for business access (Phase B) also need the email service.
+
 **Done when:** the rehearsal passes on the hosted project and its results are written down.
 
 ## Later
