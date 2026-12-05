@@ -12,6 +12,7 @@ describe('stepFromPath', () => {
     expect(stepFromPath('/gallery')).toBe('gallery')
     expect(stepFromPath('/share/abc')).toBe('share')
     expect(stepFromPath('/invite/abc')).toBe('invite')
+    expect(stepFromPath('/contribute/abc')).toBe('contribute')
     expect(stepFromPath('/')).toBe('home')
     expect(stepFromPath('/terms/extra')).toBe('home')
   })

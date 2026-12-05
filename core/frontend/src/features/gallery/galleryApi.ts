@@ -120,7 +120,7 @@ export async function deleteMyAccount() {
   await client().auth.signOut({ scope: 'local' })
 }
 
-async function makeThumbnail(png: Blob) {
+export async function makeThumbnail(png: Blob) {
   const image = await createImageBitmap(png)
   try {
     const width = Math.min(image.width, 360)

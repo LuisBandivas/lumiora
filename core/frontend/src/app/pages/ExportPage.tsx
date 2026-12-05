@@ -19,6 +19,8 @@ import { useAuth } from '../../features/auth/authContext'
 import { MAX_SAVED_CREATIONS, saveCreation } from '../../features/gallery/galleryApi'
 import { ConfirmDialog } from '../../features/gallery/Dialogs'
 import { useSaveOptions } from '../../features/events/useSaveOptions'
+import { ContributeCard } from '../../features/contributions/ContributeCard'
+import { forgetContribution, pendingContribution } from '../../features/contributions/pendingContribution'
 
 type Status = 'ready' | 'exporting' | 'downloaded' | 'error'
 
@@ -44,6 +46,8 @@ export function ExportPage({ template, photos, edits, onBack, onStartOver, onLog
   const [confirmingReset, setConfirmingReset] = useState(false)
   const [destinationId, setDestinationId] = useState('personal')
   const options = useSaveOptions()
+  // Set when the person arrived through an event's guest link; adds a "Save to the event" card below Download.
+  const [contributeToken, setContributeToken] = useState(() => pendingContribution())
   // The default is always My gallery; a chosen event that disappears (archived, access removed) falls back to it.
   const chosen = options.find((option) => option.id === destinationId) ?? options[0]
   // What the downloaded, shared or copied PNG looks like. Saving to the gallery always uses the standard size.
@@ -219,6 +223,17 @@ export function ExportPage({ template, photos, edits, onBack, onStartOver, onLog
               )}
             </div>
           </Card>
+
+          {contributeToken && (
+            <ContributeCard
+              token={contributeToken}
+              templateId={template.id}
+              templateName={template.name}
+              getPng={() => renderComposition(template, photos.slots, edits.settings)}
+              onLogin={onLogin}
+              onLeave={() => { forgetContribution(); setContributeToken(null) }}
+            />
+          )}
 
           <Card className="bg-card/70">
             <CardHeader>

@@ -133,6 +133,16 @@ Email
 
 **Done when:** a second account, with no workspace membership, saves photos to an event and is refused correctly at each limit.
 
+**Status (2026-12-05): built and verified by tests; not yet checked in a browser or on a phone.**
+- **Built:**
+  - *The guest page* at `/contribute/<token>`: names the event, explains the two steps (make a photo, then sign in and save), says who will see the photo, whether the guest can delete it and whether the host checks first, and states the limits the upload function reports. "Make a photo" opens the normal journey with no sign-in; "Sign in first" is optional. The link is remembered for this browser tab, so a refresh or a Google sign-in redirect keeps it.
+  - *Export:* when someone arrived through a guest link, a separate card, "Add to [event]", sits below Download. It repeats the notice, shows "You have added N of M", and saves through the upload function. A signed-out person sees "Sign in to add to [event]". The gallery save card is unchanged.
+  - *Clear messages* for each case: switched off, expired, event closed, blocked, event full, the guest's own limit reached, too fast, too large, link no longer valid, not signed in, and no network (the photo stays on screen and Download still works).
+  - *Own photos:* where the host allows it, the guest page lists their photos (fetched with their session as previews), marks the ones waiting for the host, and offers Delete (with a confirmation) only when the host allows deleting. When the host shows photos to the team only, it says so instead of listing them. With "anyone with the client link", it links to the gallery.
+  - *Sign-in:* the emailed code is offered on the sign-in dialog only for people on the guest page or with a remembered guest link; everyone else signs in as before.
+- **Verified:** lint, type check and build pass and all 597 frontend tests pass, including new tests for the guest page, the Export card in every state, the upload client, the wording, the remembered link and the app wiring (the guest link opens the event page, the emailed code is offered only through it, "Make a photo" starts the journey). A test also proves that downloading works for a signed-out person when the event cannot be reached. Saving in a state where the event is not open, not offering the code, and not sending the session were each made to fail tests, then restored. The upload function's refusals were already verified against the real local stack in Phase D.
+- **Not done:** a run in a real browser and on a phone (the first end-to-end use of the guest page, Export card and function together), and a screen reader check. The "done when" statement (a second account with no membership saves photos and is refused correctly at each limit) is verified at the function level (Phase D API tests) and at the screen level with mocks, not yet through the real screens.
+
 ## Phase G: Hosted rollout
 
 - Apply the migrations and deploy functions in order, verifying each step as in ADR 0001's phase notes.
