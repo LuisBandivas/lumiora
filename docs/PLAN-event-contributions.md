@@ -1,0 +1,114 @@
+# Implementation plan: approved business access and event contributions
+
+**Status:** Proposed (2026-12-05). Working draft. It sequences the work proposed in [ADR 0003](adr/0003-event-guest-contributions.md) (signed-in contributions to an event gallery) and [ADR 0004](adr/0004-approval-gated-business-access.md) (approval-gated business access). Neither ADR is accepted yet, and nothing here is built. Where a phase depends on an **Open** item in an ADR, it says so.
+
+Verification follows [Coding](CODING.md). Each phase ends with a report of what ran and what did not.
+
+## Order and why
+
+1. **Prerequisites** come first because a public write path must not ship on top of access policies that were never checked on the hosted project (see [Audit](AUDIT.md)).
+2. **Approval gate** comes before contributions. It is small, it limits who can create events at all, and it protects storage and email costs while there is no billing.
+3. **Email one-time codes** come before the participant flow, which depends on them.
+4. **Contribution database layer** comes before any screen, as in Phases 4 to 8 of ADR 0001.
+5. **Host screens** before **participant screens**, so a host can configure and stop an event before anyone can contribute.
+6. **Hosted rollout** last, with the hosted checks written down before they are run.
+
+## Phase A: Prerequisites
+
+- Apply and verify on the hosted project the migrations that are only local today: branding (Phase 7) and custom domains (Phase 8). Run the CLI migration history repair noted in ADR 0001.
+- Verify hosted gallery access policies, share revocation and account deletion, which [Architecture](ARCHITECTURE.md) lists as not yet exercised on the hosted project.
+- Resolve audit finding S1 (shared images cacheable for 5 minutes). Contributions make revocation more important, so decide on `no-store` for images.
+- Choose and configure an email-sending service, with its own sender address, replacing the default Supabase sender. Both ADRs need it.
+- The numbers are settled in ADR 0003 (decisions 9 and 15) and ADR 0004. Create the environment settings for the platform safety limits, with an example file that lists names only, and the platform settings in Ephemora for the defaults (default event cap, default expiry, workspaces per approved account).
+- Raise the business workspace photo limit from 500 to 2,000 and make it a platform setting that the database reads. This needs a migration and tests.
+
+**Done when:** the hosted project matches the repository's migrations, the hosted access checks have been run and their results recorded in [Audit](AUDIT.md), and a test email can be sent from the chosen service.
+
+## Phase B: Approval gate (ADR 0004)
+
+Database
+- Business access requests (business name, contact, intended use, status, reason when declined, times) and the list of administrators.
+- An approved flag on the account that clients cannot write.
+- `create_business_workspace` refuses unapproved accounts.
+- Functions to submit a request, read the user's own requests, and let administrators decide.
+- A one-time backfill that marks the owners of existing business workspaces approved. Check what exists on the hosted project first; this is **Open** in the ADR.
+
+Frontend
+- The Business button stays visible to every signed-in user. For an unapproved user it opens the request screen with the form and the current state. Approved users and members of a business workspace open the Business area as today.
+
+Email
+- The user is emailed the outcome. Administrators are emailed when a request arrives.
+
+**Tests:** pgTAP for the rules listed in ADR 0004 (unapproved account cannot create a workspace; client cannot set the flag or status; administrators are distinct from workspace owners; removing approval leaves existing workspaces working). Component tests for the request screen states. Deliberately weaken each rule and confirm a test fails, as in earlier phases.
+
+**Done when:** an unapproved account is refused by the database and sees the request screen, an approved account works as before, and both emails arrive.
+
+## Phase C: Email one-time codes (ADR 0003, decision 2)
+
+- Offer sign-in with an emailed code. Keep the return to the same export and the local draft behavior.
+- Codes are offered to people who arrive through an event link. Other sign-in is unchanged, and existing password and Google accounts still work.
+- Phone codes are deferred (SMS has a per-message cost and there is no billing).
+
+**Tests:** the sign-in dialog states (code sent, wrong code, expired code, resend limit) and the pending-export return. The existing sign-in and draft tests must pass unchanged.
+
+**Done when:** a new person can sign in with an emailed code from the Export screen and land on the same export with their photo intact.
+
+## Phase D: Contribution database layer (ADR 0003)
+
+- Per-event settings: contributions on or off, event-wide cap, expiry, **participants can delete their own photos**, approve first, and who sees the gallery.
+- A `contribute` capability on event-gallery links, kept separate from the `view` link.
+- Event participants: a record per event and user, with the ability to block a participant.
+- The write path for participants is an Edge Function (ADR 0003, decision 14) that checks the link, the session, the participant record and the limits before it stores the photo. The function reports the active limits so screens show the same numbers (decision 16).
+- Server-enforced limits: 10 photos per account per event, the event-wide cap, 25 MB per photo, allowed image types, a rate limit, and link expiry.
+- Photos held for approval when that setting is on.
+- Reporting a photo, and the rule that operators cannot delete participants' uploads.
+
+**Tests:** pgTAP and API tests for each limit, for the participant and link rules, for blocked participants, for expired and stopped links, for the delete setting both ways, and for the rule that a participant never reads workspace data. Account deletion with participant photos behaves as ADR 0003 decision 11 says. Weaken each rule and confirm a test fails.
+
+**Done when:** a participant account can add photos to one event only, within the limits, and every refusal returns a specific error.
+
+## Phase E: Host screens
+
+- Event settings for contributions: switch, event cap and expiry (set on creation, editable later), delete setting, approve first, visibility.
+- The contribute link and QR code, and the separate view link with its "anyone with this link can see all photos" warning.
+- A participants list with who uploaded what, remove participant, and a queue of held and reported photos.
+- Photo viewer shows the uploader to owners and admins.
+
+**Done when:** an owner can create an event with a cap and expiry, turn contributions on, copy the link, see participants and remove one, all verified in a browser at desktop and phone width.
+
+## Phase F: Participant screens
+
+- The contribute link opens Ephemora with the event shown as a destination. The normal journey is unchanged until Export.
+- Export shows **Save to [event name]** next to Download, with the notice about who will see the photo and whether the host allows deleting.
+- Clear messages for each refusal: not signed in, limit reached, event full, link expired, link stopped, blocked.
+- A participant sees their own photos where the event allows it.
+
+**Tests:** component tests for each state, and the rule that capture, editing and download work without an account or a network.
+
+**Done when:** a second account, with no workspace membership, saves photos to an event and is refused correctly at each limit.
+
+## Phase G: Hosted rollout
+
+- Apply the migrations and deploy functions in order, verifying each step as in ADR 0001's phase notes.
+- Run a rehearsal event with two or three real accounts and a real phone, including a stopped link and a removed participant.
+- Record results in [Audit](AUDIT.md) and update [Features](FEATURES.md) and [Project status](PROJECT_STATUS.md).
+- Only then change the ADRs from Proposed to Accepted.
+
+**Done when:** the rehearsal passes on the hosted project and its results are written down.
+
+## Later
+
+- Live slideshow for a venue screen (ADR 0003, decision 12).
+- Phone one-time codes, once SMS cost can be covered.
+- A template or frame an event can preselect so photos share one look.
+- An administrator review page inside Ephemora, replacing the Supabase dashboard.
+- Entitlements and billing (ADR 0001, Phase 9), which replace or supplement approval and set event and photo limits per plan.
+- A trusted file-cleanup function for deleted events and workspaces, already listed as **Open** in ADR 0001.
+
+## Risks
+
+- **Email is a hard dependency.** Without a proper sender, outcome emails, administrator emails and codes will fail or be limited. Phase A must settle this first.
+- **Accounts can be multiplied.** A person can create several accounts, so the event-wide cap and the stop control carry the real protection.
+- **Participants cannot delete by default**, so the host owns removals. The Save screen must say so.
+- **The workspace photo limit** is shared with participants' uploads. It is raised to 2,000, but a very busy business could still reach it.
+- **Phase ordering assumes approval first.** If Phase B slips, Phases D to F can be built against test accounts, but must not be deployed publicly without the gate.

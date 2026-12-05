@@ -8,12 +8,12 @@ Ephemora is consumer-only today. Every saved record is owned by one user through
 
 ## Decision
 
-1. **Workspace is the ownership boundary.** Every account gets a personal workspace. A user can create business workspaces (self-serve) and belong to several workspaces. `created_by` records who acted; it does not determine ownership.
+1. **Workspace is the ownership boundary.** Every account gets a personal workspace. A user can create business workspaces (self-serve) and belong to several workspaces. *(Proposed amendment: creating a business workspace requires administrator approval until billing exists; see [ADR 0004](0004-approval-gated-business-access.md).)* `created_by` records who acted; it does not determine ownership.
 2. **Fixed roles:** Owner (one per workspace), Admin, Operator, Viewer. Permissions come from one fixed role-to-permission table exposed through a Postgres helper used by RLS and trusted Edge Functions. No custom roles and no per-event assignment in v1.
-3. **Members only.** Operators must be authenticated, invited members. Event guests and clients never sign in; they reach a gallery only through a scoped link.
+3. **Members only.** Operators must be authenticated, invited members. Event guests and clients never sign in; they reach a gallery only through a scoped link. *(Proposed amendment: people who contribute photos to an event sign in as non-member participants; viewers still do not. See [ADR 0003](0003-event-guest-contributions.md).)*
 4. **No transfer between workspaces.** A personal creation is never moved into a business workspace. A user saves a new copy to an explicit destination.
 5. **One gallery engine.** Evolve `gallery_folders` into galleries additively. A business event owns exactly one gallery. `events` holds event metadata only. Keep `gallery_shares` as is unless a later phase needs the rename to `share_links`.
-6. **Share links stay narrow.** A link targets one gallery or one creation, never a workspace, and the Edge Function validates the token on every request. Custom domains change only the host and branding, not authorization.
+6. **Share links stay narrow.** A link targets one gallery or one creation, never a workspace, and the Edge Function validates the token on every request. Custom domains change only the host and branding, not authorization. *(Proposed amendment: an event-gallery link may also carry a `contribute` capability; see [ADR 0003](0003-event-guest-contributions.md).)*
 7. **Layered branding.** Gallery overrides, then workspace defaults, then Ephemora defaults. Rules for removing the "Powered by Ephemora" badge wait for entitlements.
 8. **Storage.** New uploads use workspace-based paths with policies that check membership. Existing objects and owner-based policies stay untouched until the replacement is deployed and verified.
 9. **Limits stay as they are** (25 creations, 25 MB) until `workspace_entitlements` exists.

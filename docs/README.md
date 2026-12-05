@@ -9,6 +9,7 @@
 | [Architecture](ARCHITECTURE.md) | System boundaries, data flow, privacy, later services |
 | [Frontend](FRONTEND.md) | Frontend modules, state, browser APIs, rendering |
 | [Coding](CODING.md) | AI-assisted workflow, conventions, testing and checks |
+| [Plan: business approval and event contributions](PLAN-event-contributions.md) | Proposed phases for ADRs 0003 and 0004 |
 | [Legal review](legal-review.md) | The draft Terms and Privacy pages: what the owner must fill in and confirm before publishing |
 
 ## Status vocabulary
