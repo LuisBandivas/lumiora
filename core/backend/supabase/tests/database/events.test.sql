@@ -201,6 +201,9 @@ select throws_ok($$insert into storage.objects (bucket_id, name, owner_id) value
 -- ---- Limits ----
 reset role;
 delete from public.gallery_creations where workspace_id = 'b0000000-0000-0000-0000-0000000000b1';
+-- The business limit is a platform setting (2,000 by default). Lower it so the test stays small; this also proves the
+-- trigger reads the setting instead of a number written into the function.
+update public.platform_settings set value = 500 where key = 'workspace_photo_limit';
 select set_config('t.fo_limit', current_setting('t.fo'), true);
 insert into public.gallery_creations (owner_id, folder_id, title, template_id, png_path, thumbnail_path, png_bytes)
 select 'cccccccc-0000-0000-0000-000000000003', current_setting('t.fo_limit')::uuid, 'n' || i, 'x',

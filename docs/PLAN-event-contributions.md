@@ -24,6 +24,11 @@ Verification follows [Coding](CODING.md). Each phase ends with a report of what 
 
 **Done when:** the hosted project matches the repository's migrations, the hosted access checks have been run and their results recorded in [Audit](AUDIT.md), and a test email can be sent from the chosen service.
 
+**Status (2026-12-05): partly done.**
+- Built in the repository: `20261205100000_platform_settings.sql` (a `platform_settings` table that clients cannot read or write, seeded with the defaults, and the business workspace photo limit raised from 500 to 2,000 and read from that table), `platform_settings.test.sql` (15 assertions), a changed limit test in `events.test.sql` (it now lowers the setting to 500 first, so it also proves the trigger reads the setting), the service-role grant and its test, `supabase/.env.example` (names only), and a README note on editing settings.
+- **Not run:** the database tests. Docker is not installed on the machine used for this work, so `supabase db reset` and `supabase test db` have not been run against this migration. Run both before applying it anywhere. The frontend Export page tests passed (8).
+- **Still to do, and needs the project owner:** apply the pending migrations on the hosted project (branding, custom domains, service-role grants and this one) and repair the CLI migration history; run and record the hosted access checks; decide on audit finding S1; choose and configure the email service and add its names to `.env.example`.
+
 ## Phase B: Approval gate (ADR 0004)
 
 Database

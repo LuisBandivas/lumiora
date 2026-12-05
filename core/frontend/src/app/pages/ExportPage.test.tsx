@@ -89,12 +89,12 @@ describe('Export save panel', () => {
   })
 
   it('reports a failed save and keeps the picture downloadable', async () => {
-    vi.mocked(saveCreation).mockRejectedValue(new Error('Workspace limit of 500 photos reached'))
+    vi.mocked(saveCreation).mockRejectedValue(new Error('Workspace limit of 2000 photos reached'))
     const user = userEvent.setup()
     setup([personal, wedding])
     await user.selectOptions(screen.getByLabelText('Save to'), 'e1')
     await user.click(screen.getByRole('button', { name: 'Save to event' }))
-    expect(await screen.findByRole('alert')).toHaveTextContent('Workspace limit of 500 photos reached')
+    expect(await screen.findByRole('alert')).toHaveTextContent('Workspace limit of 2000 photos reached')
     expect(screen.getByRole('button', { name: 'Download PNG' })).toBeEnabled()
   })
 })
