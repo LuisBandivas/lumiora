@@ -9,6 +9,8 @@ import type { SaveOption } from '../../features/events/eventsApi'
 import { renderComposition } from '../../features/editor/renderComposition'
 import { saveCreation } from '../../features/gallery/galleryApi'
 import { findTemplate } from '../../features/templates/catalog'
+import { downloadBlob } from '../../features/export/downloadBlob'
+import * as contribution from '../../features/contributions/participantApi'
 
 vi.mock('../../features/auth/authContext', () => ({ useAuth: vi.fn() }))
 vi.mock('../../features/events/useSaveOptions', () => ({ useSaveOptions: vi.fn() }))
@@ -23,6 +25,10 @@ vi.mock('../../features/editor/renderComposition', () => ({
 }))
 vi.mock('../../features/export/renderCompositionVideo', () => ({ renderCompositionVideo: vi.fn(), VIDEO_WIDTH: 720 }))
 vi.mock('../../features/export/downloadBlob', () => ({ downloadBlob: vi.fn() }))
+vi.mock('../../features/contributions/participantApi', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../features/contributions/participantApi')>()),
+  fetchContributionInfo: vi.fn(), uploadContribution: vi.fn(),
+}))
 
 const personal: SaveOption = { id: 'personal', label: 'My gallery', destination: { kind: 'personal' } }
 const wedding: SaveOption = { id: 'e1', label: 'Smith Wedding · Booth Co', destination: { kind: 'event', workspaceId: 'ws', folderId: 'f1' } }
@@ -89,13 +95,50 @@ describe('Export save panel', () => {
   })
 
   it('reports a failed save and keeps the picture downloadable', async () => {
-    vi.mocked(saveCreation).mockRejectedValue(new Error('Workspace limit of 500 photos reached'))
+    vi.mocked(saveCreation).mockRejectedValue(new Error('Workspace limit of 2000 photos reached'))
     const user = userEvent.setup()
     setup([personal, wedding])
     await user.selectOptions(screen.getByLabelText('Save to'), 'e1')
     await user.click(screen.getByRole('button', { name: 'Save to event' }))
-    expect(await screen.findByRole('alert')).toHaveTextContent('Workspace limit of 500 photos reached')
+    expect(await screen.findByRole('alert')).toHaveTextContent('Workspace limit of 2000 photos reached')
     expect(screen.getByRole('button', { name: 'Download PNG' })).toBeEnabled()
+  })
+})
+
+describe('Export for someone adding to an event', () => {
+  const TOKEN = '3f2b8c1e-5d4a-4e6f-9a7b-1c2d3e4f5a6b'
+  beforeEach(() => window.sessionStorage.clear())
+
+  it('shows nothing about an event unless the person arrived through its link', () => {
+    setup([personal])
+    expect(screen.queryByText(/Add to/)).not.toBeInTheDocument()
+    expect(contribution.fetchContributionInfo).not.toHaveBeenCalled()
+  })
+
+  it('still lets a signed-out person download while offline, with the card explaining it could not check the event', async () => {
+    window.sessionStorage.setItem('ephemora.pendingContribution', TOKEN)
+    vi.mocked(contribution.fetchContributionInfo).mockRejectedValue(new contribution.ContributionError('offline', 0, 'network'))
+    const user = userEvent.setup()
+    setup([personal], false)
+    expect(await screen.findByText(/Could not check this event/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Download PNG' }))
+    expect(downloadBlob).toHaveBeenCalledWith(expect.any(Blob), expect.stringMatching(/\.png$/))
+  })
+
+  it('adds a separate card for the event next to the gallery save, and leaving removes it', async () => {
+    window.sessionStorage.setItem('ephemora.pendingContribution', TOKEN)
+    vi.mocked(contribution.fetchContributionInfo).mockResolvedValue({
+      event_name: 'Smith Wedding', state: 'open', expires_at: '2099-01-01T00:00:00Z', event_cap: 200, contributed_total: 0, my_count: 0, visibility: 'team',
+      participants_can_delete: false, approve_first: false, view_token: null, signed_in: true, mine: [],
+      limits: { max_photos_per_account: 3, max_photo_bytes: 26214400, allowed_types: ['image/png'], account_rate_seconds: 5 },
+    })
+    const user = userEvent.setup()
+    setup([personal])
+    expect(await screen.findByRole('button', { name: 'Save to Smith Wedding' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Save to gallery' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'I am not adding to this event' }))
+    expect(screen.queryByRole('button', { name: 'Save to Smith Wedding' })).not.toBeInTheDocument()
+    expect(window.sessionStorage.getItem('ephemora.pendingContribution')).toBeNull()
   })
 })
 

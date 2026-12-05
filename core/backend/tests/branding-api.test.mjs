@@ -23,6 +23,13 @@ const BRAND = 'workspace-branding'
 const GALLERY = 'gallery-private'
 const PNG = new Blob([Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=='), (c) => c.charCodeAt(0))], { type: 'image/png' })
 
+// Creating a business workspace needs approval (ADR 0004). An administrator does this in the dashboard; tests use the service role.
+const service = createClient(URL, env.SERVICE_ROLE_KEY, { auth: { persistSession: false } })
+async function approveBusiness(user) {
+  const { error } = await service.from('business_access').insert({ user_id: user.id })
+  assert.ok(!error, `approval failed: ${error?.message}`)
+}
+
 async function newUser(tag) {
   const client = createClient(URL, KEY, { auth: { persistSession: false } })
   const email = `${tag}-${crypto.randomUUID()}@example.test`
@@ -36,6 +43,7 @@ const upload = (user, path, body, contentType) => user.client.storage.from(BRAND
 let owner, admin, operator, outsider, ws, eventId, folderId, folderToken, photoToken, personalToken
 before(async () => {
   ;[owner, admin, operator, outsider] = await Promise.all(['owner', 'admin', 'operator', 'outsider'].map(newUser))
+  await approveBusiness(owner)
   ws = (await owner.client.rpc('create_business_workspace', { p_name: 'Golden Hour Booths' })).data
   assert.ok(ws)
   for (const [user, role] of [[admin, 'admin'], [operator, 'operator']]) {

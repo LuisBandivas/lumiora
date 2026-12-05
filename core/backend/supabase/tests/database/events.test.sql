@@ -201,14 +201,17 @@ select throws_ok($$insert into storage.objects (bucket_id, name, owner_id) value
 -- ---- Limits ----
 reset role;
 delete from public.gallery_creations where workspace_id = 'b0000000-0000-0000-0000-0000000000b1';
+-- The business limit is a platform setting (2,000 by default). Lower it to a number that is neither the default nor the old
+-- fixed 500, so the test stays small and fails if the trigger stops reading the setting.
+update public.platform_settings set value = 40 where key = 'workspace_photo_limit';
 select set_config('t.fo_limit', current_setting('t.fo'), true);
 insert into public.gallery_creations (owner_id, folder_id, title, template_id, png_path, thumbnail_path, png_bytes)
 select 'cccccccc-0000-0000-0000-000000000003', current_setting('t.fo_limit')::uuid, 'n' || i, 'x',
        'b0000000-0000-0000-0000-0000000000b1/l' || i || '.png', 'b0000000-0000-0000-0000-0000000000b1/l' || i || '-t.png', 1
-from generate_series(1, 500) as i;
+from generate_series(1, 40) as i;
 select throws_ok(format($$insert into public.gallery_creations (owner_id, folder_id, title, template_id, png_path, thumbnail_path, png_bytes)
   values ('cccccccc-0000-0000-0000-000000000003', %L, 'over', 'x', %L, %L, 1)$$, current_setting('t.fo'), current_setting('t.ws') || '/over.png', current_setting('t.ws') || '/over-t.png'),
-  'P0001', 'Workspace limit of 500 photos reached', 'the 501st business photo is rejected');
+  'P0001', 'Workspace limit of 40 photos reached', 'a business photo over the configured limit is rejected');
 select lives_ok($$insert into public.gallery_creations (owner_id, title, template_id, png_path, thumbnail_path, png_bytes)
   values ('cccccccc-0000-0000-0000-000000000003', 'personal again', 'x', 'cccccccc-0000-0000-0000-000000000003/p1.png', 'cccccccc-0000-0000-0000-000000000003/p1-t.png', 1)$$,
   'business photos do not count against the personal limit');

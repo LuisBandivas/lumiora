@@ -88,6 +88,17 @@ Vitest unit tests exist for: template catalog, template selection, photo placeme
 | Enterprise SSO | Open. |
 | Google sign-in | Depends on provider being enabled in the hosted project. |
 
+### Update 2026-12-05: business access and event guest photos
+
+This page was written before the workspace, business and guest-photo work and is partly out of date. What changed since, in the order built (details in [the plan](PLAN-event-contributions.md), [ADR 0003](adr/0003-event-guest-contributions.md) and [ADR 0004](adr/0004-approval-gated-business-access.md)):
+
+- **Platform settings** (admin-tunable numbers, business photo limit 2,000) and **approval-gated business access** (request screen, approval by an administrator in the Supabase dashboard; the outcome and administrator emails are not built yet).
+- **Emailed sign-in codes** (built, offered only through a guest link; the hosted email settings are not applied).
+- **Event guest photos:** per-event settings, a separate guest link, an upload function with limits and specific refusals, blocking, held photos, reports, host screens, and the guest page and Export card.
+- **On the hosted project** (applied 2026-12-05, see [Audit](AUDIT.md#hosted-rollout-of-event-contributions-2026-12-05)): all migrations through `20261205120000`, and the `event-contribution` and `shared-gallery` functions.
+- **Still open:** hosted email settings, the rehearsal event on real devices and a phone, the frontend deployment of the guest page, device checks in browsers, and moving ADR 0003 and 0004 from Proposed to Accepted.
+- **Tests at this point:** 559 database assertions, 83 API tests against a local stack, 597 frontend tests; lint, type check and build pass.
+
 ## 5. Recent history (latest first)
 
 1. Docs: gallery, custom-asset, hosted-Supabase decisions

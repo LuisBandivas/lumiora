@@ -4,6 +4,8 @@ import { steps, stepIndex } from './journey'
 import { isOutsideJourney, stepFromPath, type AppStep } from './routes'
 import { BusinessPage } from './pages/BusinessPage'
 import { InvitePage } from './pages/InvitePage'
+import { ContributePage } from './pages/ContributePage'
+import { pendingContribution, tokenFromContributePath } from '../features/contributions/pendingContribution'
 import { useAuth } from '../features/auth/authContext'
 import { pendingInvite } from '../features/team/pendingInvite'
 import { AppFooter } from './layouts/AppFooter'
@@ -186,6 +188,16 @@ function App() {
                     setStep('home')
                   }}
                 />
+              ) : step === 'contribute' ? (
+                <ContributePage
+                  token={tokenFromContributePath(window.location.pathname)}
+                  onLogin={() => setAuthMode('login')}
+                  onStart={() => {
+                    window.history.pushState(null, '', '/create')
+                    selection.selectCategory('photostrips')
+                    setStep('select')
+                  }}
+                />
               ) : step === 'invite' ? (
                 <InvitePage
                   token={resumedInvite ?? window.location.pathname.slice('/invite/'.length)}
@@ -272,6 +284,8 @@ function App() {
             mode={authMode}
             onClose={() => setAuthMode(null)}
             onSwitchMode={setAuthMode}
+            // People who came for an event's photos are offered an emailed code; everyone else signs in as before.
+            offerEmailCode={step === 'contribute' || pendingContribution() !== null}
             beforeRedirect={step === 'export' ? () => preserveExport(selection.template, photos, edits) : undefined}
           />
         )}

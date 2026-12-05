@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { BrandMark } from '../../app/layouts/BrandMark'
 import { useAuth } from './authContext'
+import { EmailCodeForm } from './EmailCodeForm'
 import { clearPendingExport } from '../gallery/pendingExport'
 import { acceptanceRecord } from '../legal/legalContent'
 
@@ -12,9 +13,11 @@ interface Props {
   onClose: () => void
   onSwitchMode: (mode: 'login' | 'signup') => void
   beforeRedirect?: () => Promise<void>
+  /** Offers sign-in with an emailed code. Meant for people who arrive through an event link (ADR 0003); off otherwise. */
+  offerEmailCode?: boolean
 }
 
-export function LoginScreen({ mode, onClose, onSwitchMode, beforeRedirect }: Props) {
+export function LoginScreen({ mode, onClose, onSwitchMode, beforeRedirect, offerEmailCode = false }: Props) {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const [notice, setNotice] = useState(() => {
     const params = new URLSearchParams(window.location.search)
@@ -24,6 +27,7 @@ export function LoginScreen({ mode, onClose, onSwitchMode, beforeRedirect }: Pro
   })
   const [busy, setBusy] = useState(false)
   const [googleEnabled, setGoogleEnabled] = useState<boolean | null>(null)
+  const [codeMode, setCodeMode] = useState(false)
   const isSignup = mode === 'signup'
   const { user, loading, configured, signInWithGoogle, signInWithPassword, signUp } = useAuth()
 
@@ -133,6 +137,7 @@ export function LoginScreen({ mode, onClose, onSwitchMode, beforeRedirect }: Pro
         </>}
         {configured && googleEnabled === false && <p className="mb-5 rounded-xl bg-secondary px-4 py-3 text-center text-sm text-muted-foreground">Google sign-in is not enabled for this environment. Use email and password here.</p>}
 
+        {offerEmailCode && codeMode ? <EmailCodeForm onBack={() => setCodeMode(false)} /> : <>
         <form onSubmit={submit} className="space-y-4">
           {isSignup && <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <label className="block text-sm font-medium" htmlFor="first-name">First Name
@@ -165,6 +170,8 @@ export function LoginScreen({ mode, onClose, onSwitchMode, beforeRedirect }: Pro
           )}
           <Button type="submit" size="lg" disabled={!configured || loading || busy} className="w-full">{busy ? 'Please wait...' : isSignup ? 'Create account' : 'Sign in'}</Button>
         </form>
+        {offerEmailCode && <p className="mt-4 text-center text-sm"><Button type="button" variant="link" onClick={() => { setNotice(''); setCodeMode(true) }} className="h-auto p-0">Email me a sign-in code instead</Button></p>}
+        </>}
 
         {!configured && <p role="status" className="mt-4 rounded-xl bg-secondary px-4 py-3 text-center text-sm text-muted-foreground">Authentication needs VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY in core/frontend/.env.local. Restart the frontend after adding them.</p>}
         {notice && <p role="status" className="mt-4 rounded-xl bg-secondary px-4 py-3 text-center text-sm text-muted-foreground">{notice}</p>}

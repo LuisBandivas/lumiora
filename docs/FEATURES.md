@@ -30,7 +30,7 @@ _As of 2026-12-03, from the code and the verification notes in [Coding](CODING.m
 | Export | Share and Copy image | Built | Not tried on a real phone or in Safari |
 | Account | Terms of Service and Privacy Policy pages, linked from the footer, with a required agreement at sign-up | Draft text built 2026-12-04 | Owner fills placeholders and has it reviewed; see [Legal review](legal-review.md) |
 | Account | Sign-in, My gallery, folders, QR sharing, account deletion | Code complete locally | Hosted deployment and live two-account verification |
-| Business | Workspaces, events, branding, custom domains | Code present | Hosted deployment and live verification; see [ADR 0001](adr/0001-workspace-tenancy.md) |
+| Business | Workspaces, events, branding, custom domains | Code present; database and functions applied on the hosted project (2026-12-05) | Live verification on real devices; see [ADR 0001](adr/0001-workspace-tenancy.md). Approval-gated business access ([ADR 0004](adr/0004-approval-gated-business-access.md), proposed) is built; its emails are not. Signed-in guest photos for an event gallery ([ADR 0003](adr/0003-event-guest-contributions.md), proposed) are built end to end and deployed to the hosted database and functions, but not yet rehearsed on real devices; the frontend and the hosted email settings are not yet deployed |
 | Capture | Template change after capture (photos move to the new template) | Built | None |
 | Core journey | Session persistence: photos and edits survive a refresh (IndexedDB, 7 days) | Built | Checked in Chrome only; Safari and Firefox storage limits untested |
 | Product | Edits surviving a refresh | Not built | Whether local persistence is needed |

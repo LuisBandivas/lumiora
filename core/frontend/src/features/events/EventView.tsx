@@ -9,6 +9,8 @@ import { verifiedHost } from '../domains/domainsApi'
 import { PhotoGrid } from '../gallery/PhotoGrid'
 import { PhotoViewer } from '../gallery/PhotoViewer'
 import { SharePanel } from '../gallery/SharePanel'
+import { ContributionSection } from '../contributions/ContributionSection'
+import type { Participant } from '../contributions/contributionsApi'
 import { EventFormDialog } from './EventFormDialog'
 import {
   deleteEvent, eventFolderId, eventShareToken, formatEventDate, listEventPhotos, setEventStatus, updateEvent, type BusinessEvent, type EventInput,
@@ -46,6 +48,9 @@ export function EventView({ event, workspace, userId, onBack, onChanged }: Props
   const [notice, setNotice] = useState('')
   const [formError, setFormError] = useState('')
   const [dialog, setDialog] = useState<Dialog | null>(null)
+  // Guests are listed by the guest photo section; the viewer uses the list to say who added a photo.
+  const [guests, setGuests] = useState<Participant[]>([])
+  const [photoRefresh, setPhotoRefresh] = useState(0)
   const headingRef = useRef<HTMLHeadingElement>(null)
 
   // The row that opened this page is gone, so move keyboard focus to the new heading instead of losing it.
@@ -85,7 +90,7 @@ export function EventView({ event, workspace, userId, onBack, onChanged }: Props
       .then((page) => { if (active) setListing({ key, items: page.items, next: page.next, error: '' }) })
       .catch((error: unknown) => { if (active) setListing({ key, items: [], next: null, error: messageOf(error, 'Could not load this gallery.') }) })
     return () => { active = false }
-  }, [event.id, key])
+  }, [event.id, key, photoRefresh])
 
   useEffect(() => {
     const missing = items.filter((item) => !cachedUrl(item.thumbnail_path)).map((item) => item.thumbnail_path)
@@ -173,6 +178,8 @@ export function EventView({ event, workspace, userId, onBack, onChanged }: Props
         </section>
       )}
 
+      {manages && <ContributionSection event={event} folderId={folderId} refreshKey={photoRefresh} onParticipants={setGuests} onPhotosChanged={() => setPhotoRefresh((value) => value + 1)} />}
+
       <section aria-labelledby="photos-heading" className="mt-8">
         <h3 id="photos-heading" className="text-lg">Photos</h3>
         {listError ? (
@@ -190,6 +197,12 @@ export function EventView({ event, workspace, userId, onBack, onChanged }: Props
 
       {selected && (
         <PhotoViewer title={selected.title} pngPath={selected.png_path} thumbUrl={urlFor(selected.thumbnail_path)} position={selectedIndex} total={items.length} onStep={step} onClose={() => setSelectedId(null)}>
+          {manages && selected.contributed && (
+            <p className="mt-3 text-sm text-muted-foreground">
+              Added by a guest{guests.find((guest) => guest.user_id === selected.owner_id)?.email ? `: ${guests.find((guest) => guest.user_id === selected.owner_id)?.email}` : ''}
+              {selected.review_status === 'pending' ? ' · Waiting for your approval' : ''}
+            </p>
+          )}
           <div className="mt-5 flex flex-wrap gap-2">
             <Button type="button" disabled={busy} onClick={() => void act(async () => downloadBlob(await downloadCreation(selected), `ephemora-${selected.template_id}.png`))}><FiDownload aria-hidden="true" /> Download</Button>
             {canDeletePhoto(workspace.role, userId, selected.owner_id) && <Button variant="destructive-outline" type="button" disabled={busy} onClick={() => setDialog({ kind: 'delete-photo', item: selected })}><FiTrash2 aria-hidden="true" /> Delete photo</Button>}

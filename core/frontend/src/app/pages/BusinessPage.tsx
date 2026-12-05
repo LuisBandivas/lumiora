@@ -6,6 +6,8 @@ import { EventsPanel } from '../../features/events/EventsPanel'
 import { LinksPanel } from '../../features/events/LinksPanel'
 import { SettingsPanel } from '../../features/team/SettingsPanel'
 import { TeamPanel } from '../../features/team/TeamPanel'
+import { RequestBusinessAccess } from '../../features/access/RequestBusinessAccess'
+import { useBusinessAccess } from '../../features/access/useBusinessAccess'
 import { useWorkspaces } from '../../platform/workspaces/workspaceContext'
 import { can, ROLE_LABELS } from '../../platform/workspaces/permissions'
 import { createBusinessWorkspace, type Workspace } from '../../platform/workspaces/workspacesApi'
@@ -27,6 +29,7 @@ function sectionsFor(role: Workspace['role']): { id: Tab; label: string }[] {
 export function BusinessPage({ onLogin, onGallery }: { onLogin: () => void; onGallery: () => void }) {
   const { user, loading: authLoading } = useAuth()
   const { businesses, current, loading, error, setCurrent, refresh } = useWorkspaces()
+  const { access, error: accessError, loading: accessLoading, refresh: refreshAccess } = useBusinessAccess(user?.id ?? null)
   const [tab, setTab] = useState<Tab>('events')
   const [creating, setCreating] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -70,6 +73,16 @@ export function BusinessPage({ onLogin, onGallery }: { onLogin: () => void; onGa
             <p className="mt-2 text-sm text-muted-foreground">{error}</p>
             <Button type="button" onClick={() => void refresh()} className="mt-5">Try again</Button>
           </div>
+        ) : !current && accessLoading ? (
+          <div className="gallery-state" role="status">Checking your business access…</div>
+        ) : !current && accessError ? (
+          <div className="gallery-state gallery-state-compact" role="alert">
+            <h1 id="business-heading" className="text-3xl">Business access could not load</h1>
+            <p className="mt-2 text-sm text-muted-foreground">{accessError}</p>
+            <Button type="button" onClick={() => void refreshAccess()} className="mt-5">Try again</Button>
+          </div>
+        ) : !current && access && !access.approved ? (
+          <RequestBusinessAccess access={access} email={user.email ?? ''} onSubmitted={refreshAccess} onGallery={onGallery} />
         ) : !current ? (
           <div className="mx-auto w-full max-w-xl">
             <p className="text-xs font-semibold uppercase tracking-[.22em] text-primary">Business</p>
@@ -98,7 +111,7 @@ export function BusinessPage({ onLogin, onGallery }: { onLogin: () => void; onGa
                   </NativeSelect>
                 </label>
               )}
-              <Button variant="secondary" type="button" onClick={() => setCreating(true)}>New business workspace</Button>
+              {access?.approved && <Button variant="secondary" type="button" onClick={() => setCreating(true)}>New business workspace</Button>}
             </div>
 
             {(() => {

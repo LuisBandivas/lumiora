@@ -35,6 +35,8 @@ select is(public.role_permits('viewer', 'content.write'), false, 'viewer cannot 
 select is(public.role_permits('owner', 'no.such.action'), false, 'an unknown action is never permitted');
 
 -- ---- Creating a business workspace (as A) ----
+-- Creating a workspace needs approval (ADR 0004). A is approved the way an administrator would do it.
+insert into public.business_access (user_id) values ('aaaaaaaa-0000-0000-0000-000000000001');
 select pg_temp.as_user('aaaaaaaa-0000-0000-0000-000000000001', 'a@example.test');
 select set_config('t.ws', public.create_business_workspace('Studio')::text, true);
 select isnt(current_setting('t.ws', true), null, 'create_business_workspace returns an id');

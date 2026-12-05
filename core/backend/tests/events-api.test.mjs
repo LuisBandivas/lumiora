@@ -21,6 +21,13 @@ const KEY = env.PUBLISHABLE_KEY || env.ANON_KEY
 const BUCKET = 'gallery-private'
 const PNG = new Blob([Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=='), (c) => c.charCodeAt(0))], { type: 'image/png' })
 
+// Creating a business workspace needs approval (ADR 0004). An administrator does this in the dashboard; tests use the service role.
+const service = createClient(URL, env.SERVICE_ROLE_KEY, { auth: { persistSession: false } })
+async function approveBusiness(user) {
+  const { error } = await service.from('business_access').insert({ user_id: user.id })
+  assert.ok(!error, `approval failed: ${error?.message}`)
+}
+
 async function newUser(tag) {
   const client = createClient(URL, KEY, { auth: { persistSession: false } })
   const email = `${tag}-${crypto.randomUUID()}@example.test`
@@ -49,6 +56,7 @@ const photos = {}
 
 before(async () => {
   ;[owner, admin, operator, viewer, outsider] = await Promise.all(['owner', 'admin', 'operator', 'viewer', 'outsider'].map(newUser))
+  await approveBusiness(owner)
   ws = (await owner.client.rpc('create_business_workspace', { p_name: 'Studio' })).data
   assert.ok(ws)
   for (const [user, role] of [[admin, 'admin'], [operator, 'operator'], [viewer, 'viewer']]) {

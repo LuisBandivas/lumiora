@@ -6,6 +6,7 @@ import { EventsPanel } from './EventsPanel'
 import type { BusinessEvent } from './eventsApi'
 import * as api from './eventsApi'
 import * as gallery from '../gallery/galleryApi'
+import * as contributions from '../contributions/contributionsApi'
 import { verifiedHost } from '../domains/domainsApi'
 import type { GalleryCreation } from '../gallery/galleryApi'
 import type { Workspace } from '../../platform/workspaces/workspacesApi'
@@ -31,6 +32,11 @@ vi.mock('../gallery/galleryApi', async (importOriginal) => ({
   stopSharing: vi.fn(),
 }))
 vi.mock('../domains/domainsApi', () => ({ verifiedHost: vi.fn() }))
+// Guest photo settings have their own tests; here an event simply has none set up.
+vi.mock('../contributions/contributionsApi', () => ({
+  getContributionSettings: vi.fn(), fetchContributionLimits: vi.fn(), listParticipants: vi.fn(), listHeldPhotos: vi.fn(), listReportedPhotos: vi.fn(),
+  saveContributionSettings: vi.fn(), rotateContributionLink: vi.fn(), setParticipantBlocked: vi.fn(), approvePhoto: vi.fn(), dismissReport: vi.fn(),
+}))
 // The real panel draws a QR code on a canvas, which jsdom does not have.
 vi.mock('../gallery/SharePanel', () => ({ SharePanel: ({ token, display, customHost }: { token: string; display?: string; customHost?: string | null }) => <div role="region" aria-label={`Share ${display}`}>link {token}{customHost ? ` on ${customHost}` : ''}</div> }))
 
@@ -51,6 +57,11 @@ beforeEach(() => {
   vi.mocked(gallery.signedUrls).mockResolvedValue(new Map())
   vi.mocked(gallery.cachedUrl).mockReturnValue(undefined)
   vi.mocked(verifiedHost).mockResolvedValue(null)
+  vi.mocked(contributions.getContributionSettings).mockResolvedValue(null)
+  vi.mocked(contributions.fetchContributionLimits).mockResolvedValue(null)
+  vi.mocked(contributions.listParticipants).mockResolvedValue([])
+  vi.mocked(contributions.listHeldPhotos).mockResolvedValue([])
+  vi.mocked(contributions.listReportedPhotos).mockResolvedValue([])
 })
 
 const renderPanel = (role: Workspace['role']) => render(<EventsPanel workspace={workspace(role)} userId="me" />)
@@ -127,6 +138,32 @@ describe('event page', () => {
     await open('operator')
     expect(await screen.findByRole('button', { name: 'Open Photo mine' })).toBeInTheDocument()
     for (const name of ['Edit', 'Archive', 'Delete event…', 'Create client link']) expect(screen.queryByRole('button', { name })).not.toBeInTheDocument()
+  })
+
+  it('shows guest photo settings to owners and admins only', async () => {
+    const { unmount } = renderPanel('admin')
+    await userEvent.setup().click(await screen.findByRole('button', { name: /Smith Wedding/ }))
+    expect(await screen.findByRole('heading', { name: 'Guest photos' })).toBeInTheDocument()
+    expect(contributions.getContributionSettings).toHaveBeenCalledWith('e1')
+    unmount()
+    vi.mocked(contributions.getContributionSettings).mockClear()
+    await open('operator')
+    await screen.findByRole('button', { name: 'Open Photo mine' })
+    expect(screen.queryByRole('heading', { name: 'Guest photos' })).not.toBeInTheDocument()
+    expect(contributions.getContributionSettings).not.toHaveBeenCalled()
+  })
+
+  it('tells owners and admins which guest added a photo, and that it is waiting', async () => {
+    vi.mocked(contributions.getContributionSettings).mockResolvedValue({ event_id: 'e1', token: 't', enabled: true, event_cap: 10, expires_at: '2099-01-01T00:00:00Z', participants_can_delete: false, approve_first: true, visibility: 'team' })
+    vi.mocked(contributions.listParticipants).mockResolvedValue([{ user_id: 'guest-1', email: 'ann@example.test', blocked: false, photo_count: 1, joined_at: '2026-12-02T00:00:00Z' }])
+    vi.mocked(api.listEventPhotos).mockResolvedValue({ items: [{ ...photo('g1', 'guest-1'), contributed: true, review_status: 'pending' }, photo('mine', 'me')], next: null })
+    vi.mocked(gallery.signedUrls).mockResolvedValue(new Map())
+    const user = await open('admin')
+    await user.click(await screen.findByRole('button', { name: 'Open Photo g1' }))
+    expect(await within(screen.getByRole('dialog')).findByText(/Added by a guest: ann@example.test · Waiting for your approval/)).toBeInTheDocument()
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Close' }))
+    await user.click(screen.getByRole('button', { name: 'Open Photo mine' }))
+    expect(within(screen.getByRole('dialog')).queryByText(/Added by a guest/)).not.toBeInTheDocument()
   })
 
   it('lets an operator delete only their own photo', async () => {
