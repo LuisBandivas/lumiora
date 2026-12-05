@@ -48,8 +48,8 @@ Deno.serve(async (request) => {
   }
 
   // Scoped by workspace, not uploader: a business gallery holds photos from several people.
-  let query = db.from('gallery_creations').select('id,title,created_at,png_path,thumbnail_path,folder_id').eq('workspace_id', share.workspace_id)
-  query = share.creation_id ? query.eq('id', share.creation_id) : query.eq('folder_id', share.folder_id)
+  let query = db.from('gallery_creations').select('id,title,created_at,png_path,thumbnail_path,folder_id').eq('workspace_id', share.workspace_id).eq('review_status', 'approved')
+  query =share.creation_id ? query.eq('id', share.creation_id) : query.eq('folder_id', share.folder_id)
   const { data: items, error: itemsError } = await query.order('created_at', { ascending: false })
   if (itemsError) {
     console.error('shared-gallery: image listing failed', { code: itemsError.code, message: itemsError.message })

@@ -89,6 +89,18 @@ Email
 
 **Done when:** a participant account can add photos to one event only, within the limits, and every refusal returns a specific error.
 
+**Status (2026-12-05): built and verified locally; not applied to hosted.**
+- **Built:** migration `20261205120000_event_contributions.sql` and the `event-contribution` Edge Function.
+
+  - *Data:* a settings row per event (on or off, cap, expiry, participants can delete, approve first, who sees the gallery) with its own `contribute` token, separate from the view link; a participants record with a block flag; photo reports; and two new columns on photos (`review_status`, `contributed`).
+  - *Host actions* (owners and admins; operators are refused): switch on or off and edit settings (defaults come from the platform settings: cap 200, expiry event date plus 7 days), rotate the link, block or unblock a participant, list participants with their email and photo count, approve a held photo, dismiss a report.
+  - *The function:* anyone can read what a link is for plus the limits in force; signed-in people add a PNG and its preview (checked from the file's first bytes, 25 MB cap, preview cap 2 MB, length required up front), see their own photos where the host allows it, and delete their own where the host allows it. It writes through service-only database functions (one lock per event so two quick uploads cannot both pass the cap) and undoes the row if a file cannot be stored. Every refusal has its own code: switched off, expired, event closed, blocked, account limit, event full, too fast for the account, too fast for the link, delete not allowed; the workspace photo limit shows as "event full".
+  - *Held photos* never appear on the public view link (`shared-gallery` lists approved photos only), and cannot be fetched by id.
+  - *Deleting:* owners and admins delete anything as before; an operator cannot delete a participant's photo; a contributor who later joins the team as an operator cannot get around the host's delete setting (the table rule excludes contributed photos).
+- **Verified locally:** 559 database assertions on a fresh reset (new `contributions.test.sql`, 76, and the service-role grants) and 83 API tests (new `contributions-api.test.mjs`, 16: refusal order, limits and pacing, cap raised and lowered, expiry, closed event, blocking, held photos and the view link, who sees what for each setting, deleting both ways, reports, rotating the link, no direct table, file or function access for a participant, and account deletion handing photos to the workspace owner). Removing the PNG check and removing the held-photo filter each made tests fail, then were restored.
+- **Local limits:** the local `supabase/.env` (git-ignored) sets 3 photos per account, a 1-second pace and 300,000 bytes so the tests run quickly; `config.toml` passes the `CONTRIBUTION_*` names to the function. Restart the stack after changing them.
+- **Not done:** hosted rollout (migration, `npx supabase functions deploy event-contribution` and a redeploy of `shared-gallery`, then the `CONTRIBUTION_*` secrets if the defaults are not wanted). The weakening check for the operator-contributor delete rule is by reasoning, not a test (an operator cannot become a contributor through the function unless they were first a participant). Storage deletes by a contributor who became an operator are not blocked at the file level. Report from the public view page is still **Open**.
+
 ## Phase E: Host screens
 
 - Event settings for contributions: switch, event cap and expiry (set on creation, editable later), delete setting, approve first, visibility.

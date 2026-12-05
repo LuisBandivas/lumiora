@@ -23,6 +23,17 @@ verify_jwt = true
 [functions.verify-domain]
 verify_jwt = true
 
-# Local development only: lets API tests point verify-domain at a stub DNS resolver. Unset means the real resolver.
+# Checks the person's session itself (some callers are signed out), so the platform check is off.
+[functions.event-contribution]
+verify_jwt = false
+
+# Local development only: lets API tests point verify-domain at a stub DNS resolver (unset means the real resolver) and
+# set the contribution limits (unset or empty means the defaults in supabase/.env.example).
 [edge_runtime.secrets]
 DNS_RESOLVER_URL = "env(DNS_RESOLVER_URL)"
+CONTRIBUTION_MAX_PHOTOS_PER_ACCOUNT = "env(CONTRIBUTION_MAX_PHOTOS_PER_ACCOUNT)"
+CONTRIBUTION_MAX_PHOTO_BYTES = "env(CONTRIBUTION_MAX_PHOTO_BYTES)"
+CONTRIBUTION_MAX_THUMBNAIL_BYTES = "env(CONTRIBUTION_MAX_THUMBNAIL_BYTES)"
+CONTRIBUTION_ACCOUNT_RATE_SECONDS = "env(CONTRIBUTION_ACCOUNT_RATE_SECONDS)"
+CONTRIBUTION_LINK_RATE_PER_MINUTE = "env(CONTRIBUTION_LINK_RATE_PER_MINUTE)"
+CONTRIBUTION_EVENT_CAP_CEILING = "env(CONTRIBUTION_EVENT_CAP_CEILING)"
