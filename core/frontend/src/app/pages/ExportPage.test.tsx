@@ -20,7 +20,6 @@ vi.mock('../../features/gallery/galleryApi', async (importOriginal) => ({
 vi.mock('../../features/editor/CompositionPreview', () => ({ CompositionPreview: () => <div>preview</div> }))
 vi.mock('../../features/editor/renderComposition', () => ({
   EXPORT_WIDTH: 1200, exportHeight: () => 1332, renderComposition: vi.fn(),
-  FilterUnsupportedError: class extends Error {},
 }))
 vi.mock('../../features/export/renderCompositionVideo', () => ({ renderCompositionVideo: vi.fn(), VIDEO_WIDTH: 720 }))
 vi.mock('../../features/export/downloadBlob', () => ({ downloadBlob: vi.fn() }))

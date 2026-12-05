@@ -3,10 +3,73 @@ import { compositionGeometry } from '../templates/layout'
 import { PLACEHOLDER_ALPHA } from './presets'
 import { findSticker, type OverlayItem } from './overlays'
 import { resolveEdits, type EditSettings } from './useEditSettings'
+import { compileFilter } from './filterPixels'
+import { getGlFilter } from './filterGl'
 import type { CameraFacing } from '../camera/usePhotoSession'
 import { fontFamilyFor } from './fonts'
 
 export type FrameSource = HTMLImageElement | HTMLVideoElement | null
+
+/**
+ * How a photo's filter is applied while drawing. `native` hands the recipe to the canvas (fast, but some browsers
+ * ignore it); `pixels` applies the same recipe with our own pixel maths (see filterPixels.ts), so it works everywhere.
+ */
+export type FilterMode = 'native' | 'pixels'
+
+export interface FrameOptions {
+  transparent?: boolean
+  filterMode?: FilterMode
+  /** Makes the scratch canvas the pixel filter works on. Defaults to a page canvas; tests pass their own. */
+  createCanvas?: (width: number, height: number) => HTMLCanvasElement
+}
+
+let scratch: HTMLCanvasElement | null = null
+
+function scratchCanvas(width: number, height: number, create?: FrameOptions['createCanvas']) {
+  if (create) return create(width, height)
+  scratch ??= document.createElement('canvas')
+  if (scratch.width !== width || scratch.height !== height) {
+    scratch.width = width
+    scratch.height = height
+  }
+  return scratch
+}
+
+interface Cell { x: number; y: number; width: number; height: number }
+interface Crop { x: number; y: number; width: number; height: number }
+
+/**
+ * Draws one photo into its cell with the filter recipe applied by us instead of by the canvas filter. First choice is
+ * the graphics card (fast enough for every frame of a video); if that is unavailable, or fails, the same recipe is run
+ * on the pixels in JavaScript. A test that passes its own scratch canvas always takes the JavaScript route.
+ */
+function drawPixelFiltered(context: CanvasRenderingContext2D, source: CanvasImageSource, sourceSize: { width: number; height: number }, crop: Crop, mirror: boolean, cell: Cell, css: string, create?: FrameOptions['createCanvas']) {
+  const width = Math.max(1, Math.round(cell.width))
+  const height = Math.max(1, Math.round(cell.height))
+  const gpu = create ? null : getGlFilter()
+  const filtered = gpu?.render({ image: source as TexImageSource, ...sourceSize }, crop, mirror, css, width, height)
+  if (filtered) {
+    context.filter = 'none'
+    context.drawImage(filtered, 0, 0, width, height, cell.x, cell.y, cell.width, cell.height)
+    return
+  }
+  const canvas = scratchCanvas(width, height, create)
+  const work = canvas.getContext('2d', { willReadFrequently: true })
+  if (!work) throw new Error('Canvas is unavailable')
+  work.setTransform(1, 0, 0, 1, 0, 0)
+  work.clearRect(0, 0, width, height)
+  if (mirror) {
+    work.translate(width, 0)
+    work.scale(-1, 1)
+  }
+  work.drawImage(source, crop.x, crop.y, crop.width, crop.height, 0, 0, width, height)
+  work.setTransform(1, 0, 0, 1, 0, 0)
+  const pixels = work.getImageData(0, 0, width, height)
+  compileFilter(css)(pixels.data)
+  work.putImageData(pixels, 0, 0)
+  context.filter = 'none'
+  context.drawImage(canvas, 0, 0, width, height, cell.x, cell.y, cell.width, cell.height)
+}
 
 function drawOverlay(context: CanvasRenderingContext2D, item: OverlayItem, width: number, height: number, editImages: Map<string, HTMLImageElement>) {
   const unit = width / 100
@@ -40,7 +103,7 @@ function drawOverlay(context: CanvasRenderingContext2D, item: OverlayItem, width
 }
 
 /** One frame of both PNG and video export, using the same geometry and edits. */
-export function drawCompositionFrame(context: CanvasRenderingContext2D, template: Template, sources: FrameSource[], edits: EditSettings, width: number, height: number, cameras: (CameraFacing | null)[] = [], editImages = new Map<string, HTMLImageElement>(), options: { transparent?: boolean } = {}) {
+export function drawCompositionFrame(context: CanvasRenderingContext2D, template: Template, sources: FrameSource[], edits: EditSettings, width: number, height: number, cameras: (CameraFacing | null)[] = [], editImages = new Map<string, HTMLImageElement>(), options: FrameOptions = {}) {
   const { frame, filter, caption, overlays } = resolveEdits(edits, template)
   context.filter = 'none'
   // A transparent export leaves out the frame colour and the custom background; the photos, caption and stickers stay.
@@ -79,6 +142,19 @@ export function drawCompositionFrame(context: CanvasRenderingContext2D, template
     const scale = Math.max(cellWidth / sourceWidth, cellHeight / sourceHeight)
     const cropWidth = cellWidth / scale
     const cropHeight = cellHeight / scale
+    if (options.filterMode === 'pixels' && filter.css !== 'none') {
+      drawPixelFiltered(
+        context,
+        source,
+        { width: sourceWidth, height: sourceHeight },
+        { x: (sourceWidth - cropWidth) / 2, y: (sourceHeight - cropHeight) / 2, width: cropWidth, height: cropHeight },
+        source instanceof HTMLVideoElement && cameras[i] === 'user',
+        { x, y, width: cellWidth, height: cellHeight },
+        filter.css,
+        options.createCanvas,
+      )
+      return
+    }
     context.filter = filter.css
     if (source instanceof HTMLVideoElement && cameras[i] === 'user') {
       context.save()
