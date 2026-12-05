@@ -63,3 +63,34 @@ describe('sign-up agreement', () => {
     expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
   })
 })
+
+describe('emailed code option', () => {
+  it('is not offered unless the screen is told to offer it', () => {
+    render(<LoginScreen mode="login" onClose={vi.fn()} onSwitchMode={vi.fn()} />)
+    expect(screen.queryByRole('button', { name: /sign-in code/i })).not.toBeInTheDocument()
+  })
+
+  it('replaces the password form with the code form and can go back', async () => {
+    const user = userEvent.setup()
+    render(<LoginScreen mode="login" onClose={vi.fn()} onSwitchMode={vi.fn()} offerEmailCode />)
+    expect(screen.getByLabelText('Password')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Email me a sign-in code instead' }))
+    expect(screen.queryByLabelText('Password')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Email me a code' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Back to sign in with a password' }))
+    expect(screen.getByLabelText('Password')).toBeInTheDocument()
+  })
+
+  it('keeps the password sign-in working when the option is offered', async () => {
+    const signInWithPassword = vi.fn().mockResolvedValue(undefined)
+    const onClose = vi.fn()
+    vi.mocked(useAuth).mockReturnValue({ user: null, loading: false, configured: true, signUp, signInWithPassword, signInWithGoogle: vi.fn() } as never)
+    const user = userEvent.setup()
+    render(<LoginScreen mode="login" onClose={onClose} onSwitchMode={vi.fn()} offerEmailCode />)
+    await user.type(screen.getByLabelText('Email address'), 'eva@example.test')
+    await user.type(screen.getByLabelText('Password'), 'long-enough-password')
+    await user.click(screen.getByRole('button', { name: 'Sign in' }))
+    expect(signInWithPassword).toHaveBeenCalledWith('eva@example.test', 'long-enough-password')
+    expect(onClose).toHaveBeenCalled()
+  })
+})

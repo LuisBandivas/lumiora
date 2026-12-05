@@ -67,6 +67,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const { error } = await requireClient().auth.signInWithPassword({ email, password })
       if (error) throw error
     },
+    async sendEmailCode(email, acceptance) {
+      const { error } = await requireClient().auth.signInWithOtp({ email, options: { shouldCreateUser: true, data: { ...acceptance } } })
+      if (error) throw error
+    },
+    async verifyEmailCode(email, code) {
+      const { error } = await requireClient().auth.verifyOtp({ email, token: code, type: 'email' })
+      if (error) throw error
+    },
     async signUp({ email, password, firstName, lastName, username, acceptance }) {
       const { data, error } = await requireClient().auth.signUp({
         email,

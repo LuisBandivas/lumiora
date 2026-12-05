@@ -1,5 +1,19 @@
 project_id = "lumiora"
 
+# Emailed one-time codes (ADR 0003). The same template serves existing accounts (magic link) and new ones (confirmation):
+# Supabase sends a new person's first code with the confirmation template. It carries the code and keeps the link, so
+# password sign-ups that confirm by link still work. The hosted project is set in the dashboard (see core/backend/README.md).
+[auth.email]
+otp_expiry = 600
+
+[auth.email.template.magic_link]
+subject = "Your Ephemora code"
+content_path = "./supabase/templates/email-code.html"
+
+[auth.email.template.confirmation]
+subject = "Your Ephemora code"
+content_path = "./supabase/templates/email-code.html"
+
 [functions.shared-gallery]
 verify_jwt = false
 
