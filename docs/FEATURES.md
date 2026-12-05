@@ -26,6 +26,7 @@ _As of 2026-12-03, from the code and the verification notes in [Coding](CODING.m
 | Export | PNG download (1200 px wide) | Built, ratified 2026-12-03 | None |
 | Export | Size options (Large 2×, Print 4×6 and 2×6 in at 300 dpi) and Transparent background | Built 2026-12-04 | GIF export deferred by the product owner |
 | Export | Composition video (720 px, MP4 or WebM) | Built | Browser and device verification |
+| Export | Filtered image and clip saved with the filter in every browser (native canvas filter, else WebGL, else JavaScript) | Built 2026-12-05 | Checked in Chrome with its canvas filter switched off; needs a real iPhone and Mac check |
 | Export | Share and Copy image | Built | Not tried on a real phone or in Safari |
 | Account | Terms of Service and Privacy Policy pages, linked from the footer, with a required agreement at sign-up | Draft text built 2026-12-04 | Owner fills placeholders and has it reviewed; see [Legal review](legal-review.md) |
 | Account | Sign-in, My gallery, folders, QR sharing, account deletion | Code complete locally | Hosted deployment and live two-account verification |
@@ -106,7 +107,7 @@ Print sizes fit the whole composition inside the sheet, centred, without croppin
 - **Frame colours (4 new, 10 in all):** Lilac, Butter, Terracotta and Midnight, each with a caption colour that meets 4.5:1 contrast.
 - **Layouts (13 new):** listed in the catalog table above.
 
-Filters on a download depend on the browser's canvas filter support (see Supported browsers), so the Safari caveat applies to the new looks too.
+The new looks are saved with their filter in every browser too, by the same method (see Supported browsers).
 
 **Terms and Privacy (draft, 2026-12-04):** `/terms` and `/privacy` show a Terms of Service and a Privacy Policy, linked from the footer and from the sign-up dialog. Creating an account with an email address requires ticking an agreement to both, and the versions agreed to and the time are recorded in the new account's profile; Google sign-in shows the same agreement as a note but cannot yet record it. The text covers what the owner asked for: photos stay in the browser unless saved or shared, the copy kept in the browser, gallery retention, the 25-creation limit, sharing, account deletion and who handles the data. It is a draft that has not been reviewed by a lawyer; the pages say so and list what is still to be filled in. See [Legal review](legal-review.md).
 
@@ -152,7 +153,7 @@ Ephemora serves consumers (create, save to a personal gallery, share) and photob
 Some features have a higher or conditional requirement, and each degrades with a message instead of failing silently:
 
 - **Composition video:** recorded as MP4 where the browser can (Safari, and Chrome or Edge 126 and later), otherwise WebM. Without recording support the app falls back to photo-only.
-- **Filters on a download:** the PNG and video apply a filter by drawing through the canvas filter feature. Chrome, Edge and Firefox support it. Safari's support is **not confirmed**, so on Safari a filter other than Original may be refused with the message "Choose the Original filter in Customize". This needs a real iPhone and Mac check.
+- **Filters on a download (decided 2026-12-05):** every saved image and clip carries the chosen filter in every browser, never silently unfiltered and never refused. Where the browser's canvas applies filters (Chrome, Edge, Firefox) that is used. Where it does not, or Safari's support is unconfirmed, the app probes the canvas once and applies the same recipe itself, on the graphics card (WebGL) and, if that is missing or fails, in JavaScript. Measured in Chrome against its own filter, the own versions differ by at most 3 levels out of 255 (graphics card) or 5 (JavaScript), and render a 1200 px strip in about 0.4 s and a video frame in 4 to 14 ms. The path has been exercised in Chrome by making its canvas ignore filters; it still needs a check on a real iPhone and Mac.
 - **Share and Copy image:** each button appears only where the browser supports it; Copy image also needs a secure page (https or localhost).
 
 **Settled (change only if the product owner says so):**
