@@ -33,6 +33,10 @@ Choosing "business" at sign-up would not help, because it is a statement by the 
 - Pgtap tests: an unapproved account cannot create a workspace; a client cannot set the flag or the status; an administrator is distinguishable from workspace owners and admins; a removed approval leaves existing workspaces working.
 - A decision on the existing business workspaces (see Consequences) before the migration runs against the hosted project.
 
+## Build status (2026-12-05)
+
+The database gate and the request screen are built and verified locally; see [the plan](../PLAN-event-contributions.md), Phase B. Not yet built: the outcome and administrator emails, and a waiting period before reapplying. Deployed nowhere. The ADR stays Proposed until the hosted rehearsal.
+
 ## Open
 
 - Whether a declined user must wait before reapplying. Recommendation: a short wait, such as 7 days, to avoid repeated requests.

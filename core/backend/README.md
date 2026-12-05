@@ -28,6 +28,29 @@ The custom-domain API tests (`tests/domains-api.test.mjs`) check DNS against a s
 
 **Platform settings.** `public.platform_settings` holds numbers an administrator changes without a deployment (the business workspace photo limit, 2,000 by default, and the defaults for event cap, expiry and workspaces per approved account; see ADR 0003, decision 15). Clients cannot read or write it. On the hosted project, edit it in the SQL editor, for example `update public.platform_settings set value = 3000 where key = 'workspace_photo_limit';`. The change applies to the next photo saved, and a workspace already over a lowered limit keeps its photos but cannot add more. Safety limits that need a deployment are listed in `supabase/.env.example`.
 
+**Approving business access.** People request business access in the app (ADR 0004); there is no review page yet, so an administrator decides in the Supabase SQL editor. Nothing is emailed yet.
+
+```sql
+-- Requests waiting for a decision
+select r.id, u.email, r.business_name, r.contact, r.intended_use, r.created_at
+from public.business_access_requests r join auth.users u on u.id = r.user_id
+where r.status = 'pending' order by r.created_at;
+
+-- Approve (this creates the approval)
+update public.business_access_requests set status = 'approved', decided_by = '<your user id>' where id = '<request id>';
+
+-- Decline (a reason is required, and the person reads it)
+update public.business_access_requests set status = 'declined', decision_reason = 'Please add more detail', decided_by = '<your user id>' where id = '<request id>';
+
+-- Remove approval later: no new workspaces, existing ones keep working
+delete from public.business_access where user_id = '<user id>';
+
+-- Add an administrator (the list to notify once email exists)
+insert into public.platform_admins (user_id) values ('<user id>');
+```
+
+A decided request cannot be changed; the person sends a new request instead. The number of business workspaces one approved account may create is the `max_business_workspaces` platform setting (3). The migration approves the owner of every business workspace that already exists, so nobody loses access; on the hosted project, check `select count(*) from public.business_access;` after applying it.
+
 **Service-role privileges.** A hosted project can give `service_role` no `SELECT`, `INSERT`, `UPDATE` or `DELETE` on tables in `public` (only `TRUNCATE`, `REFERENCES` and `TRIGGER`), unlike a local stack, so a function that reads a table with the service key fails there with "permission denied" while passing every local test. Whenever an Edge Function starts reading or writing a table, grant exactly that privilege in a migration (see `20261202200000_service_role_grants.sql`) and add the table to `supabase/tests/database/service_role.test.sql`. To see what a hosted project has, run `select table_name, string_agg(privilege_type, ', ') from information_schema.role_table_grants where grantee = 'service_role' and table_schema = 'public' group by 1;`. A function that hides its database errors makes this hard to spot, so log the cause (as `shared-gallery` now does).
 
 For custom domains on hosted, deploy `verify-domain` (`npx.cmd supabase functions deploy verify-domain`) and redeploy `shared-gallery`. Optional function settings: `DNS_RESOLVER_URL` (default Cloudflare DNS-over-HTTPS), `DOMAIN_CNAME_TARGET` (default `cname.vercel-dns.com`) and `APP_HOSTS` (extra hostnames that count as Ephemora's own). A verified domain must also be added by hand in the Vercel project's Domains page; see ADR 0001, Phase 8.

@@ -19,6 +19,13 @@ assert.match(env.API_URL ?? '', /^http:\/\/(127\.0\.0\.1|localhost)/, 'Refusing 
 const URL = env.API_URL
 const KEY = env.PUBLISHABLE_KEY || env.ANON_KEY
 
+// Creating a business workspace needs approval (ADR 0004). An administrator does this in the dashboard; tests use the service role.
+const service = createClient(URL, env.SERVICE_ROLE_KEY, { auth: { persistSession: false } })
+async function approveBusiness(user) {
+  const { error } = await service.from('business_access').insert({ user_id: user.id })
+  assert.ok(!error, `approval failed: ${error?.message}`)
+}
+
 async function newUser(tag) {
   const client = createClient(URL, KEY, { auth: { persistSession: false } })
   const email = `${tag}-${crypto.randomUUID()}@example.test`
@@ -42,7 +49,31 @@ test('every new account has a personal workspace it owns', async () => {
   assert.equal(data[0].workspace.kind, 'personal')
 })
 
+test('business access: ask, get refused the workspace, and see the state over the real API', async () => {
+  // `outsider` is never approved in this file. Clients cannot read or write the access tables directly.
+  const refused = await outsider.client.rpc('create_business_workspace', { p_name: 'Nope' })
+  assert.equal(refused.error?.code, '42501', 'an unapproved account cannot create a workspace')
+  const before = await outsider.client.rpc('my_business_access')
+  assert.ok(!before.error, before.error?.message)
+  assert.equal(before.data[0].approved, false)
+  assert.equal(before.data[0].request_status, null)
+  const request = await outsider.client.rpc('submit_business_access_request', { p_business_name: 'Outsider Booths', p_contact: outsider.email, p_intended_use: 'Weddings' })
+  assert.ok(!request.error, request.error?.message)
+  assert.equal((await outsider.client.rpc('my_business_access')).data[0].request_status, 'pending')
+  assert.equal((await outsider.client.rpc('submit_business_access_request', { p_business_name: 'Again', p_contact: outsider.email, p_intended_use: 'More' })).error?.code, '23505')
+  const direct = await outsider.client.from('business_access_requests').select('id')
+  assert.ok(direct.error || direct.data.length === 0, 'the requests table is not readable by clients')
+  assert.ok((await outsider.client.from('business_access').insert({ user_id: outsider.id })).error, 'a client cannot approve themselves')
+  assert.ok((await outsider.client.from('platform_admins').insert({ user_id: outsider.id })).error, 'a client cannot become an administrator')
+  // The administrator's decision, made with the service role the way the dashboard would.
+  const decided = await service.from('business_access_requests').update({ status: 'approved' }).eq('id', request.data).select('status')
+  assert.ok(!decided.error, decided.error?.message)
+  assert.equal((await outsider.client.rpc('my_business_access')).data[0].approved, true)
+  await service.from('business_access').delete().eq('user_id', outsider.id) // back to unapproved for the rest of this file
+})
+
 test('create a business workspace and list it with its role', async () => {
+  await approveBusiness(owner)
   const { data, error } = await owner.client.rpc('create_business_workspace', { p_name: 'Studio' })
   assert.ok(!error, error?.message)
   assert.match(data, /^[0-9a-f-]{36}$/)

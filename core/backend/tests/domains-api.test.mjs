@@ -47,6 +47,13 @@ const cnameRecord = (target) => [{ type: 5, data: `${target}.` }]
 before(async () => { await new Promise((resolve) => stub.listen(STUB_PORT, '0.0.0.0', resolve)) })
 after(() => { stub.close() })
 
+// Creating a business workspace needs approval (ADR 0004). An administrator does this in the dashboard; tests use the service role.
+const service = createClient(URL, env.SERVICE_ROLE_KEY, { auth: { persistSession: false } })
+async function approveBusiness(user) {
+  const { error } = await service.from('business_access').insert({ user_id: user.id })
+  assert.ok(!error, `approval failed: ${error?.message}`)
+}
+
 async function newUser(tag) {
   const client = createClient(URL, KEY, { auth: { persistSession: false } })
   const email = `${tag}-${crypto.randomUUID()}@example.test`
@@ -64,6 +71,7 @@ const verify = (user, workspaceId) => fetch(`${URL}/functions/v1/verify-domain`,
 let owner, admin, operator, outsider, wsA, wsB, tokenA, tokenB, challenge
 before(async () => {
   ;[owner, admin, operator, outsider] = await Promise.all(['owner', 'admin', 'operator', 'outsider'].map(newUser))
+  await Promise.all([approveBusiness(owner), approveBusiness(outsider)])
   wsA = (await owner.client.rpc('create_business_workspace', { p_name: 'Studio A' })).data
   wsB = (await outsider.client.rpc('create_business_workspace', { p_name: 'Studio B' })).data
   assert.ok(wsA && wsB)

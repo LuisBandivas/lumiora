@@ -49,6 +49,14 @@ Email
 
 **Done when:** an unapproved account is refused by the database and sees the request screen, an approved account works as before, and both emails arrive.
 
+**Status (2026-12-05): built except the emails; not applied to hosted.**
+- **Database:** `20261205110000_business_access.sql` adds `business_access_requests`, `business_access` (a row means approved) and `platform_admins`, none readable or writable by clients. `submit_business_access_request` and `my_business_access` are the only client entry points. `create_business_workspace` now refuses an unapproved account (`42501`) and one at its limit (`53400`, read from the `max_business_workspaces` setting, 3). A trigger stamps the decision time, refuses to change a decided request and creates the approval when a request is approved. A declined request must carry a reason. The migration approves the owner of every existing business workspace.
+- **Frontend:** the Business button is unchanged (visible to every signed-in user). Behind it, a person with no workspace and no approval sees the request form, a waiting request, or the decline reason with the form again. "New business workspace" shows only to approved people, and invited members work without approval.
+- **Verified locally:** `supabase db reset` then `supabase test db`: 478 assertions pass (43 new in `business_access.test.sql`, plus changed `business_workspaces` and `service_role` tests). Removing the gate from `create_business_workspace` failed 6 assertions and removing the decision trigger failed 6; a fresh reset passed again. `npm test` in `core/backend`: 63 API tests pass, including a new one for the request flow, and the four files that create business workspaces now approve their test accounts first. Frontend: lint and build pass and all 474 unit and component tests pass (new tests for the API helpers, the request screen and the gate on the Business page). Showing "New business workspace" to everyone was caught by a test.
+- **Not built:** the two emails (the outcome to the user, and a notice to administrators). They need the email service from Phase A, so the request screen says "the result will show here" for now and does not promise an email. `platform_admins` is only a list until then. A waiting period before reapplying is not enforced (still **Open**; recommended 7 days). The migration's backfill was not exercised with real data; the hosted check is in `core/backend/README.md`.
+- **Not checked in a browser:** the request form and states were covered by component tests only. Not checked at phone width, with a screen reader, or against the hosted project.
+- **To apply:** `supabase db push` after the Phase A migrations, then review requests with the SQL in `core/backend/README.md`.
+
 ## Phase C: Email one-time codes (ADR 0003, decision 2)
 
 - Offer sign-in with an emailed code. Keep the return to the same export and the local draft behavior.
