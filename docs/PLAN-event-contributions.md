@@ -110,6 +110,18 @@ Email
 
 **Done when:** an owner can create an event with a cap and expiry, turn contributions on, copy the link, see participants and remove one, all verified in a browser at desktop and phone width.
 
+**Status (2026-12-05): built and verified by tests; not yet checked in a browser.**
+- **Built:** a "Guest photos" section on the event page, shown to owners and admins only (operators and viewers do not see it and it makes no requests for them). It holds:
+  - the settings form: on or off, the event photo limit (blank means the platform default, 1 to 500), the last day to add photos (blank means the default; the day ends at midnight UTC, matching the database), guests can delete their own photos, check photos before they appear, and who sees the gallery. It states the per-guest limit and the photo size from the upload function itself, so the screen cannot disagree with the server;
+  - the guest link with a QR code, kept apart from the client link, and "Make a new link…", which asks first and says the old link and QR code stop working at once;
+  - a guest list with email and photo count, and Block (asks first) and Unblock;
+  - "Waiting for review": held photos with Approve and Delete, and guest reports with the reason, Dismiss and Delete. It stays hidden when nothing is waiting and photos are not held;
+  - plain notes when the event is archived, the link has expired, or guest photos are off. Choosing "anyone with the client link" warns that everyone with that link sees every photo.
+- The photo viewer tells owners and admins that a photo was added by a guest, by whom, and whether it is still waiting for approval.
+- **Reuses** the existing `ChoiceGroup`, `Button`, `Input` and dialog components; no new styles or colours.
+- **Verified:** lint and build pass and all 534 frontend tests pass, including 32 new ones (the day and limit rules, every state of the section, and who sees it). Showing the section to everyone, and blocking without asking, each made tests fail and were restored.
+- **Not done:** a check in a browser at desktop and phone width, which this phase's "done when" requires, and a check with a screen reader. The guest link points at `/contribute/<token>`, which does nothing until Phase F adds that page, so the link must not be handed out before then. The screen offers 1 to 500; the server applies its own ceiling as well. The wording ("guest" for participant, "Waiting for review") is **Open** until the participant screens settle the language.
+
 ## Phase F: Participant screens
 
 - The contribute link opens Ephemora with the event shown as a destination. The normal journey is unchanged until Export.

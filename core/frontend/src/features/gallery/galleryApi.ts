@@ -25,6 +25,9 @@ export interface GalleryCreation {
   thumbnail_path: string
   png_bytes: number
   created_at: string
+  /** Event photos only: a guest's photo, and whether the host has approved it yet. Absent on photos from the personal gallery. */
+  contributed?: boolean
+  review_status?: 'approved' | 'pending'
 }
 
 function client() {
