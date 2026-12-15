@@ -1,4 +1,4 @@
-import { useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
+﻿import { useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { LuGripVertical, LuX } from 'react-icons/lu'
 import { framePresets, placeholderBackground } from '../editor/presets'
 import type { Template } from '../templates/catalog'
@@ -44,7 +44,7 @@ export function SlotStrip({ template, session, playing, onPlaybackFailure }: Pro
   const justDragged = useRef(false)
 
   const onPointerDown = (event: PointerEvent<HTMLButtonElement>, index: number) => {
-    if (!session.slots[index] || (event.pointerType === 'mouse' && event.button !== 0)) return
+    if (!session.slots[index] || session.locked.includes(index) || (event.pointerType === 'mouse' && event.button !== 0)) return
     pending.current = { index, startX: event.clientX, startY: event.clientY, rect: event.currentTarget.getBoundingClientRect() }
     event.currentTarget.setPointerCapture(event.pointerId)
   }
@@ -80,7 +80,7 @@ export function SlotStrip({ template, session, playing, onPlaybackFailure }: Pro
   }
 
   const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
-    if (!event.altKey || !session.slots[index]) return
+    if (!event.altKey || !session.slots[index] || session.locked.includes(index)) return
     const step = event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? -1 : event.key === 'ArrowRight' || event.key === 'ArrowDown' ? 1 : 0
     if (!step) return
     event.preventDefault()
@@ -115,7 +115,8 @@ export function SlotStrip({ template, session, playing, onPlaybackFailure }: Pro
             }}
           >
             {session.slots.map((url, i) => {
-              const selected = i === session.active
+              const selected = i === session.active && !session.locked.includes(i)
+              const isLocked = session.locked.includes(i)
               const lifted = drag?.from === i
               const target = drag?.over === i
               return (
@@ -123,17 +124,17 @@ export function SlotStrip({ template, session, playing, onPlaybackFailure }: Pro
                   <button
                     type="button"
                     aria-pressed={selected}
-                    aria-label={`Photo ${i + 1}, ${url ? 'filled' : 'empty'}${selected ? ', selected' : ''}`}
+                    aria-label={isLocked ? `Photo ${i + 1}, ${url ? 'their half' : 'kept for your partner'}` : `Photo ${i + 1}, ${url ? 'filled' : 'empty'}${selected ? ', selected' : ''}`}
                     aria-keyshortcuts={url ? 'Alt+ArrowUp Alt+ArrowDown' : undefined}
                     title={url ? 'Drag to reorder, or Alt + arrow keys' : undefined}
-                    onClick={() => { if (!justDragged.current) session.select(i) }}
+                    onClick={() => { if (!justDragged.current && !isLocked) session.select(i) }}
                     onPointerDown={(event) => onPointerDown(event, i)}
                     onPointerMove={onPointerMove}
                     onPointerUp={(event) => finish(event, false)}
                     onPointerCancel={(event) => finish(event, true)}
                     onKeyDown={(event) => onKeyDown(event, i)}
                     className={`group/slot relative grid size-full place-items-center overflow-hidden text-sm font-medium ring-inset transition-[box-shadow,opacity] ${
-                      url ? 'cursor-grab touch-none select-none active:cursor-grabbing' : 'cursor-pointer'
+                      isLocked ? 'cursor-default' : url ? 'cursor-grab touch-none select-none active:cursor-grabbing' : 'cursor-pointer'
                     } ${
                       target ? 'ring-[3px] ring-primary ring-dashed' : selected ? 'ring-[3px] ring-primary' : 'ring-0 hover:ring-2 hover:ring-primary/40'
                     } ${lifted ? 'opacity-35' : ''}`}
@@ -156,8 +157,8 @@ export function SlotStrip({ template, session, playing, onPlaybackFailure }: Pro
                           className={`pointer-events-none size-full object-cover ${session.cameras[i] === 'user' ? '-scale-x-100' : ''}`}
                         />
                       ) : <img src={url} alt="" draggable={false} className="pointer-events-none size-full object-cover" />
-                    ) : <span>{i + 1}</span>}
-                    {url && !drag && (
+                    ) : <span>{isLocked ? '♥' : i + 1}</span>}
+                    {url && !drag && !isLocked && (
                       <span
                         aria-hidden="true"
                         className="pointer-events-none absolute bottom-1.5 left-1.5 grid size-6 place-items-center rounded-full bg-foreground/70 text-background opacity-90 backdrop-blur-sm transition-opacity sm:opacity-0 sm:group-hover/slot:opacity-90"
@@ -166,7 +167,7 @@ export function SlotStrip({ template, session, playing, onPlaybackFailure }: Pro
                       </span>
                     )}
                   </button>
-                  {url && !drag && (
+                  {url && !drag && !isLocked && (
                     <button
                       type="button"
                       onClick={() => session.remove(i)}
@@ -183,7 +184,7 @@ export function SlotStrip({ template, session, playing, onPlaybackFailure }: Pro
           <div style={{ height: `${layout.captionHeight}cqw` }} />
         </div>
       </div>
-      {session.filled > 1 && (
+      {session.mineFilled > 1 && (
         <p className="m-0 text-center text-xs text-muted-foreground" aria-hidden={drag ? 'true' : undefined}>
           Drag a photo onto another to swap them
         </p>
@@ -204,3 +205,4 @@ export function SlotStrip({ template, session, playing, onPlaybackFailure }: Pro
     </>
   )
 }
+

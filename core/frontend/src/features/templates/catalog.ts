@@ -18,6 +18,8 @@ export interface Template {
   aspect: number
   /** Starting appearance. The person's own edits override these without changing geometry. */
   defaults: { frameId: string; filterId: string }
+  /** Made by two signed-in people, one half each, through a shared link (see features/duet). */
+  duet: boolean
 }
 
 export const categories: Category[] = [
@@ -38,6 +40,7 @@ interface Definition {
   layout?: Partial<Layout>
   frameId?: string
   filterId?: string
+  duet?: boolean
 }
 
 function define(d: Definition): Template {
@@ -52,6 +55,7 @@ function define(d: Definition): Template {
     layout,
     aspect: aspectFor(columns, d.photoCount, d.cellRatio ?? 1.125, layout),
     defaults: { frameId: d.frameId ?? 'white', filterId: d.filterId ?? 'original' },
+    duet: d.duet ?? false,
   }
 }
 
@@ -94,6 +98,8 @@ export const templates: Template[] = [
   define({ id: 'memory-strip', name: 'Memory strip', category: 'frames', photoCount: 3, frameId: 'terracotta', filterId: 'matte', layout: { padding: 6, captionHeight: 16, captionFont: 6 } }),
   define({ id: 'contact-sheet', name: 'Contact sheet', category: 'frames', photoCount: 6, columns: 3, cellRatio: 1, frameId: 'midnight', filterId: 'silver', layout: { gap: 2 } }),
   define({ id: 'nine-up', name: 'Nine-up', category: 'frames', photoCount: 9, columns: 3, cellRatio: 1, frameId: 'lilac', filterId: 'bright', layout: { gap: 2 } }),
+  // Two people, one half each (needs sign-in). The id is also listed in the duet-frame Edge Function.
+  define({ id: 'duet-frame', name: 'Duet frame', category: 'frames', photoCount: 2, columns: 2, cellRatio: 0.8, frameId: 'pink', filterId: 'warm', layout: { padding: 7, gap: 3, captionHeight: 12 }, duet: true }),
 
   define({ id: 'blank-1', name: 'Blank · 1 photo', category: 'create', photoCount: 1, cellRatio: 1 }),
   define({ id: 'blank-2', name: 'Blank · 2 photos', category: 'create', photoCount: 2, columns: 2, cellRatio: 1 }),

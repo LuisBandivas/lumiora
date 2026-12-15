@@ -12,6 +12,7 @@ import { ContinueButton, JourneyActionBar, JourneyIntro } from '../layouts/Journ
 
 interface Props {
   selection: ReturnType<typeof useTemplateSelection>
+  signedIn: boolean
   onContinue: () => void
 }
 
@@ -22,7 +23,7 @@ const categoryIcons: Record<string, ReactNode> = {
   create: <LuSquareDashed aria-hidden="true" />,
 }
 
-export function ChooseLookPage({ selection, onContinue }: Props) {
+export function ChooseLookPage({ selection, signedIn, onContinue }: Props) {
   const { category, template, notice, options, selectCategory, selectTemplate, surprise, next, previous } = selection
   const index = options.findIndex((t) => t.id === template.id)
   const neighbours = options.length > 1
@@ -96,6 +97,11 @@ export function ChooseLookPage({ selection, onContinue }: Props) {
                   {nameShowsCount(template) ? '' : `${photoCountLabel(template.photoCount)} · `}{index + 1} / {options.length}
                 </Badge>
               </div>
+              {template.duet && (
+                <p role="status" className="mt-3 max-w-sm text-center text-sm text-muted-foreground">
+                  You fill one half and send a link; your special someone fills the other. {signedIn ? 'Your half is shared only with them.' : 'You both need to be signed in.'}
+                </p>
+              )}
             </div>
 
             {/* Picker: every template in the category at once, so people can compare instead of paging. */}
@@ -137,7 +143,7 @@ export function ChooseLookPage({ selection, onContinue }: Props) {
       </div>
 
       <JourneyActionBar note="Photos stay in this browser while you create.">
-        <ContinueButton onClick={onContinue}>Continue with this</ContinueButton>
+        <ContinueButton onClick={onContinue}>{template.duet && !signedIn ? 'Sign in to continue' : 'Continue with this'}</ContinueButton>
       </JourneyActionBar>
     </section>
   )

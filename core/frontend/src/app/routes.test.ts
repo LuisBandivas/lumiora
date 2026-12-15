@@ -17,6 +17,13 @@ describe('stepFromPath', () => {
     expect(stepFromPath('/terms/extra')).toBe('home')
   })
 
+  it('opens duet frames at /duet and /duet/<token>, outside the journey', () => {
+    expect(stepFromPath('/duet')).toBe('duet')
+    expect(stepFromPath('/duet/abc')).toBe('duet')
+    expect(stepFromPath('/duets')).toBe('home')
+    expect(isOutsideJourney('duet')).toBe(true)
+  })
+
   it('treats the legal pages as outside the five-step journey, so no step bar shows', () => {
     expect(isOutsideJourney('terms')).toBe(true)
     expect(isOutsideJourney('privacy')).toBe(true)
