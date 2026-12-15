@@ -14,8 +14,10 @@ export type CameraFacing = 'user' | 'environment'
  * Fills the active slot first, then the remaining empty slots in order.
  * `discarded` lists URLs that found no slot; `replaced` lists URLs that were overwritten.
  */
-export function placePhotos(slots: Slots, active: number, urls: string[]) {
-  const order = [active, ...slots.map((_, i) => i).filter((i) => i !== active && slots[i] === null)]
+export function placePhotos(slots: Slots, active: number, urls: string[], locked: readonly number[] = []) {
+  // A locked slot belongs to someone else (the other half of a duet frame) and never receives a photo.
+  const open = (i: number) => !locked.includes(i)
+  const order = [...(open(active) ? [active] : []), ...slots.map((_, i) => i).filter((i) => i !== active && slots[i] === null && open(i))]
   const next = [...slots]
   const discarded: string[] = []
   const replaced: string[] = []
@@ -29,7 +31,7 @@ export function placePhotos(slots: Slots, active: number, urls: string[]) {
     if (old) replaced.push(old)
     next[i] = url
   })
-  const nextEmpty = next.findIndex((u) => u === null)
+  const nextEmpty = next.findIndex((u, i) => u === null && open(i))
   return {
     next,
     nextActive: nextEmpty === -1 ? active : nextEmpty,
@@ -39,9 +41,13 @@ export function placePhotos(slots: Slots, active: number, urls: string[]) {
   }
 }
 
+const NO_LOCKED_SLOTS: readonly number[] = []
+
+// `locked` slots belong to someone else (the other half of a duet frame): they take no photo, cannot be removed or
+// swapped, and do not count towards "complete". A locked slot may already hold a photo, put there with `restore`.
 // Photos are stored per template ID, so switching template neither loses photos nor mismatches
 // slot counts. carryOver() moves them to the new template when the person continues (docs/FEATURES.md).
-export function usePhotoSession(template: Template) {
+export function usePhotoSession(template: Template, locked: readonly number[] = NO_LOCKED_SLOTS) {
   const [store, setStore] = useState<Record<string, Slots>>({})
   const [clipStore, setClipStore] = useState<Record<string, Slots>>({})
   const [cameraStore, setCameraStore] = useState<Record<string, (CameraFacing | null)[]>>({})
@@ -67,8 +73,13 @@ export function usePhotoSession(template: Template) {
   const cameras = cameraStore[template.id] ?? Array.from({ length: template.photoCount }, () => null)
   const timer = timerStore[template.id] ?? lastTimer
   const clipSeconds = clipSecondsStore[template.id] ?? Array.from({ length: template.photoCount }, () => null)
-  const active = Math.min(activeRaw, template.photoCount - 1)
+  const firstOpen = Math.max(0, slots.findIndex((_, i) => !locked.includes(i)))
+  const clamped = Math.min(activeRaw, template.photoCount - 1)
+  const active = locked.includes(clamped) ? firstOpen : clamped
   const filled = slots.filter(Boolean).length
+  /** Slots this person fills, and how many of those are still empty. */
+  const mine = slots.filter((_, i) => !locked.includes(i)).length
+  const mineFilled = slots.filter((url, i) => url && !locked.includes(i)).length
 
   /** Everything the session holds, for saving it between visits (see features/session). */
   const state = useMemo<PhotoState<string>>(
@@ -102,7 +113,7 @@ export function usePhotoSession(template: Template) {
    * were using, those photos move across in order (see carryPhotos). Returns whether anything moved.
    */
   const carryOver = () => {
-    if (filled > 0 || !lastFilledId || lastFilledId === template.id) return false
+    if (locked.length > 0 || filled > 0 || !lastFilledId || lastFilledId === template.id) return false
     const sourceTemplate = findTemplate(lastFilledId)
     const sourcePhotos = store[lastFilledId]
     if (!sourceTemplate || !sourcePhotos?.some(Boolean)) return false
@@ -136,7 +147,7 @@ export function usePhotoSession(template: Template) {
 
   /** Fills the active slot first, then the remaining empty slots. Returns how many were placed. */
   const place = (urls: string[]) => {
-    const result = placePhotos(slots, active, urls)
+    const result = placePhotos(slots, active, urls, locked)
     ;[...result.discarded, ...result.replaced].forEach((url) => URL.revokeObjectURL(url))
     const nextClips = [...clips]
     result.next.forEach((url, index) => {
@@ -161,7 +172,7 @@ export function usePhotoSession(template: Template) {
   }
 
   const placeCapture = (photoUrl: string, clipUrl: string | null, facing: CameraFacing, seconds: TimerSeconds) => {
-    const result = placePhotos(slots, active, [photoUrl])
+    const result = placePhotos(slots, active, [photoUrl], locked)
     ;[...result.discarded, ...result.replaced].forEach((url) => URL.revokeObjectURL(url))
     if (!result.placed) {
       if (clipUrl) URL.revokeObjectURL(clipUrl)
@@ -181,6 +192,7 @@ export function usePhotoSession(template: Template) {
   }
 
   const remove = (index: number) => {
+    if (locked.includes(index)) return
     const old = slots[index]
     if (old) URL.revokeObjectURL(old)
     const oldClip = clips[index]
@@ -202,7 +214,7 @@ export function usePhotoSession(template: Template) {
   /** Swaps two slots of this template; the photo that moved stays selected so the same control can keep moving it. */
   const swap = (a: number, b: number) => {
     const last = slots.length - 1
-    if (a === b || a < 0 || b < 0 || a > last || b > last) return
+    if (a === b || a < 0 || b < 0 || a > last || b > last || locked.includes(a) || locked.includes(b)) return
     const next = swapSlotData({ photos: slots, clips, cameras, seconds: clipSeconds }, a, b)
     setStore((s) => ({ ...s, [template.id]: next.photos }))
     setClipStore((s) => ({ ...s, [template.id]: next.clips }))
@@ -213,14 +225,16 @@ export function usePhotoSession(template: Template) {
 
   /** Empties this template's slots so every photo can be taken again. */
   const retakeAll = () => {
-    ;[...slots, ...clips].forEach((url) => { if (url) URL.revokeObjectURL(url) })
+    ;[...slots, ...clips].forEach((url, i) => { if (url && !locked.includes(i % slots.length)) URL.revokeObjectURL(url) })
+    // A locked slot keeps what it holds: it is the other person's half.
     const blank = () => Array.from({ length: template.photoCount }, () => null)
-    setStore((s) => ({ ...s, [template.id]: blank() }))
-    setClipStore((s) => ({ ...s, [template.id]: blank() }))
+    const keep = (list: Slots) => list.map((url, i) => (locked.includes(i) ? url : null))
+    setStore((s) => ({ ...s, [template.id]: keep(slots) }))
+    setClipStore((s) => ({ ...s, [template.id]: keep(clips) }))
     setCameraStore((s) => ({ ...s, [template.id]: blank() }))
     setClipSecondsStore((s) => ({ ...s, [template.id]: blank() }))
-    setLastFilledId((previous) => (previous === template.id ? null : previous))
-    setActive(0)
+    setLastFilledId((previous) => (previous === template.id && !slots.some((url, i) => url && locked.includes(i)) ? null : previous))
+    setActive(firstOpen)
   }
 
   /** Releases every photo in the session, for all templates. */
@@ -271,7 +285,10 @@ export function usePhotoSession(template: Template) {
     hasMotion: clips.some(Boolean),
     active,
     filled,
-    complete: filled === slots.length,
+    locked,
+    mine,
+    mineFilled,
+    complete: mineFilled === mine,
     select: setActive,
     place,
     placeCapture,

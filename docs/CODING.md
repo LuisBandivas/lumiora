@@ -61,7 +61,7 @@ The 2026-12-03 palette and dark-mode change (Refined Rosewood light palette, war
 - The toggle switched to Light, saved `light`, and updated `theme-color`.
 - Dark survived a reload.
 - The landing page, Choose look, guest gallery and sign-in dialog looked right in dark mode.
-- The phone menu, in a 390 px frame, shows "Theme: Dark".
+- (Superseded: the phone menu that showed "Theme: Dark" was replaced by a bottom tab bar; the header theme switch is icon-only on phones.)
 
 Capture, Customize, Review, Export and the signed-in screens were not looked at in dark mode.
 

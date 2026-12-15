@@ -34,6 +34,14 @@ Deno.serve(async (request) => {
   const { data: personal, error: personalError } = await db.from('workspaces').select('id').eq('created_by', data.user.id).eq('kind', 'personal').maybeSingle()
   if (personalError) return json({ error: 'Account deletion could not start. Please try again.' }, 500)
   try {
+    // Duet frames the person started or completed are removed with their files, for both people.
+    const { data: duets, error: duetError } = await db.from('duet_frames').select('id').or(`owner_id.eq.${data.user.id},partner_id.eq.${data.user.id}`)
+    if (duetError) throw duetError
+    if (duets?.length) {
+      await db.storage.from('duet-private').remove(duets.flatMap((frame) => ['owner', 'partner', 'composite'].map((name) => `${frame.id}/${name}.png`)))
+      const { error: duetDeleteError } = await db.from('duet_frames').delete().in('id', duets.map((frame) => frame.id))
+      if (duetDeleteError) throw duetDeleteError
+    }
     if (personal?.id) await clearBucket('gallery-private', personal.id)
     await clearBucket('gallery-private', data.user.id)
     await clearBucket('custom-assets', data.user.id)

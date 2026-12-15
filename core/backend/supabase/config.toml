@@ -27,6 +27,10 @@ verify_jwt = true
 [functions.event-contribution]
 verify_jwt = false
 
+# Duet frames: every call needs a signed-in person, which the function checks itself.
+[functions.duet-frame]
+verify_jwt = false
+
 # Local development only: lets API tests point verify-domain at a stub DNS resolver (unset means the real resolver) and
 # set the contribution limits (unset or empty means the defaults in supabase/.env.example).
 [edge_runtime.secrets]

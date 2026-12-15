@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { LuCamera, LuChevronLeft, LuChevronRight, LuPause, LuPlay, LuRotateCcw, LuTimer, LuUpload } from 'react-icons/lu'
+import { LuCamera, LuPause, LuPlay, LuRotateCcw, LuTimer, LuUpload } from 'react-icons/lu'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { SegmentedTabs } from '@/components/ui/segmented-tabs'
@@ -32,7 +32,8 @@ export function CapturePage({ template, session, onBack, onContinue }: Props) {
   const [confirmingRetake, setConfirmingRetake] = useState(false)
   const playback = useMotionPlayback()
   const targetLabel = `photo ${session.active + 1}`
-  const remaining = template.photoCount - session.filled
+  // In a duet frame one slot is the other person's, so only the open slots count.
+  const remaining = session.mine - session.mineFilled
 
   return (
     <section aria-labelledby="capture-heading" className="journey-screen flex flex-1 flex-col">
@@ -103,7 +104,7 @@ export function CapturePage({ template, session, onBack, onContinue }: Props) {
           <div className="flex w-full items-center justify-between gap-2">
             <h2 className="font-sans text-sm font-semibold tracking-normal text-foreground">Your photos</h2>
             <Badge variant={session.complete ? 'success' : 'secondary'} className="tabular-nums" aria-live="polite">
-              {session.filled} of {template.photoCount} photos
+              {session.mineFilled} of {session.mine} {session.mine === 1 ? 'photo' : 'photos'}
             </Badge>
           </div>
           <div aria-hidden="true" className="flex w-full gap-1">
@@ -111,27 +112,14 @@ export function CapturePage({ template, session, onBack, onContinue }: Props) {
               <span key={i} className={cn('h-1 flex-1 rounded-full transition-colors', session.slots[i] ? 'bg-sage' : i === session.active ? 'bg-primary/40' : 'bg-border')} />
             ))}
           </div>
+          {template.duet && (
+            <p className="text-center text-sm text-muted-foreground">
+              {session.locked.includes(0) ? 'Their half is in place. Add yours in the empty slot.' : 'Fill your half. The other slot is kept for your special someone.'}
+            </p>
+          )}
           <SlotStrip template={template} session={session} playing={playback.playing} onPlaybackFailure={playback.fail} />
-          {session.filled > 0 && (
-            <div role="group" aria-label="Arrange photos" className="flex flex-wrap items-center justify-center gap-2">
-              <Button
-                variant="secondary"
-                size="sm"
-                disabled={!session.slots[session.active] || session.active === 0}
-                onClick={() => session.swap(session.active, session.active - 1)}
-                aria-label={`Move photo ${session.active + 1} earlier`}
-              >
-                <LuChevronLeft aria-hidden="true" />Earlier
-              </Button>
-              <Button
-                variant="secondary"
-                size="sm"
-                disabled={!session.slots[session.active] || session.active === template.photoCount - 1}
-                onClick={() => session.swap(session.active, session.active + 1)}
-                aria-label={`Move photo ${session.active + 1} later`}
-              >
-                Later<LuChevronRight aria-hidden="true" />
-              </Button>
+          {session.mineFilled > 0 && (
+            <div role="group" aria-label="Photo actions" className="flex flex-wrap items-center justify-center gap-2">
               <Button variant="ghost" size="sm" onClick={() => setConfirmingRetake(true)}>
                 <LuRotateCcw aria-hidden="true" />Retake all
               </Button>
@@ -153,7 +141,7 @@ export function CapturePage({ template, session, onBack, onContinue }: Props) {
       {confirmingRetake && (
         <ConfirmDialog
           title="Retake all photos?"
-          description={`This removes ${session.filled === 1 ? 'your photo' : `all ${session.filled} photos`} (and their clips) from ${template.name} so you can take them again. This cannot be undone.`}
+          description={`This removes ${session.mineFilled === 1 ? 'your photo' : `all ${session.mineFilled} photos`} (and their clips) from ${template.name} so you can take them again. This cannot be undone.`}
           confirmLabel="Remove and retake"
           danger
           onConfirm={() => { session.retakeAll(); setConfirmingRetake(false) }}

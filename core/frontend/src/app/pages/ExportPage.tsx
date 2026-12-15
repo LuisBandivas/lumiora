@@ -138,8 +138,8 @@ export function ExportPage({ template, photos, edits, onBack, onStartOver, onLog
       <JourneyIntro id="export-heading" step={5} title="Export" description="Keep this moment close. Everything is created in your browser." />
 
       <div className="mx-auto mt-6 grid w-full max-w-6xl flex-1 gap-5 px-4 sm:px-6 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:items-start lg:gap-6">
-        <div className="journey-stage flex justify-center rounded-2xl px-4 py-8 sm:py-12 lg:sticky lg:top-[calc(var(--header-h)+1rem)]">
-          <div className="drop-shadow-[0_24px_40px_var(--elev-print)]">
+        <div className="journey-stage flex min-w-0 justify-center rounded-2xl px-4 py-8 sm:py-12 lg:sticky lg:top-[calc(var(--header-h)+1rem)]">
+          <div className="flex w-full min-w-0 justify-center drop-shadow-[0_24px_40px_var(--elev-print)]">
             <CompositionPreview
               template={template}
               slots={photos.slots}

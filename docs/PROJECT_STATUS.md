@@ -64,7 +64,7 @@ lumiora/
 - **Account deletion** removes images, folders, assets, share links, then the Auth user.
 
 ### UI shell
-- Landing page, header with mobile menu, avatar/user chip, slim footer, step indicator.
+- Landing page, header (brand and theme switch; on phones the other actions are a bottom tab bar), avatar/user chip, slim footer, step indicator.
 - 2026-12-03: shadcn/ui adopted across every screen, with a new brand system (rosewood action colour, photostrip mark, Inter + Cormorant) and shared journey layouts. See [ADR 0002](adr/0002-ui-library-shadcn.md) and [UI](UI.md#brand-system).
 
 ### Tests
@@ -98,6 +98,10 @@ This page was written before the workspace, business and guest-photo work and is
 - **On the hosted project** (applied 2026-12-05, see [Audit](AUDIT.md#hosted-rollout-of-event-contributions-2026-12-05)): all migrations through `20261205120000`, and the `event-contribution` and `shared-gallery` functions.
 - **Still open:** hosted email settings, the rehearsal event on real devices and a phone, the frontend deployment of the guest page, device checks in browsers, and moving ADR 0003 and 0004 from Proposed to Accepted.
 - **Tests at this point:** 559 database assertions, 83 API tests against a local stack, 597 frontend tests; lint, type check and build pass.
+
+### Update 2026-12-15: duet frames
+
+A two-person frame (template `duet-frame`): one person fills a half and shares a link, a second signed-in person fills the other half. New migration `20261215120000_duet_frames.sql` (table and private bucket), new `duet-frame` Edge Function, `delete-account` clean-up, and `/duet` screens in the app. Details and open items are in [Features](FEATURES.md). **Not yet applied to the hosted project**, and not verified with two real accounts. Frontend: lint, type check and the unit tests pass; the function and migration have not been run locally.
 
 ## 5. Recent history (latest first)
 

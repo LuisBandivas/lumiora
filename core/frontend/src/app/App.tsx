@@ -5,11 +5,16 @@ import { isOutsideJourney, stepFromPath, type AppStep } from './routes'
 import { BusinessPage } from './pages/BusinessPage'
 import { InvitePage } from './pages/InvitePage'
 import { ContributePage } from './pages/ContributePage'
+import { DuetPage } from './pages/DuetPage'
+import { DuetExportPage } from './pages/DuetExportPage'
+import { editsFromDuet, type DuetInfo } from '../features/duet/duetApi'
+import { forgetJoin, joiningDuet, pendingDuet, rememberJoin, tokenFromDuetPath } from '../features/duet/pendingDuet'
 import { pendingContribution, tokenFromContributePath } from '../features/contributions/pendingContribution'
 import { useAuth } from '../features/auth/authContext'
 import { pendingInvite } from '../features/team/pendingInvite'
 import { AppFooter } from './layouts/AppFooter'
 import { AppHeader } from './layouts/AppHeader'
+import { BottomNav } from './layouts/BottomNav'
 import { StepIndicator } from './layouts/StepIndicator'
 import { CapturePage } from './pages/CapturePage'
 import { CustomizePage } from './pages/CustomizePage'
@@ -30,6 +35,10 @@ import { LoginScreen } from '../features/auth/LoginScreen'
 import { preserveExport, restoreExport, RETURN_MARKER } from '../features/gallery/pendingExport'
 import { findTemplate } from '../features/templates/catalog'
 
+// In a duet frame the first person fills slot 0 and leaves slot 1 for their partner; the partner finds slot 0 filled.
+const STARTER_LOCKED = [1]
+const JOINER_LOCKED = [0]
+
 function App() {
   const [authMode, setAuthMode] = useState<'login' | 'signup' | null>(() => {
     const path = window.location.pathname
@@ -42,9 +51,13 @@ function App() {
   // After a sign-in redirect (for example Google) the address is lost, so a remembered invitation takes over the
   // home screen. The invitation page forgets the token when the person leaves it, so this never traps navigation.
   const resumedInvite = user && routedStep === 'home' ? pendingInvite() : null
-  const step: AppStep = resumedInvite ? 'invite' : routedStep
+  // Same for a duet frame link: the frame is remembered by DuetPage while it is open.
+  const resumedDuet = user && routedStep === 'home' && !resumedInvite ? pendingDuet() : null
+  const step: AppStep = resumedInvite ? 'invite' : resumedDuet ? 'duet' : routedStep
   const selection = useTemplateSelection()
-  const photos = usePhotoSession(selection.template)
+  // Set while this person fills the second half of someone else's duet frame; the first half is then locked.
+  const [joinToken, setJoinToken] = useState<string | null>(() => joiningDuet())
+  const photos = usePhotoSession(selection.template, selection.template.duet ? (joinToken ? JOINER_LOCKED : STARTER_LOCKED) : undefined)
   const edits = useEditSettings()
   const previousStep = useRef<AppStep>('home')
 
@@ -77,6 +90,35 @@ function App() {
   useEffect(() => {
     if (resumedInvite) window.history.replaceState(null, '', `/invite/${resumedInvite}`)
   }, [resumedInvite])
+  useEffect(() => {
+    if (resumedDuet) window.history.replaceState(null, '', `/duet/${resumedDuet}`)
+  }, [resumedDuet])
+
+  const openDuetList = () => {
+    window.history.pushState(null, '', '/duet')
+    setStep('duet')
+  }
+
+  /** The second person chose to add their photo: their journey starts with the first half in place and locked. */
+  const joinDuet = (info: DuetInfo, half: Blob) => {
+    const template = findTemplate(info.template_id)
+    if (!template?.duet) return
+    startOver()
+    window.history.pushState(null, '', `/create?category=${template.category}&template=${template.id}`)
+    selection.restoreTemplate(template)
+    photos.restore(template.id, { photos: [URL.createObjectURL(half), null], clips: [null, null], cameras: [null, null], timer: photos.timer })
+    edits.restore(editsFromDuet(info))
+    rememberJoin(info.token)
+    setJoinToken(info.token)
+    setStep('source')
+  }
+
+  /** Leaves the duet journey without finishing it, and clears what it held. */
+  const leaveDuetJourney = () => {
+    forgetJoin()
+    setJoinToken(null)
+    startOver()
+  }
 
   useEffect(() => {
     if (sessionStorage.getItem(RETURN_MARKER) !== '1') return
@@ -132,7 +174,8 @@ function App() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="flex min-h-screen flex-col">
+      {/* pb leaves room for the fixed bottom bar on phones (--bottom-nav-h is 0 from md up). */}
+      <div className="flex min-h-screen flex-col pb-[var(--bottom-nav-h)]">
         <AppHeader
           isHome={step === 'home'}
           onLogin={() => setAuthMode('login')}
@@ -198,6 +241,24 @@ function App() {
                     setStep('select')
                   }}
                 />
+              ) : step === 'duet' ? (
+                <DuetPage
+                  token={resumedDuet ?? tokenFromDuetPath(window.location.pathname)}
+                  onLogin={() => setAuthMode('login')}
+                  onJoin={joinDuet}
+                  onOpen={(token) => {
+                    window.history.pushState(null, '', `/duet/${token}`)
+                    setStep('duet')
+                  }}
+                  onList={openDuetList}
+                  onStart={() => {
+                    window.history.pushState(null, '', '/create?category=frames&template=duet-frame')
+                    selection.selectCategory('frames')
+                    const duet = findTemplate('duet-frame')
+                    if (duet) selection.restoreTemplate(duet)
+                    setStep('select')
+                  }}
+                />
               ) : step === 'invite' ? (
                 <InvitePage
                   token={resumedInvite ?? window.location.pathname.slice('/invite/'.length)}
@@ -238,7 +299,16 @@ function App() {
                   }}
                 />
               ) : step === 'select' ? (
-                <ChooseLookPage selection={selection} onContinue={() => { photos.carryOver(); go(1) }} />
+                <ChooseLookPage
+                  selection={selection}
+                  signedIn={Boolean(user)}
+                  onContinue={() => {
+                    // Duet frames are for signed-in people only. Signing in keeps the person on this screen.
+                    if (selection.template.duet && !user) { setAuthMode('login'); return }
+                    photos.carryOver()
+                    go(1)
+                  }}
+                />
               ) : step === 'source' ? (
                 <CapturePage
                   template={selection.template}
@@ -262,6 +332,25 @@ function App() {
                   onEdit={() => go(-1)}
                   onContinue={() => go(1)}
                 />
+              ) : selection.template.duet ? (
+                <DuetExportPage
+                  template={selection.template}
+                  photos={photos}
+                  edits={edits}
+                  joinToken={joinToken}
+                  onBack={() => go(-1)}
+                  onLogin={() => setAuthMode('login')}
+                  onStartOver={() => {
+                    leaveDuetJourney()
+                    setStep('select')
+                  }}
+                  onCompleted={(token) => {
+                    leaveDuetJourney()
+                    window.history.pushState(null, '', `/duet/${token}`)
+                    setStep('duet')
+                  }}
+                  onOpenFrames={openDuetList}
+                />
               ) : (
                 <ExportPage
                   template={selection.template}
@@ -279,6 +368,29 @@ function App() {
           </AnimatePresence>
         </main>
         <AppFooter hasSavedPhotos={hasPhotos(photos.state)} onClearSaved={startOver} onLegal={openLegal} />
+        <BottomNav
+          step={step}
+          onHome={() => {
+            window.history.pushState(null, '', '/')
+            setStep('home')
+          }}
+          onTemplates={() => {
+            // Already creating: the tab just shows where you are, and must not send you back to choosing a look.
+            if (!isOutsideJourney(step)) return
+            window.history.pushState(null, '', '/create')
+            selection.selectCategory('photostrips')
+            setStep('select')
+          }}
+          onGallery={() => {
+            window.history.pushState(null, '', '/gallery')
+            setStep('gallery')
+          }}
+          onBusiness={() => {
+            window.history.pushState(null, '', '/business')
+            setStep('business')
+          }}
+          onLogin={() => setAuthMode('login')}
+        />
         {authMode && (
           <LoginScreen
             mode={authMode}
