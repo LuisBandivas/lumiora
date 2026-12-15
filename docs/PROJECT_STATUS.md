@@ -64,7 +64,7 @@ lumiora/
 - **Account deletion** removes images, folders, assets, share links, then the Auth user.
 
 ### UI shell
-- Landing page, header with mobile menu, avatar/user chip, slim footer, step indicator.
+- Landing page, header (brand and theme switch; on phones the other actions are a bottom tab bar), avatar/user chip, slim footer, step indicator.
 - 2026-12-03: shadcn/ui adopted across every screen, with a new brand system (rosewood action colour, photostrip mark, Inter + Cormorant) and shared journey layouts. See [ADR 0002](adr/0002-ui-library-shadcn.md) and [UI](UI.md#brand-system).
 
 ### Tests

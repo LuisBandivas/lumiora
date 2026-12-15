@@ -41,7 +41,7 @@ interface BarProps {
  */
 export function JourneyActionBar({ onBack, backLabel = 'Back', children, note }: BarProps) {
   return (
-    <div className="sticky bottom-0 z-20 mt-8 border-t border-border bg-background/85 backdrop-blur-md supports-backdrop-filter:bg-background/70">
+    <div className="sticky bottom-[var(--bottom-nav-h)] z-20 mt-8 border-t border-border bg-background/85 backdrop-blur-md supports-backdrop-filter:bg-background/70">
       <div className="mx-auto flex w-full max-w-6xl items-center gap-3 px-4 py-3 sm:px-6">
         {onBack && (
           <Button variant="ghost" onClick={onBack} aria-label={backLabel} className="h-11 px-3 sm:px-4">

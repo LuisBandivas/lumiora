@@ -10,6 +10,7 @@ import { useAuth } from '../features/auth/authContext'
 import { pendingInvite } from '../features/team/pendingInvite'
 import { AppFooter } from './layouts/AppFooter'
 import { AppHeader } from './layouts/AppHeader'
+import { BottomNav } from './layouts/BottomNav'
 import { StepIndicator } from './layouts/StepIndicator'
 import { CapturePage } from './pages/CapturePage'
 import { CustomizePage } from './pages/CustomizePage'
@@ -132,7 +133,8 @@ function App() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="flex min-h-screen flex-col">
+      {/* pb leaves room for the fixed bottom bar on phones (--bottom-nav-h is 0 from md up). */}
+      <div className="flex min-h-screen flex-col pb-[var(--bottom-nav-h)]">
         <AppHeader
           isHome={step === 'home'}
           onLogin={() => setAuthMode('login')}
@@ -279,6 +281,29 @@ function App() {
           </AnimatePresence>
         </main>
         <AppFooter hasSavedPhotos={hasPhotos(photos.state)} onClearSaved={startOver} onLegal={openLegal} />
+        <BottomNav
+          step={step}
+          onHome={() => {
+            window.history.pushState(null, '', '/')
+            setStep('home')
+          }}
+          onTemplates={() => {
+            // Already creating: the tab just shows where you are, and must not send you back to choosing a look.
+            if (!isOutsideJourney(step)) return
+            window.history.pushState(null, '', '/create')
+            selection.selectCategory('photostrips')
+            setStep('select')
+          }}
+          onGallery={() => {
+            window.history.pushState(null, '', '/gallery')
+            setStep('gallery')
+          }}
+          onBusiness={() => {
+            window.history.pushState(null, '', '/business')
+            setStep('business')
+          }}
+          onLogin={() => setAuthMode('login')}
+        />
         {authMode && (
           <LoginScreen
             mode={authMode}

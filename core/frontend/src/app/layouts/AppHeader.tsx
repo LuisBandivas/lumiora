@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { LuArrowRight, LuBriefcaseBusiness, LuImages, LuLogOut } from 'react-icons/lu'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '../../features/auth/authContext'
@@ -17,15 +17,6 @@ interface Props {
 export function AppHeader({ onHome, isHome = false, onTemplates, onLogin, onGallery, onBusiness }: Props) {
   const { user, signOut, sessionNotice, dismissSessionNotice } = useAuth()
   const [authNotice, setAuthNotice] = useState('')
-  const [menuOpen, setMenuOpen] = useState(false)
-  const close = () => setMenuOpen(false)
-
-  useEffect(() => {
-    if (!menuOpen) return
-    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') setMenuOpen(false) }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [menuOpen])
 
   async function handleSignOut() {
     setAuthNotice('')
@@ -42,40 +33,31 @@ export function AppHeader({ onHome, isHome = false, onTemplates, onLogin, onGall
         Skip to content
       </a>
       <div className="site-nav">
-        <button type="button" onClick={() => { close(); onHome() }} aria-label="Ephemora, return to start" className="group flex min-w-0 cursor-pointer items-center gap-2.5 rounded-lg text-left">
+        <button type="button" onClick={() => { onHome() }} aria-label="Ephemora, return to start" className="group flex min-w-0 cursor-pointer items-center gap-2.5 rounded-lg text-left">
           <BrandMark className="transition-transform duration-200 group-hover:-rotate-3" />
           <Wordmark />
         </button>
-        <button
-          type="button"
-          className="site-menu-btn"
-          aria-label={menuOpen ? 'Close menu' : 'Open menu'}
-          aria-expanded={menuOpen}
-          aria-controls="site-menu"
-          onClick={() => setMenuOpen((open) => !open)}
-        >
-          <span aria-hidden="true" className="site-menu-icon" />
-        </button>
-        <div id="site-menu" className="site-menu" data-open={menuOpen}>
+        {/* On phones everything except the theme switch moves to the bottom bar (see BottomNav). */}
+        <div className="site-menu">
           <div className="site-actions">
             <ThemeToggle className="site-action site-theme-toggle" />
-            {onGallery && <Button variant="ghost" onClick={() => { close(); onGallery() }} className="site-action">
+            {onGallery && <Button variant="ghost" onClick={() => { onGallery() }} className="site-action">
               <LuImages aria-hidden="true" />My gallery
             </Button>}
-            {user && onBusiness && <Button variant="ghost" onClick={() => { close(); onBusiness() }} className="site-action">
+            {user && onBusiness && <Button variant="ghost" onClick={() => { onBusiness() }} className="site-action">
               <LuBriefcaseBusiness aria-hidden="true" />Business
             </Button>}
-            {!user && onLogin && <Button variant="secondary" onClick={() => { close(); onLogin() }} className="site-action">Sign in</Button>}
+            {!user && onLogin && <Button variant="secondary" onClick={() => { onLogin() }} className="site-action">Sign in</Button>}
             {user && <>
               <span className="site-user" title={user.email ?? undefined}>
                 <span aria-hidden="true" className="site-avatar">{(user.email ?? '?').charAt(0)}</span>
                 <span className="site-user-email">{user.email}</span>
               </span>
-              <Button variant="ghost" onClick={() => { close(); void handleSignOut() }} className="site-action">
+              <Button variant="ghost" onClick={() => { void handleSignOut() }} className="site-action">
                 <LuLogOut aria-hidden="true" />Sign out
               </Button>
             </>}
-            {isHome && onTemplates && <Button onClick={() => { close(); onTemplates() }} className="site-action group/cta">
+            {isHome && onTemplates && <Button onClick={() => { onTemplates() }} className="site-action group/cta">
               Get started
               <LuArrowRight aria-hidden="true" className="transition-transform group-hover/cta:translate-x-0.5" />
             </Button>}

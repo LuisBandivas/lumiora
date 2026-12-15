@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { LuCamera, LuChevronLeft, LuChevronRight, LuPause, LuPlay, LuRotateCcw, LuTimer, LuUpload } from 'react-icons/lu'
+import { LuCamera, LuPause, LuPlay, LuRotateCcw, LuTimer, LuUpload } from 'react-icons/lu'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { SegmentedTabs } from '@/components/ui/segmented-tabs'
@@ -113,25 +113,7 @@ export function CapturePage({ template, session, onBack, onContinue }: Props) {
           </div>
           <SlotStrip template={template} session={session} playing={playback.playing} onPlaybackFailure={playback.fail} />
           {session.filled > 0 && (
-            <div role="group" aria-label="Arrange photos" className="flex flex-wrap items-center justify-center gap-2">
-              <Button
-                variant="secondary"
-                size="sm"
-                disabled={!session.slots[session.active] || session.active === 0}
-                onClick={() => session.swap(session.active, session.active - 1)}
-                aria-label={`Move photo ${session.active + 1} earlier`}
-              >
-                <LuChevronLeft aria-hidden="true" />Earlier
-              </Button>
-              <Button
-                variant="secondary"
-                size="sm"
-                disabled={!session.slots[session.active] || session.active === template.photoCount - 1}
-                onClick={() => session.swap(session.active, session.active + 1)}
-                aria-label={`Move photo ${session.active + 1} later`}
-              >
-                Later<LuChevronRight aria-hidden="true" />
-              </Button>
+            <div role="group" aria-label="Photo actions" className="flex flex-wrap items-center justify-center gap-2">
               <Button variant="ghost" size="sm" onClick={() => setConfirmingRetake(true)}>
                 <LuRotateCcw aria-hidden="true" />Retake all
               </Button>
