@@ -12,7 +12,7 @@ import { CompositionPreview } from '../../features/editor/CompositionPreview'
 import { OverlayPanel } from '../../features/editor/OverlayPanel'
 import { CAPTION_MAX_LENGTH, filterPresets, framePresets } from '../../features/editor/presets'
 import { resolveEdits, type EditSession } from '../../features/editor/useEditSettings'
-import { fontPresets } from '../../features/editor/fonts'
+import { FontPicker } from '../../features/editor/FontPicker'
 import { CustomAssetsPanel } from '../../features/editor/CustomAssetsPanel'
 import { PhotoAdjustPanel } from '../../features/editor/PhotoAdjustPanel'
 import { ContinueButton, JourneyActionBar, JourneyIntro } from '../layouts/JourneyLayout'
@@ -200,9 +200,7 @@ export function CustomizePage({ template, photos, edits, onBack, onContinue }: P
                 {settings.caption.length} / {CAPTION_MAX_LENGTH}
               </p>
             </div>
-            <ChoiceGroup legend="Caption font" name="caption-font" value={settings.captionFontId}
-              choices={fontPresets.map((font) => ({ id: font.id, label: font.label }))}
-              onChange={(captionFontId) => update({ captionFontId })} />
+            <FontPicker legend="Caption font" name="caption-font" value={settings.captionFontId} onChange={(captionFontId) => update({ captionFontId })} />
           </Card>
 
           <Card id="panel-stickers" role="tabpanel" aria-labelledby="tab-stickers" className={panelClass('stickers')}>

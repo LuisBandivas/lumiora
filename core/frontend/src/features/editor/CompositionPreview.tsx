@@ -8,7 +8,7 @@ import { photoAdjustAt, resolveEdits, type EditSettings } from './useEditSetting
 import { AdjustablePhoto, type PhotoControls } from './AdjustablePhoto'
 import { adjustStyle } from './photoAdjust'
 import { pauseOnDroppedFrames, pauseOnSustainedStall } from '../camera/useMotionPlayback'
-import { fontFamilyFor } from './fonts'
+import { fontFamilyFor, useEditFonts } from './fonts'
 import type { CameraFacing } from '../camera/usePhotoSession'
 
 interface Props {
@@ -44,6 +44,7 @@ export function CompositionPreview({
   const { layout } = template
   const { columns, rows } = gridOf(template.columns, template.photoCount)
   const [failed, setFailed] = useState(false)
+  useEditFonts(edits)
 
   const description = describeComposition({
     templateName: template.name,

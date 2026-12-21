@@ -16,7 +16,7 @@ import {
   type OverlayItem,
 } from './overlays'
 import type { EditSession } from './useEditSettings'
-import { fontPresets } from './fonts'
+import { FontPicker } from './FontPicker'
 
 interface Props {
   edits: EditSession
@@ -97,9 +97,7 @@ export function OverlayPanel({ edits, textColor, selected, onSelect }: Props) {
                 onChange={(e) => updateOverlay(selected.id, { text: e.target.value })}
                 className="mb-4"
               />
-              <ChoiceGroup legend="Text font" name="overlay-font" value={selected.fontId ?? 'default'}
-                choices={fontPresets.map((font) => ({ id: font.id, label: font.label }))}
-                onChange={(fontId) => updateOverlay(selected.id, { fontId })} />
+              <FontPicker legend="Text font" name="overlay-font" value={selected.fontId ?? 'default'} onChange={(fontId) => updateOverlay(selected.id, { fontId })} />
             </div>
           )}
 
