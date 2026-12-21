@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { LuPalette, LuRedo2, LuRotateCcw, LuSticker, LuType, LuUndo2 } from 'react-icons/lu'
+import { LuCrop, LuPalette, LuRedo2, LuRotateCcw, LuSticker, LuType, LuUndo2 } from 'react-icons/lu'
 import { Button } from '@/components/ui/button'
 import { Card, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -14,6 +14,7 @@ import { CAPTION_MAX_LENGTH, filterPresets, framePresets } from '../../features/
 import { resolveEdits, type EditSession } from '../../features/editor/useEditSettings'
 import { fontPresets } from '../../features/editor/fonts'
 import { CustomAssetsPanel } from '../../features/editor/CustomAssetsPanel'
+import { PhotoAdjustPanel } from '../../features/editor/PhotoAdjustPanel'
 import { ContinueButton, JourneyActionBar, JourneyIntro } from '../layouts/JourneyLayout'
 
 interface Props {
@@ -24,12 +25,13 @@ interface Props {
   onContinue: () => void
 }
 
-type Panel = 'look' | 'caption' | 'stickers'
+type Panel = 'look' | 'photos' | 'caption' | 'stickers'
 
 // On a phone these are tabs so one compact group shows at a time and the preview stays in view.
 // From the md breakpoint (tablets and phones held sideways) every group is visible beside the preview.
 const panels = [
   { id: 'look' as const, label: 'Look', icon: <LuPalette aria-hidden="true" className="max-[440px]:hidden" /> },
+  { id: 'photos' as const, label: 'Photos', icon: <LuCrop aria-hidden="true" className="max-[440px]:hidden" /> },
   { id: 'caption' as const, label: 'Caption', icon: <LuType aria-hidden="true" className="max-[440px]:hidden" /> },
   { id: 'stickers' as const, label: 'Stickers and text', icon: <LuSticker aria-hidden="true" className="max-[440px]:hidden" /> },
 ]
@@ -53,6 +55,7 @@ export function CustomizePage({ template, photos, edits, onBack, onContinue }: P
   // Which item is selected and which tab is open are temporary UI state, apart from the edit data.
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [panel, setPanel] = useState<Panel>('look')
+  const [photoIndex, setPhotoIndex] = useState<number | null>(null)
   const resolved = resolveEdits(settings, template)
   const selected = settings.overlays.find((o) => o.id === selectedId)
 
@@ -90,7 +93,7 @@ export function CustomizePage({ template, photos, edits, onBack, onContinue }: P
         step={3}
         title="Customize"
         className="pt-4"
-        description={<span className="hidden sm:inline">Start from the {template.name} look, then change the frame, filter, caption, stickers and text. Your photos are not changed.</span>}
+        description={<span className="hidden sm:inline">Start from the {template.name} look, then change the frame, filter, photo framing, caption, stickers and text. Your photos are not changed.</span>}
         aside={
           <div className="flex items-center gap-1">
             <Button variant="ghost" size="icon-sm" onClick={undo} disabled={!canUndo} aria-label="Undo" aria-keyshortcuts="Control+Z Meta+Z" title="Undo (Ctrl+Z)">
@@ -134,6 +137,14 @@ export function CustomizePage({ template, photos, edits, onBack, onContinue }: P
                   setSelectedId(null)
                 },
               }}
+              photoControls={{
+                selectedIndex: photoIndex,
+                onSelect: (index) => {
+                  setPhotoIndex(index)
+                  if (index !== null) setPanel('photos')
+                },
+                onAdjust: edits.adjustPhoto,
+              }}
             />
           </div>
         </div>
@@ -160,6 +171,13 @@ export function CustomizePage({ template, photos, edits, onBack, onContinue }: P
               onChange={(filterId) => update({ filterId })}
             />
             <CustomAssetsPanel kind="background" edits={edits} />
+          </Card>
+
+          <Card id="panel-photos" role="tabpanel" aria-labelledby="tab-photos" className={panelClass('photos')}>
+            <CardHeader className="max-md:hidden">
+              <CardTitle className="flex items-center gap-2"><LuCrop aria-hidden="true" className="size-4 text-primary" />Photos</CardTitle>
+            </CardHeader>
+            <PhotoAdjustPanel slots={photos.slots} edits={edits} selectedIndex={photoIndex} onSelect={setPhotoIndex} />
           </Card>
 
           <Card id="panel-caption" role="tabpanel" aria-labelledby="tab-caption" className={panelClass('caption')}>

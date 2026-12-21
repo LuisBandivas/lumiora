@@ -2,7 +2,8 @@ import type { Template } from '../templates/catalog'
 import { compositionGeometry } from '../templates/layout'
 import { PLACEHOLDER_ALPHA } from './presets'
 import { findSticker, type OverlayItem } from './overlays'
-import { resolveEdits, type EditSettings } from './useEditSettings'
+import { photoAdjustAt, resolveEdits, type EditSettings } from './useEditSettings'
+import { cropFor } from './photoAdjust'
 import { compileFilter } from './filterPixels'
 import { getGlFilter } from './filterGl'
 import type { CameraFacing } from '../camera/usePhotoSession'
@@ -139,15 +140,13 @@ export function drawCompositionFrame(context: CanvasRenderingContext2D, template
     const sourceWidth = source instanceof HTMLVideoElement ? source.videoWidth : source.naturalWidth
     const sourceHeight = source instanceof HTMLVideoElement ? source.videoHeight : source.naturalHeight
     if (!sourceWidth || !sourceHeight) return
-    const scale = Math.max(cellWidth / sourceWidth, cellHeight / sourceHeight)
-    const cropWidth = cellWidth / scale
-    const cropHeight = cellHeight / scale
+    const crop = cropFor(sourceWidth, sourceHeight, cellWidth, cellHeight, photoAdjustAt(edits, i))
     if (options.filterMode === 'pixels' && filter.css !== 'none') {
       drawPixelFiltered(
         context,
         source,
         { width: sourceWidth, height: sourceHeight },
-        { x: (sourceWidth - cropWidth) / 2, y: (sourceHeight - cropHeight) / 2, width: cropWidth, height: cropHeight },
+        crop,
         source instanceof HTMLVideoElement && cameras[i] === 'user',
         { x, y, width: cellWidth, height: cellHeight },
         filter.css,
@@ -160,12 +159,10 @@ export function drawCompositionFrame(context: CanvasRenderingContext2D, template
       context.save()
       context.translate(x + cellWidth, y)
       context.scale(-1, 1)
-      context.drawImage(source, (sourceWidth - cropWidth) / 2, (sourceHeight - cropHeight) / 2,
-        cropWidth, cropHeight, 0, 0, cellWidth, cellHeight)
+      context.drawImage(source, crop.x, crop.y, crop.width, crop.height, 0, 0, cellWidth, cellHeight)
       context.restore()
     } else {
-      context.drawImage(source, (sourceWidth - cropWidth) / 2, (sourceHeight - cropHeight) / 2,
-        cropWidth, cropHeight, x, y, cellWidth, cellHeight)
+      context.drawImage(source, crop.x, crop.y, crop.width, crop.height, x, y, cellWidth, cellHeight)
     }
   })
 

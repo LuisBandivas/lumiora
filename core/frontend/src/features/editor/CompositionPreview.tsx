@@ -4,7 +4,9 @@ import type { Template } from '../templates/catalog'
 import { describeComposition } from './describeComposition'
 import { OverlayLayer, type OverlayControls } from './OverlayLayer'
 import { placeholderBackground } from './presets'
-import { resolveEdits, type EditSettings } from './useEditSettings'
+import { photoAdjustAt, resolveEdits, type EditSettings } from './useEditSettings'
+import { AdjustablePhoto, type PhotoControls } from './AdjustablePhoto'
+import { adjustStyle } from './photoAdjust'
 import { pauseOnDroppedFrames, pauseOnSustainedStall } from '../camera/useMotionPlayback'
 import { fontFamilyFor } from './fonts'
 import type { CameraFacing } from '../camera/usePhotoSession'
@@ -21,6 +23,8 @@ interface Props {
   height?: string
   /** Makes stickers and text selectable and movable. Review and Export leave this out. */
   overlayControls?: OverlayControls
+  /** Makes photos draggable and zoomable inside their cells. Only Customize passes this. */
+  photoControls?: PhotoControls
 }
 
 // Renders the composition from the original photos plus edit choices. Reused by every screen.
@@ -34,6 +38,7 @@ export function CompositionPreview({
   edits,
   height = 'clamp(16rem, 55vh, 30rem)',
   overlayControls,
+  photoControls,
 }: Props) {
   const { frame, filter, caption, overlays } = resolveEdits(edits, template)
   const { layout } = template
@@ -53,7 +58,9 @@ export function CompositionPreview({
     <figure className="m-0 flex min-w-0 max-w-full flex-col items-center gap-2" style={{ width: `calc(${height} * ${template.aspect})` }}>
       <div
         // Interactive items must stay reachable, so only the read-only preview is an image.
-        role={overlayControls ? 'group' : 'img'}
+        role={overlayControls || photoControls ? 'group' : 'img'}
+        // A press anywhere that is not a sticker or text item (those stop the event) lets go of the selected item.
+        onPointerDown={() => overlayControls?.onSelect(null)}
         aria-label={description}
         className="relative overflow-hidden shadow-md ring-1 ring-line transition-colors duration-200"
         style={{
@@ -79,32 +86,36 @@ export function CompositionPreview({
             }}
           >
             {slots.map((url, i) => (
-              <div key={i} className="min-h-0 overflow-hidden" style={{ background: placeholderBackground(frame) }}>
+              <AdjustablePhoto key={i} index={i} adjust={photoAdjustAt(edits, i)} controls={photoControls} filled={Boolean(url)} background={placeholderBackground(frame)}>
                 {url && playing && clips?.[i] ? (
-                  <video
-                    key={clips[i]}
-                    src={clips[i] ?? undefined}
-                    autoPlay
-                    loop
-                    muted
-                    playsInline
-                    aria-hidden="true"
-                    onError={onPlaybackFailure}
-                    onStalled={(event) => onPlaybackFailure && pauseOnSustainedStall(event, onPlaybackFailure)}
-                    onTimeUpdate={(event) => onPlaybackFailure && pauseOnDroppedFrames(event, onPlaybackFailure)}
-                    className={`size-full object-cover ${cameras?.[i] === 'user' ? '-scale-x-100' : ''}`}
-                    style={{ filter: filter.css }}
-                  />
+                  // The mirror sits on a wrapper so it flips the already-cropped picture, as the export does.
+                  <div className={`size-full overflow-hidden ${cameras?.[i] === 'user' ? '-scale-x-100' : ''}`}>
+                    <video
+                      key={clips[i]}
+                      src={clips[i] ?? undefined}
+                      autoPlay
+                      loop
+                      muted
+                      playsInline
+                      aria-hidden="true"
+                      onError={onPlaybackFailure}
+                      onStalled={(event) => onPlaybackFailure && pauseOnSustainedStall(event, onPlaybackFailure)}
+                      onTimeUpdate={(event) => onPlaybackFailure && pauseOnDroppedFrames(event, onPlaybackFailure)}
+                      className="size-full object-cover"
+                      style={{ filter: filter.css, ...adjustStyle(photoAdjustAt(edits, i)) }}
+                    />
+                  </div>
                 ) : url && (
                   <img
                     src={url}
                     alt=""
+                    draggable={false}
                     onError={() => setFailed(true)}
-                    className="size-full object-cover"
-                    style={{ filter: filter.css }}
+                    className="size-full object-cover select-none"
+                    style={{ filter: filter.css, ...adjustStyle(photoAdjustAt(edits, i)) }}
                   />
                 )}
-              </div>
+              </AdjustablePhoto>
             ))}
           </div>
           {/* The caption band is always reserved so typing never resizes the photos. */}
