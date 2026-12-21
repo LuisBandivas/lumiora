@@ -7,6 +7,7 @@ import { CompositionPreview } from '../../features/editor/CompositionPreview'
 import { downloadBlob } from '../../features/export/downloadBlob'
 import { ConfirmDialog } from '../../features/gallery/Dialogs'
 import { findTemplate } from '../../features/templates/catalog'
+import { shapeTemplate } from '../../features/templates/shape'
 import { DuetError, deleteDuet, duetErrorMessage, editsFromDuet, fetchDuet, fetchDuetImage, listMyDuets, saveDuetToGallery, type DuetInfo, type DuetSummary } from '../../features/duet/duetApi'
 import { DuetLinkPanel } from '../../features/duet/DuetLinkPanel'
 import { forgetDuet, rememberDuet } from '../../features/duet/pendingDuet'
@@ -181,7 +182,7 @@ function FramePage({ token, onJoin, onList }: { token: string; onJoin: (info: Du
     return (
       <section aria-labelledby="duet-heading" className={shell}>
         <h1 id="duet-heading" className="text-[2rem] leading-[1.05] sm:text-[2.75rem]">Waiting for your partner</h1>
-        <div className="flex justify-center"><CompositionPreview template={template} slots={[urls.half, null]} edits={editsFromDuet(info)} height="clamp(14rem, 40vh, 24rem)" /></div>
+        <div className="flex justify-center"><CompositionPreview template={shapeTemplate(template, editsFromDuet(info))} slots={[urls.half, null]} edits={editsFromDuet(info)} height="clamp(14rem, 40vh, 24rem)" /></div>
         <Card><CardHeader><CardTitle>Send the link</CardTitle></CardHeader><DuetLinkPanel token={info.token} /></Card>
         <p role="status" className="min-h-5 text-sm text-destructive">{notice}</p>
         {deleteButton}
@@ -195,7 +196,7 @@ function FramePage({ token, onJoin, onList }: { token: string; onJoin: (info: Du
     <section aria-labelledby="duet-heading" className={shell}>
       <h1 id="duet-heading" className="text-[2rem] leading-[1.05] sm:text-[2.75rem]">A frame for you</h1>
       <p className="text-muted-foreground">Someone filled their half. Add yours to finish the frame; you will both be able to keep it.</p>
-      <div className="flex justify-center"><CompositionPreview template={template} slots={[urls.half, null]} edits={editsFromDuet(info)} height="clamp(14rem, 40vh, 24rem)" /></div>
+      <div className="flex justify-center"><CompositionPreview template={shapeTemplate(template, editsFromDuet(info))} slots={[urls.half, null]} edits={editsFromDuet(info)} height="clamp(14rem, 40vh, 24rem)" /></div>
       <Button size="lg" disabled={!load.value.half} onClick={() => load.value.half && onJoin(info, load.value.half)} className="w-full sm:w-auto"><LuHeart aria-hidden="true" />Add my photo</Button>
     </section>
   )

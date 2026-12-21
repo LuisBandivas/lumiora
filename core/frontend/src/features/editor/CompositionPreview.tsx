@@ -75,7 +75,7 @@ export function CompositionPreview({
       >
         <div
           className="flex size-full flex-col"
-          style={{ padding: `${layout.padding}cqw`, gap: `${layout.gap}cqw` }}
+          style={{ padding: `${layout.padding}cqw`, paddingTop: `${layout.padding + (layout.header ?? 0)}cqw`, gap: `${layout.gap}cqw` }}
         >
           <div
             className="grid min-h-0 flex-1"

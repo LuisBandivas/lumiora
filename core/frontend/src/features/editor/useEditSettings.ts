@@ -19,6 +19,10 @@ export interface EditSettings {
   overlays: OverlayItem[]
   /** Zoom and position of each photo in its cell, by slot index. Missing (older saves) means centred, no zoom. */
   photoAdjust?: (PhotoAdjust | null)[]
+  /** Chosen on Choose look: the grid turned on its side (see templates/shape.ts). */
+  rotated?: boolean
+  /** Chosen on Choose look: the decoration around the photos (see templates/frameStyles.ts). Missing means Bare. */
+  frameStyleId?: string
 }
 
 export const defaultEdits: EditSettings = { frameId: null, filterId: null, caption: '', captionFontId: 'default', backgroundUrl: null, overlays: [], photoAdjust: [] }
@@ -50,7 +54,7 @@ export function useEditSettings() {
     settings,
     /** Replaces everything and forgets the undo history, for restoring a saved draft. */
     restore: (value: EditSettings) => dispatch({ type: 'replace', value }),
-    update: (patch: Partial<Pick<EditSettings, 'frameId' | 'filterId' | 'caption' | 'captionFontId' | 'backgroundUrl'>>) =>
+    update: (patch: Partial<Pick<EditSettings, 'frameId' | 'filterId' | 'caption' | 'captionFontId' | 'backgroundUrl' | 'rotated' | 'frameStyleId'>>) =>
       edit((s) => ({ ...s, ...patch }), 'caption' in patch ? 'caption' : undefined),
     addOverlay: (item: OverlayItem) => edit((s) => ({ ...s, overlays: [...s.overlays, item] })),
     updateOverlay: (id: string, patch: OverlayPatch) =>
@@ -70,8 +74,8 @@ export function useEditSettings() {
         return { ...s, photoAdjust }
       }, `photo:${index}`),
     removeOverlay: (id: string) => edit((s) => ({ ...s, overlays: s.overlays.filter((o) => o.id !== id) })),
-    /** Back to the template's own look. This can be undone. */
-    reset: () => edit((s) => (isDefaultEdits(s) ? s : defaultEdits)),
+    /** Back to the template's own look. This can be undone. The shape chosen on Choose look stays. */
+    reset: () => edit((s) => (isDefaultEdits(s) ? s : { ...defaultEdits, rotated: s.rotated, frameStyleId: s.frameStyleId })),
     undo,
     redo,
     canUndo: history.past.length > 0,
@@ -80,7 +84,7 @@ export function useEditSettings() {
   }
 }
 
-/** Nothing Customize can reset has been changed. */
+/** Nothing Customize can reset has been changed. Orientation and frame style belong to Choose look and do not count. */
 export const isDefaultEdits = (settings: EditSettings) =>
   settings.frameId === null &&
   settings.filterId === null &&

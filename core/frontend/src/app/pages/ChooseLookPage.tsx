@@ -9,9 +9,14 @@ import { categories, nameShowsCount, photoCountLabel, templateSummary } from '..
 import { TemplatePreview } from '../../features/templates/TemplatePreview'
 import { useTemplateSelection } from '../../features/templates/useTemplateSelection'
 import { ContinueButton, JourneyActionBar, JourneyIntro } from '../layouts/JourneyLayout'
+import { ChoiceGroup } from '../../components/ui/ChoiceGroup'
+import type { EditSession } from '../../features/editor/useEditSettings'
+import { canRotate, orientationOf, shapeTemplate, type Orientation } from '../../features/templates/shape'
 
 interface Props {
   selection: ReturnType<typeof useTemplateSelection>
+  /** Orientation and frame style live with the edits, so every later screen and the export use them. */
+  edits: EditSession
   signedIn: boolean
   onContinue: () => void
 }
@@ -24,8 +29,19 @@ const categoryIcons: Record<string, ReactNode> = {
   create: <LuSquareDashed aria-hidden="true" />,
 }
 
-export function ChooseLookPage({ selection, signedIn, onContinue }: Props) {
+const orientationChoices = [
+  { id: 'vertical', label: 'Vertical' },
+  { id: 'horizontal', label: 'Horizontal' },
+]
+
+export function ChooseLookPage({ selection, edits, signedIn, onContinue }: Props) {
   const { category, template, notice, options, selectCategory, selectTemplate, surprise, next, previous } = selection
+  const { rotated = false, frameStyleId = 'bare' } = edits.settings
+  const choice = { rotated, frameStyleId }
+  const orientation = orientationOf(shapeTemplate(template, choice).aspect)
+  const setOrientation = (value: Orientation) => {
+    if (value !== orientation) edits.update({ rotated: !rotated })
+  }
   const index = options.findIndex((t) => t.id === template.id)
   const neighbours = options.length > 1
 
@@ -78,14 +94,14 @@ export function ChooseLookPage({ selection, signedIn, onContinue }: Props) {
                 </Button>
                 <AnimatePresence mode="wait" initial={false}>
                   <motion.div
-                    key={template.id}
+                    key={`${template.id}-${rotated}-${frameStyleId}`}
                     className="min-w-0 flex-1 drop-shadow-[0_18px_30px_var(--elev-print)]"
                     initial={{ opacity: 0, y: 8, scale: 0.97 }}
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: -8, scale: 0.97 }}
                     transition={{ duration: 0.18, ease: 'easeOut' }}
                   >
-                    <TemplatePreview template={template} heightRem={24} height="clamp(14rem, 38svh, 24rem)" />
+                    <TemplatePreview template={template} choice={choice} heightRem={24} height="clamp(14rem, 38svh, 24rem)" />
                   </motion.div>
                 </AnimatePresence>
                 <Button variant="secondary" size="icon" onClick={next} disabled={!neighbours} aria-label="Next template" className="size-11 shrink-0">
@@ -98,6 +114,10 @@ export function ChooseLookPage({ selection, signedIn, onContinue }: Props) {
                   {nameShowsCount(template) ? '' : `${photoCountLabel(template.photoCount)} · `}{index + 1} / {options.length}
                 </Badge>
               </div>
+              {canRotate(template) && (
+                <ChoiceGroup legend="Orientation" name="orientation" value={orientation} choices={orientationChoices}
+                  onChange={(value) => setOrientation(value as Orientation)} className="mt-4 flex flex-col items-center [&_legend]:sr-only" />
+              )}
               {template.duet && (
                 <p role="status" className="mt-3 max-w-sm text-center text-sm text-muted-foreground">
                   You fill one half and send a link; your special someone fills the other. {signedIn ? 'Your half is shared only with them.' : 'You both need to be signed in.'}
@@ -127,7 +147,7 @@ export function ChooseLookPage({ selection, signedIn, onContinue }: Props) {
                         )}
                       >
                         <span className={cn('grid h-28 place-items-center overflow-hidden rounded-lg transition-colors', selected ? 'bg-blush/70' : 'bg-muted group-hover:bg-secondary')}>
-                          <TemplatePreview template={t} heightRem={5.75} />
+                          <TemplatePreview template={t} choice={choice} heightRem={5.75} />
                         </span>
                         <span className="flex min-w-0 flex-col px-0.5">
                           <span className="truncate text-sm font-medium text-foreground">{t.name}</span>

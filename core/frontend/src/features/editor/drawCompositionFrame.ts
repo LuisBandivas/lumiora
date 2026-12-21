@@ -123,12 +123,12 @@ export function drawCompositionFrame(context: CanvasRenderingContext2D, template
   }
 
   const { layout } = template
-  const { unit, padding, gap, captionHeight, columns, gridWidth, cellWidth, cellHeight } =
+  const { unit, padding, gap, captionHeight, columns, gridWidth, gridTop, cellWidth, cellHeight } =
     compositionGeometry(template, width, height)
 
   sources.forEach((source, i) => {
     const x = padding + (i % columns) * (cellWidth + gap)
-    const y = padding + Math.floor(i / columns) * (cellHeight + gap)
+    const y = gridTop + Math.floor(i / columns) * (cellHeight + gap)
     if (!source) {
       context.filter = 'none'
       context.globalAlpha = PLACEHOLDER_ALPHA

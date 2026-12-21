@@ -59,7 +59,10 @@ function cleanEdits(raw: string) {
   try {
     const parsed = JSON.parse(raw) as Record<string, unknown>
     const text = (value: unknown, max: number) => (typeof value === 'string' ? value.slice(0, max) : null)
-    return { frameId: text(parsed.frameId, 40), filterId: text(parsed.filterId, 40), caption: text(parsed.caption, 30) ?? '', captionFontId: text(parsed.captionFontId, 40) ?? 'default' }
+    return {
+      frameId: text(parsed.frameId, 40), filterId: text(parsed.filterId, 40), caption: text(parsed.caption, 30) ?? '', captionFontId: text(parsed.captionFontId, 40) ?? 'default',
+      rotated: parsed.rotated === true, frameStyleId: text(parsed.frameStyleId, 40) ?? 'bare',
+    }
   } catch { return null }
 }
 

@@ -22,12 +22,12 @@ describe('the duet templates', () => {
 })
 
 describe('what a first person shares with their partner', () => {
-  it('is only the frame, filter, caption and caption font', () => {
+  it('is only the frame, filter, caption, caption font, orientation and frame style', () => {
     const look = lookFromEdits({
       ...defaultEdits, frameId: 'pink', filterId: 'warm', caption: 'Us', captionFontId: 'serif',
       backgroundUrl: 'blob:private', overlays: [{ id: 'x' } as never],
     })
-    expect(look).toEqual({ frameId: 'pink', filterId: 'warm', caption: 'Us', captionFontId: 'serif' })
+    expect(look).toEqual({ frameId: 'pink', filterId: 'warm', caption: 'Us', captionFontId: 'serif', rotated: false, frameStyleId: 'bare' })
   })
 
   it('arrives as full edits with no stickers or background, even from a hand-made frame', () => {

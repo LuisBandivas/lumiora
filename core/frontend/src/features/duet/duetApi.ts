@@ -9,7 +9,7 @@ export type DuetStatus = 'open' | 'completed'
 export type DuetImage = 'owner' | 'partner' | 'composite'
 
 /** The look a first person shares with their partner. Nothing else from their edits leaves the browser. */
-export interface DuetLook { frameId: string | null; filterId: string | null; caption: string; captionFontId: string }
+export interface DuetLook { frameId: string | null; filterId: string | null; caption: string; captionFontId: string; rotated?: boolean; frameStyleId?: string }
 
 export interface DuetInfo {
   token: string
@@ -63,6 +63,7 @@ async function send(query: string, init: RequestInit = {}): Promise<Response> {
 /** Picks out what is shared with the partner, so a frame never carries the first person's stickers or custom images. */
 export const lookFromEdits = (edits: EditSettings): DuetLook => ({
   frameId: edits.frameId, filterId: edits.filterId, caption: edits.caption.slice(0, 30), captionFontId: edits.captionFontId,
+  rotated: edits.rotated ?? false, frameStyleId: edits.frameStyleId ?? 'bare',
 })
 
 /** The look a frame arrives with, over the app's defaults. Unknown ids fall back to the template's own look. */
@@ -72,6 +73,8 @@ export const editsFromDuet = (info: Pick<DuetInfo, 'edits'>): EditSettings => ({
   filterId: info.edits?.filterId ?? null,
   caption: (info.edits?.caption ?? '').slice(0, 30),
   captionFontId: info.edits?.captionFontId ?? 'default',
+  rotated: info.edits?.rotated === true,
+  frameStyleId: info.edits?.frameStyleId ?? 'bare',
 })
 
 export async function fetchDuet(token: string): Promise<DuetInfo> {

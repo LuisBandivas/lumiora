@@ -14,6 +14,8 @@ export interface Template {
   photoCount: number
   columns: number
   layout: Layout
+  /** Photo cell shape, width / height. */
+  cellRatio: number
   /** Export aspect ratio (width / height), derived from the layout and the photo shape. */
   aspect: number
   /** Starting appearance. The person's own edits override these without changing geometry. */
@@ -47,6 +49,7 @@ interface Definition {
 function define(d: Definition): Template {
   const columns = d.columns ?? 1
   const layout = { ...DEFAULT_LAYOUT, ...d.layout }
+  const cellRatio = d.cellRatio ?? 1.125
   return {
     id: d.id,
     name: d.name,
@@ -54,7 +57,8 @@ function define(d: Definition): Template {
     photoCount: d.photoCount,
     columns,
     layout,
-    aspect: aspectFor(columns, d.photoCount, d.cellRatio ?? 1.125, layout),
+    cellRatio,
+    aspect: aspectFor(columns, d.photoCount, cellRatio, layout),
     defaults: { frameId: d.frameId ?? 'white', filterId: d.filterId ?? 'original' },
     duet: d.duet ?? false,
   }
