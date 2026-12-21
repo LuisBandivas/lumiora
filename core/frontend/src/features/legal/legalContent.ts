@@ -14,7 +14,7 @@ export const LEGAL_IS_DRAFT = true
 
 /** Bump when the text changes in a way people should agree to again. Recorded at sign-up. */
 export const TERMS_VERSION = '2026-12-04'
-export const PRIVACY_VERSION = '2026-12-04'
+export const PRIVACY_VERSION = '2026-12-21'
 
 /** Everything the owner must supply before the draft can be called final. */
 export const PLACEHOLDERS = [
@@ -191,6 +191,7 @@ export const privacyPolicy: LegalDocument = {
       heading: 'Who handles the data',
       paragraphs: [
         'We use Supabase to provide sign-in, the database and private file storage for saved images, hosted in [HOSTING REGION]. If you choose Sign in with Google, Google handles that sign-in under its own policy. We do not sell your data and we do not share it for advertising.',
+        'Most typefaces in the editor come from Google Fonts. When the font list opens, or you choose one of those fonts, your browser downloads it from Google, which receives your IP address and browser details as part of that request, under Google\'s own policy. Your photos, captions and text are never sent to Google; the font is applied on your device.',
       ],
     },
     {

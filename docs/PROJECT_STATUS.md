@@ -55,6 +55,13 @@ lumiora/
 - **Review:** final composition with shortcut back to edit; clips autoplay/loop with Pause/Play and reduced-motion handling.
 - **Export:** PNG (1200 px wide, `ephemora-<template-id>.png`) and composition video (720 px, ~30 fps, MP4/WebM), with separate retry paths.
 
+### Framing, orientation, fonts and frame styles (2026-12-21)
+- **Photo framing:** per-photo zoom, drag to reposition, align and reset in Customize (Photos tab); used by preview, PNG and video.
+- **Orientation:** Vertical / Horizontal on Choose look turns any template's grid (or a single photo's shape).
+- **Fonts:** 65 caption and text fonts (4 bundled + 61 Google Fonts loaded on demand) in a searchable picker.
+- **Frame styles** on Choose look: Bare, Ephemora (wordmark + QR), Gallery mat, Stationery, Film, Soft, Keepsake, Deco.
+- **Deployed 2026-12-21:** the `duet-frame` function, which now passes the orientation and frame style to a partner (signed-out calls still get 401; not yet tried with two real accounts). The privacy draft names Google Fonts (version 2026-12-21).
+
 ### Accounts and gallery (code complete locally, **cloud deployment pending**)
 - Login/signup modal, `/login` and `/signup` deep links, sign-out in header.
 - **Save to gallery** from Export (explicit action, limits shown: 25 creations, 25 MB each). Guests sign in and return to the same export.
