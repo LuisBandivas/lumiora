@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, MotionConfig, motion } from 'motion/react'
 import { steps, stepIndex } from './journey'
 import { isOutsideJourney, stepFromPath, type AppStep } from './routes'
@@ -31,6 +31,7 @@ import { hasPhotos } from '../features/session/sessionSnapshot'
 import { useSessionPersistence } from '../features/session/useSessionPersistence'
 import { SessionBanner } from './layouts/SessionBanner'
 import { namesATemplate, useTemplateSelection } from '../features/templates/useTemplateSelection'
+import { shapeTemplate } from '../features/templates/shape'
 import { LoginScreen } from '../features/auth/LoginScreen'
 import { preserveExport, restoreExport, RETURN_MARKER } from '../features/gallery/pendingExport'
 import { findTemplate } from '../features/templates/catalog'
@@ -59,6 +60,9 @@ function App() {
   const [joinToken, setJoinToken] = useState<string | null>(() => joiningDuet())
   const photos = usePhotoSession(selection.template, selection.template.duet ? (joinToken ? JOINER_LOCKED : STARTER_LOCKED) : undefined)
   const edits = useEditSettings()
+  // The template as drawn: turned and framed as chosen on Choose look. Photos stay keyed by the template's own id.
+  const { rotated, frameStyleId } = edits.settings
+  const shaped = useMemo(() => shapeTemplate(selection.template, { rotated, frameStyleId }), [selection.template, rotated, frameStyleId])
   const previousStep = useRef<AppStep>('home')
 
   // The in-progress session is kept on this device so a refresh does not lose the photos (see features/session).
@@ -252,10 +256,9 @@ function App() {
                   }}
                   onList={openDuetList}
                   onStart={() => {
-                    window.history.pushState(null, '', '/create?category=frames&template=duet-frame')
-                    selection.selectCategory('frames')
-                    const duet = findTemplate('duet-frame')
-                    if (duet) selection.restoreTemplate(duet)
+                    // Opens the Duet tab on its first frame; the person can pick any of the duet frames there.
+                    window.history.pushState(null, '', '/create?category=duet&template=duet-frame')
+                    selection.selectCategory('duet')
                     setStep('select')
                   }}
                 />
@@ -301,6 +304,7 @@ function App() {
               ) : step === 'select' ? (
                 <ChooseLookPage
                   selection={selection}
+                  edits={edits}
                   signedIn={Boolean(user)}
                   onContinue={() => {
                     // Duet frames are for signed-in people only. Signing in keeps the person on this screen.
@@ -311,14 +315,14 @@ function App() {
                 />
               ) : step === 'source' ? (
                 <CapturePage
-                  template={selection.template}
+                  template={shaped}
                   session={photos}
                   onBack={() => go(-1)}
                   onContinue={() => go(1)}
                 />
               ) : step === 'customize' ? (
                 <CustomizePage
-                  template={selection.template}
+                  template={shaped}
                   photos={photos}
                   edits={edits}
                   onBack={() => go(-1)}
@@ -326,7 +330,7 @@ function App() {
                 />
               ) : step === 'review' ? (
                 <ReviewPage
-                  template={selection.template}
+                  template={shaped}
                   photos={photos}
                   edits={edits}
                   onEdit={() => go(-1)}
@@ -334,7 +338,7 @@ function App() {
                 />
               ) : selection.template.duet ? (
                 <DuetExportPage
-                  template={selection.template}
+                  template={shaped}
                   photos={photos}
                   edits={edits}
                   joinToken={joinToken}
@@ -353,7 +357,7 @@ function App() {
                 />
               ) : (
                 <ExportPage
-                  template={selection.template}
+                  template={shaped}
                   photos={photos}
                   edits={edits}
                   onBack={() => go(-1)}

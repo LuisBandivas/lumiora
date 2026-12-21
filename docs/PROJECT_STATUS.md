@@ -55,6 +55,13 @@ lumiora/
 - **Review:** final composition with shortcut back to edit; clips autoplay/loop with Pause/Play and reduced-motion handling.
 - **Export:** PNG (1200 px wide, `ephemora-<template-id>.png`) and composition video (720 px, ~30 fps, MP4/WebM), with separate retry paths.
 
+### Framing, orientation, fonts and frame styles (2026-12-21)
+- **Photo framing:** per-photo zoom, drag to reposition, align and reset in Customize (Photos tab); used by preview, PNG and video.
+- **Orientation:** Vertical / Horizontal on Choose look turns any template's grid (or a single photo's shape).
+- **Fonts:** 65 caption and text fonts (4 bundled + 61 Google Fonts loaded on demand) in a searchable picker.
+- **Frame styles** on Choose look: Bare, Ephemora (wordmark + QR), Gallery mat, Stationery, Film, Soft, Keepsake, Deco.
+- **Deployed 2026-12-21:** the `duet-frame` function, which now passes the orientation and frame style to a partner (signed-out calls still get 401; not yet tried with two real accounts). The privacy draft names Google Fonts (version 2026-12-21).
+
 ### Accounts and gallery (code complete locally, **cloud deployment pending**)
 - Login/signup modal, `/login` and `/signup` deep links, sign-out in header.
 - **Save to gallery** from Export (explicit action, limits shown: 25 creations, 25 MB each). Guests sign in and return to the same export.
@@ -101,7 +108,11 @@ This page was written before the workspace, business and guest-photo work and is
 
 ### Update 2026-12-15: duet frames
 
-A two-person frame (template `duet-frame`): one person fills a half and shares a link, a second signed-in person fills the other half. New migration `20261215120000_duet_frames.sql` (table and private bucket), new `duet-frame` Edge Function, `delete-account` clean-up, and `/duet` screens in the app. Details and open items are in [Features](FEATURES.md). **Not yet applied to the hosted project**, and not verified with two real accounts. Frontend: lint, type check and the unit tests pass; the function and migration have not been run locally.
+A two-person frame (template `duet-frame`): one person fills a half and shares a link, a second signed-in person fills the other half. New migration `20261215120000_duet_frames.sql` (table and private bucket), new `duet-frame` Edge Function, `delete-account` clean-up, and `/duet` screens in the app. Details and open items are in [Features](FEATURES.md). Applied to the hosted project on 2026-12-21 (the table and bucket were already there by hand, so the migration was recorded with `migration repair`; `duet-frame` and `delete-account` deployed). **Not yet verified with two real accounts.** Frontend: lint, type check and the unit tests pass; the function and migration have not been run locally.
+
+### Update 2026-12-21: duet tab and gallery copies
+
+Duet frames have their own **Duet** tab with six two-photo frames (`duet-frame`, `duet-stack`, `duet-instant`, `duet-postcard`, `duet-noir`, `duet-golden`), all listed in the `duet-frame` function. A completed frame is copied into both people's galleries by the function; new migration `20261221120000_duet_gallery_copies.sql` records each person's copy on the frame and grants the service role insert and delete on `gallery_creations`. Also fixed broken characters ("â€¦", "Â·") on the duet screens. Frontend lint and build pass; unit tests pass except `placePhotosLocked.test.ts` ("never puts a photo in the locked slot, even when it is the active one"), which also fails without this change. The function was not run locally (no Deno or Docker here).
 
 ## 5. Recent history (latest first)
 

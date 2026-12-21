@@ -41,6 +41,7 @@ The draft says these things, written from the code and docs. Confirm each before
 | Connections are encrypted | Needs https in deployment | Confirm the production URL uses https |
 | "We will tell you in the app about material changes" | A commitment in the text | Only keep it if the owner will do it (there is no re-acceptance flow yet) |
 | Supabase handles sign-in, database and storage; Google handles Google sign-in | Architecture | Add any other service you adopt |
+| Fonts beyond the four bundled ones come from Google Fonts | Since 2026-12-21 the font picker and chosen fonts load from fonts.googleapis.com / fonts.gstatic.com, which sends the visitor's IP address and browser details to Google (no photos or text) | Named in the privacy draft under "Who handles the data" (2026-12-21); self-host the families instead if that is not acceptable where you operate |
 
 ## Known gaps the draft does not cover
 

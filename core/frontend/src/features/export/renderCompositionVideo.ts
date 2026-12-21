@@ -2,6 +2,7 @@ import type { Template } from '../templates/catalog'
 import { drawCompositionFrame, type FrameSource } from '../editor/drawCompositionFrame'
 import { chooseFilterMode, loadEditImages, loadImage } from '../editor/renderComposition'
 import type { EditSettings } from '../editor/useEditSettings'
+import { loadEditFonts } from '../editor/fonts'
 import { recordingMimeType } from '../camera/recordClip'
 import type { CameraFacing, TimerSeconds } from '../camera/usePhotoSession'
 
@@ -42,6 +43,7 @@ export async function renderCompositionVideo(
   edits: EditSettings,
   duration: TimerSeconds,
 ): Promise<Blob> {
+  await loadEditFonts(edits)
   await document.fonts.ready
   if (!clips.some(Boolean)) throw new Error('No capture clips are available')
   // Every frame carries the filter: natively where the canvas applies it, otherwise through our own pixel filter.

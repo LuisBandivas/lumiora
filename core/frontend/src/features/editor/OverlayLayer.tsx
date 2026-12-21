@@ -76,10 +76,8 @@ export function OverlayLayer({ items, controls }: Props) {
   return (
     <div
       ref={layerRef}
-      className="absolute inset-0"
-      onPointerDown={(event) => {
-        if (controls && event.target === event.currentTarget) controls.onSelect(null)
-      }}
+      // Empty space lets presses through to the photos below (to reposition them); the preview deselects items itself.
+      className="pointer-events-none absolute inset-0"
     >
       {items.map((item) => {
         const selected = controls?.selectedId === item.id
@@ -97,7 +95,7 @@ export function OverlayLayer({ items, controls }: Props) {
             onPointerUp={() => (dragRef.current = null)}
             onPointerCancel={() => (dragRef.current = null)}
             onKeyDown={(e) => onKeyDown(e, item)}
-            className={`absolute select-none ${controls ? 'cursor-grab touch-none active:cursor-grabbing' : ''}`}
+            className={`absolute select-none ${controls ? 'pointer-events-auto cursor-grab touch-none active:cursor-grabbing' : ''}`}
             style={{
               left: `${item.x * 100}%`,
               top: `${item.y * 100}%`,

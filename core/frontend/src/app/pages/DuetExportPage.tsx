@@ -73,7 +73,7 @@ export function DuetExportPage({ template, photos, edits, joinToken, onBack, onL
         id="export-heading"
         step={5}
         title={joinToken ? 'Complete the frame' : 'Send your half'}
-        description={joinToken ? 'Your photo finishes the frame. Both of you will be able to see and keep it.' : 'Send the link to your special someone. When they add their photo, the frame is complete for both of you.'}
+        description={joinToken ? 'Your photo finishes the frame, and the finished frame goes into both of your galleries.' : 'Send the link to your special someone. When they add their photo, the finished frame goes into both of your galleries.'}
       />
 
       <div className="mx-auto mt-6 grid w-full max-w-6xl flex-1 gap-5 px-4 sm:px-6 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:items-start lg:gap-6">
@@ -89,7 +89,7 @@ export function DuetExportPage({ template, photos, edits, joinToken, onBack, onL
               <CardTitle className="flex items-center gap-2"><LuHeart aria-hidden="true" className="size-4 text-primary" />{joinToken ? 'Add your half' : sentToken ? 'Your half is waiting' : 'Send to your special someone'}</CardTitle>
               <CardDescription>
                 {joinToken
-                  ? 'Your photo is sent to Ephemora to finish the frame. It is kept only for the two of you.'
+                  ? 'Your photo is sent to Ephemora to finish the frame. It is kept only for the two of you, and the finished frame is saved in both of your galleries.'
                   : 'Your photo is sent to Ephemora so your partner can see it while they add theirs. It is kept only for the two of you, and you can cancel the frame any time.'}
               </CardDescription>
             </CardHeader>

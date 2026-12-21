@@ -2,6 +2,7 @@ import type { Template } from '../templates/catalog'
 import { drawCompositionFrame, type FilterMode } from './drawCompositionFrame'
 import { defaultExportOptions, exportDimensions, STANDARD_WIDTH, type ExportOptions } from '../export/exportOptions'
 import { resolveEdits, type EditSettings } from './useEditSettings'
+import { loadEditFonts } from './fonts'
 
 export const EXPORT_WIDTH = STANDARD_WIDTH
 
@@ -47,6 +48,7 @@ export async function loadEditImages(edits: EditSettings) {
  * 1200 px wide image; `options` picks a larger size, a print sheet, or a transparent background.
  */
 export async function renderComposition(template: Template, slots: (string | null)[], edits: EditSettings, options: ExportOptions = defaultExportOptions): Promise<Blob> {
+  await loadEditFonts(edits)
   await document.fonts.ready
   const { width, height, placement } = exportDimensions(template.aspect, options)
   const canvas = document.createElement('canvas')

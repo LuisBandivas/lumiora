@@ -1,14 +1,14 @@
-﻿import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { LuCheck, LuCloudUpload, LuHeart, LuImageDown, LuTrash2 } from 'react-icons/lu'
 import { Button } from '@/components/ui/button'
 import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { useAuth } from '../../features/auth/authContext'
 import { CompositionPreview } from '../../features/editor/CompositionPreview'
 import { downloadBlob } from '../../features/export/downloadBlob'
-import { saveCreation } from '../../features/gallery/galleryApi'
 import { ConfirmDialog } from '../../features/gallery/Dialogs'
 import { findTemplate } from '../../features/templates/catalog'
-import { DuetError, deleteDuet, duetErrorMessage, editsFromDuet, fetchDuet, fetchDuetImage, listMyDuets, type DuetInfo, type DuetSummary } from '../../features/duet/duetApi'
+import { shapeTemplate } from '../../features/templates/shape'
+import { DuetError, deleteDuet, duetErrorMessage, editsFromDuet, fetchDuet, fetchDuetImage, listMyDuets, saveDuetToGallery, type DuetInfo, type DuetSummary } from '../../features/duet/duetApi'
 import { DuetLinkPanel } from '../../features/duet/DuetLinkPanel'
 import { forgetDuet, rememberDuet } from '../../features/duet/pendingDuet'
 
@@ -64,7 +64,7 @@ function FrameList({ onOpen, onStart }: { onOpen: (token: string) => void; onSta
   return (
     <section aria-labelledby="duet-heading" className={shell}>
       <h1 id="duet-heading" className="text-[2rem] leading-[1.05] sm:text-[2.75rem]">My duet frames</h1>
-      {load.status === 'loading' && <p role="status" className="text-sm text-muted-foreground">Loading your framesâ€¦</p>}
+      {load.status === 'loading' && <p role="status" className="text-sm text-muted-foreground">Loading your frames…</p>}
       {load.status === 'error' && <p role="alert" className="text-sm text-destructive">{load.message}</p>}
       {load.status === 'ready' && load.value.length === 0 && <p className="text-sm text-muted-foreground">You have no duet frames yet.</p>}
       {load.status === 'ready' && load.value.length > 0 && (
@@ -72,7 +72,7 @@ function FrameList({ onOpen, onStart }: { onOpen: (token: string) => void; onSta
           {load.value.map((frame) => (
             <li key={frame.token}>
               <button type="button" onClick={() => onOpen(frame.token)} className="flex w-full cursor-pointer items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3 text-left shadow-card transition-colors hover:border-input">
-                <span className="font-medium text-foreground">{new Date(frame.created_at).toLocaleDateString()} Â· {frame.role === 'owner' ? 'You started it' : 'Sent to you'}</span>
+                <span className="font-medium text-foreground">{new Date(frame.created_at).toLocaleDateString()} · {frame.role === 'owner' ? 'You started it' : 'Sent to you'}</span>
                 <span className="text-sm text-muted-foreground">{frame.status === 'completed' ? 'Complete' : 'Waiting for a partner'}</span>
               </button>
             </li>
@@ -116,7 +116,7 @@ function FramePage({ token, onJoin, onList }: { token: string; onJoin: (info: Du
     try { await deleteDuet(token); onList() } catch (error) { setNotice(duetErrorMessage(error)); setBusy(null) }
   }, [token, onList])
 
-  if (load.status === 'loading') return <section aria-labelledby="duet-heading" className={shell}><h1 id="duet-heading" className="sr-only">Duet frame</h1><p role="status" className="text-sm text-muted-foreground">Opening the frameâ€¦</p></section>
+  if (load.status === 'loading') return <section aria-labelledby="duet-heading" className={shell}><h1 id="duet-heading" className="sr-only">Duet frame</h1><p role="status" className="text-sm text-muted-foreground">Opening the frame…</p></section>
   if (load.status === 'error') {
     return (
       <section aria-labelledby="duet-heading" className={shell}>
@@ -138,7 +138,7 @@ function FramePage({ token, onJoin, onList }: { token: string; onJoin: (info: Du
   const deleteDialog = confirmingDelete && (
     <ConfirmDialog
       title={info.status === 'completed' ? 'Remove this frame?' : 'Cancel this frame?'}
-      description={info.status === 'completed' ? 'This removes the frame and both photos from Ephemora for both of you. Copies you downloaded or saved are not affected.' : 'The link stops working and your half is removed from Ephemora.'}
+      description={info.status === 'completed' ? 'This removes the frame and both photos from it for both of you. The copies in your galleries, and any you downloaded, are not affected.' : 'The link stops working and your half is removed from Ephemora.'}
       confirmLabel={info.status === 'completed' ? 'Remove frame' : 'Cancel frame'}
       danger
       onClose={() => setConfirmingDelete(false)}
@@ -152,10 +152,13 @@ function FramePage({ token, onJoin, onList }: { token: string; onJoin: (info: Du
   )
 
   if (info.status === 'completed') {
+    // Ephemora puts the finished frame in both galleries when it is completed. The button is only needed when this
+    // person's copy is missing: their gallery was full then, or they have since deleted it from the gallery.
+    const inGallery = info.in_gallery === true || busy === 'saved'
     const save = async () => {
       if (!composite) return
       setBusy('saving'); setNotice('')
-      try { await saveCreation(composite, `${template.name} duet`, template.id); setBusy('saved') } catch (error) { setNotice(error instanceof Error ? error.message : 'Could not save this frame. Please try again.'); setBusy(null) }
+      try { await saveDuetToGallery(token, composite); setBusy('saved') } catch (error) { setNotice(duetErrorMessage(error)); setBusy(null) }
     }
     return (
       <section aria-labelledby="duet-heading" className={shell}>
@@ -163,10 +166,11 @@ function FramePage({ token, onJoin, onList }: { token: string; onJoin: (info: Du
         {urls.composite && <img src={urls.composite} alt="The finished duet frame with both photos" className="mx-auto max-h-[60vh] w-auto rounded-sm shadow-lift ring-1 ring-black/5" />}
         <div className="flex flex-wrap gap-2">
           <Button size="lg" disabled={!composite} onClick={() => composite && downloadBlob(composite, `ephemora-${template.id}.png`)}><LuImageDown aria-hidden="true" />Download PNG</Button>
-          <Button variant="secondary" size="lg" disabled={!composite || busy === 'saving' || busy === 'saved'} onClick={() => void save()}>
-            {busy === 'saved' ? <LuCheck aria-hidden="true" /> : <LuCloudUpload aria-hidden="true" />}{busy === 'saving' ? 'Savingâ€¦' : busy === 'saved' ? 'Saved to gallery' : 'Save to gallery'}
+          <Button variant="secondary" size="lg" disabled={!composite || busy === 'saving' || inGallery} onClick={() => void save()}>
+            {inGallery ? <LuCheck aria-hidden="true" /> : <LuCloudUpload aria-hidden="true" />}{busy === 'saving' ? 'Saving…' : inGallery ? 'In your gallery' : 'Save to gallery'}
           </Button>
         </div>
+        {inGallery && <p className="text-sm text-muted-foreground">The finished frame is saved in both of your galleries.</p>}
         <p role="status" className="min-h-5 text-sm text-destructive">{notice}</p>
         {deleteButton}
         {deleteDialog}
@@ -178,7 +182,7 @@ function FramePage({ token, onJoin, onList }: { token: string; onJoin: (info: Du
     return (
       <section aria-labelledby="duet-heading" className={shell}>
         <h1 id="duet-heading" className="text-[2rem] leading-[1.05] sm:text-[2.75rem]">Waiting for your partner</h1>
-        <div className="flex justify-center"><CompositionPreview template={template} slots={[urls.half, null]} edits={editsFromDuet(info)} height="clamp(14rem, 40vh, 24rem)" /></div>
+        <div className="flex justify-center"><CompositionPreview template={shapeTemplate(template, editsFromDuet(info))} slots={[urls.half, null]} edits={editsFromDuet(info)} height="clamp(14rem, 40vh, 24rem)" /></div>
         <Card><CardHeader><CardTitle>Send the link</CardTitle></CardHeader><DuetLinkPanel token={info.token} /></Card>
         <p role="status" className="min-h-5 text-sm text-destructive">{notice}</p>
         {deleteButton}
@@ -192,7 +196,7 @@ function FramePage({ token, onJoin, onList }: { token: string; onJoin: (info: Du
     <section aria-labelledby="duet-heading" className={shell}>
       <h1 id="duet-heading" className="text-[2rem] leading-[1.05] sm:text-[2.75rem]">A frame for you</h1>
       <p className="text-muted-foreground">Someone filled their half. Add yours to finish the frame; you will both be able to keep it.</p>
-      <div className="flex justify-center"><CompositionPreview template={template} slots={[urls.half, null]} edits={editsFromDuet(info)} height="clamp(14rem, 40vh, 24rem)" /></div>
+      <div className="flex justify-center"><CompositionPreview template={shapeTemplate(template, editsFromDuet(info))} slots={[urls.half, null]} edits={editsFromDuet(info)} height="clamp(14rem, 40vh, 24rem)" /></div>
       <Button size="lg" disabled={!load.value.half} onClick={() => load.value.half && onJoin(info, load.value.half)} className="w-full sm:w-auto"><LuHeart aria-hidden="true" />Add my photo</Button>
     </section>
   )

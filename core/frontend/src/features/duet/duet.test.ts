@@ -1,28 +1,33 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it } from 'vitest'
-import { findTemplate, templates } from '../templates/catalog'
+import { findTemplate, templates, templatesIn } from '../templates/catalog'
 import { defaultEdits } from '../editor/useEditSettings'
 import { editsFromDuet, lookFromEdits } from './duetApi'
 import { forgetJoin, forgetDuet, joiningDuet, pendingDuet, rememberDuet, rememberJoin, tokenFromDuetPath } from './pendingDuet'
 
 const token = '123e4567-e89b-42d3-a456-426614174000'
 
-describe('the duet template', () => {
-  it('is a two-photo frame marked for two people, and no other template is', () => {
-    const duet = findTemplate('duet-frame')
-    expect(duet?.photoCount).toBe(2)
-    expect(duet?.duet).toBe(true)
-    expect(templates.filter((t) => t.duet).map((t) => t.id)).toEqual(['duet-frame'])
+describe('the duet templates', () => {
+  it('are the Duet tab, and every one has exactly two photos: one for each person', () => {
+    const duets = templates.filter((t) => t.duet)
+    expect(duets.length).toBeGreaterThan(1)
+    expect(duets.map((t) => t.id)).toEqual(templatesIn('duet').map((t) => t.id))
+    duets.forEach((t) => expect(t.photoCount, t.id).toBe(2))
+  })
+
+  it('keep the first duet frame, so existing frames and links still open', () => {
+    expect(findTemplate('duet-frame')?.category).toBe('duet')
+    expect(templatesIn('duet')[0].id).toBe('duet-frame')
   })
 })
 
 describe('what a first person shares with their partner', () => {
-  it('is only the frame, filter, caption and caption font', () => {
+  it('is only the frame, filter, caption, caption font, orientation and frame style', () => {
     const look = lookFromEdits({
       ...defaultEdits, frameId: 'pink', filterId: 'warm', caption: 'Us', captionFontId: 'serif',
       backgroundUrl: 'blob:private', overlays: [{ id: 'x' } as never],
     })
-    expect(look).toEqual({ frameId: 'pink', filterId: 'warm', caption: 'Us', captionFontId: 'serif' })
+    expect(look).toEqual({ frameId: 'pink', filterId: 'warm', caption: 'Us', captionFontId: 'serif', rotated: false, frameStyleId: 'bare' })
   })
 
   it('arrives as full edits with no stickers or background, even from a hand-made frame', () => {
