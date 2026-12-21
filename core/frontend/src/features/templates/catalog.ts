@@ -1,6 +1,6 @@
 import { DEFAULT_LAYOUT, aspectFor, type Layout } from './layout'
 
-export type CategoryId = 'photostrips' | 'single' | 'frames' | 'create'
+export type CategoryId = 'photostrips' | 'single' | 'frames' | 'duet' | 'create'
 
 export interface Category {
   id: CategoryId
@@ -26,6 +26,7 @@ export const categories: Category[] = [
   { id: 'photostrips', label: 'Photostrips' },
   { id: 'single', label: 'Single Photo' },
   { id: 'frames', label: 'Frames' },
+  { id: 'duet', label: 'Duet' },
   { id: 'create', label: 'Create Your Own' },
 ]
 
@@ -98,8 +99,15 @@ export const templates: Template[] = [
   define({ id: 'memory-strip', name: 'Memory strip', category: 'frames', photoCount: 3, frameId: 'terracotta', filterId: 'matte', layout: { padding: 6, captionHeight: 16, captionFont: 6 } }),
   define({ id: 'contact-sheet', name: 'Contact sheet', category: 'frames', photoCount: 6, columns: 3, cellRatio: 1, frameId: 'midnight', filterId: 'silver', layout: { gap: 2 } }),
   define({ id: 'nine-up', name: 'Nine-up', category: 'frames', photoCount: 9, columns: 3, cellRatio: 1, frameId: 'lilac', filterId: 'bright', layout: { gap: 2 } }),
-  // Two people, one half each (needs sign-in). The id is also listed in the duet-frame Edge Function.
-  define({ id: 'duet-frame', name: 'Duet frame', category: 'frames', photoCount: 2, columns: 2, cellRatio: 0.8, frameId: 'pink', filterId: 'warm', layout: { padding: 7, gap: 3, captionHeight: 12 }, duet: true }),
+
+  // Two people, one photo each (needs sign-in): the first person fills slot 0, their partner slot 1. Every id here is
+  // also listed in the duet-frame Edge Function, which refuses any other template.
+  define({ id: 'duet-frame', name: 'Duet frame', category: 'duet', photoCount: 2, columns: 2, cellRatio: 0.8, frameId: 'pink', filterId: 'warm', layout: { padding: 7, gap: 3, captionHeight: 12 }, duet: true }),
+  define({ id: 'duet-stack', name: 'Stacked duet', category: 'duet', photoCount: 2, frameId: 'cream', layout: { padding: 6, gap: 3, captionHeight: 12 }, duet: true }),
+  define({ id: 'duet-instant', name: 'Instant duet', category: 'duet', photoCount: 2, cellRatio: 1, frameId: 'white', filterId: 'faded', layout: { padding: 7, gap: 4, captionHeight: 18, captionFont: 7 }, duet: true }),
+  define({ id: 'duet-postcard', name: 'Postcard duet', category: 'duet', photoCount: 2, cellRatio: 1.5, frameId: 'sky', filterId: 'bright', layout: { padding: 4, gap: 3, captionHeight: 9 }, duet: true }),
+  define({ id: 'duet-noir', name: 'Noir duet', category: 'duet', photoCount: 2, columns: 2, cellRatio: 0.8, frameId: 'black', filterId: 'mono', layout: { padding: 6, gap: 3, captionHeight: 12 }, duet: true }),
+  define({ id: 'duet-golden', name: 'Golden hour duet', category: 'duet', photoCount: 2, columns: 2, cellRatio: 4 / 3, frameId: 'butter', filterId: 'golden', layout: { padding: 5, gap: 3, captionHeight: 10 }, duet: true }),
 
   define({ id: 'blank-1', name: 'Blank · 1 photo', category: 'create', photoCount: 1, cellRatio: 1 }),
   define({ id: 'blank-2', name: 'Blank · 2 photos', category: 'create', photoCount: 2, columns: 2, cellRatio: 1 }),

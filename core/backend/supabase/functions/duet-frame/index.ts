@@ -6,15 +6,26 @@ import { createClient } from 'npm:@supabase/supabase-js@2'
 //   GET  ?token=<t>&image=owner|partner|composite   a PNG, only to the people allowed to see it
 //   GET  ?mine=1                            the caller's own frames
 //   POST multipart action=create            owner: half (png), template_id, edits (json)  -> { token }
-//   POST multipart action=complete          invitee: token, half (png), composite (png)
+//   POST multipart action=complete          invitee: token, half (png), composite (png), thumbnail (png)
+//                                           the finished frame is also copied into both people's galleries
+//   POST multipart action=save              owner or partner: token, thumbnail (png); copies a completed frame into
+//                                           the caller's gallery again (for example after it was full)
 //   DELETE ?token=<t>                       owner cancels the frame and its files
 const url = Deno.env.get('SUPABASE_URL')!
 const key = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
 const db = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } })
 
-const limits = { maxHalfBytes: 8388608, maxCompositeBytes: 26214400, maxEditsBytes: 2048, maxOpenFrames: 5, maxFrames: 50 }
-// Frames are only made from templates built for two people. Keep in step with `duet` templates in the app's catalog.
-const duetTemplates = ['duet-frame']
+const limits = { maxHalfBytes: 8388608, maxCompositeBytes: 26214400, maxThumbnailBytes: 2097152, maxEditsBytes: 2048, maxOpenFrames: 5, maxFrames: 50 }
+// Frames are only made from templates built for two people, by id, with the title their gallery copies get. Keep in
+// step with the `duet` templates in the app's catalog.
+const duetTemplates: Record<string, string> = {
+  'duet-frame': 'Duet frame',
+  'duet-stack': 'Stacked duet',
+  'duet-instant': 'Instant duet',
+  'duet-postcard': 'Postcard duet',
+  'duet-noir': 'Noir duet',
+  'duet-golden': 'Golden hour duet',
+}
 
 const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, POST, DELETE, OPTIONS', 'Access-Control-Allow-Headers': 'authorization, apikey, content-type', 'Cache-Control': 'no-store' }
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...headers, 'Content-Type': 'application/json' } })
@@ -64,8 +75,12 @@ Deno.serve(async (request) => {
   return json({ error: 'Method not allowed' }, 405)
 })
 
-type Frame = { id: string; token: string; owner_id: string; partner_id: string | null; template_id: string; edits: unknown; status: 'open' | 'completed'; created_at: string; completed_at: string | null }
+type Frame = {
+  id: string; token: string; owner_id: string; partner_id: string | null; template_id: string; edits: unknown; status: 'open' | 'completed'
+  created_at: string; completed_at: string | null; owner_creation_id: string | null; partner_creation_id: string | null
+}
 const role = (frame: Frame, userId: string) => (frame.owner_id === userId ? 'owner' : frame.partner_id === userId ? 'partner' : 'invitee')
+type CopyColumn = 'owner_creation_id' | 'partner_creation_id'
 
 async function handleGet(userId: string, params: URLSearchParams) {
   if (params.get('mine') === '1') {
@@ -93,25 +108,101 @@ async function handleGet(userId: string, params: URLSearchParams) {
   }
   // A completed frame belongs to its two people; anyone else holding the link finds it taken.
   if (frame.status === 'completed' && who === 'invitee') return json({ error: 'This frame has already been completed' , code: 'taken' }, 409)
-  return json({ token: frame.token, status: frame.status, role: who, template_id: frame.template_id, edits: frame.edits, created_at: frame.created_at, completed_at: frame.completed_at })
+  const inGallery = who === 'owner' ? frame.owner_creation_id !== null : who === 'partner' ? frame.partner_creation_id !== null : false
+  return json({ token: frame.token, status: frame.status, role: who, template_id: frame.template_id, edits: frame.edits, created_at: frame.created_at, completed_at: frame.completed_at, in_gallery: inGallery })
 }
 
 async function handlePost(userId: string, request: Request) {
   const declared = Number(request.headers.get('Content-Length'))
   if (!Number.isFinite(declared) || declared <= 0) return json({ error: 'Length required' }, 411)
-  if (declared > limits.maxHalfBytes + limits.maxCompositeBytes + 65536) return json({ error: 'That photo is too large', code: 'too_large' }, 413)
+  if (declared > limits.maxHalfBytes + limits.maxCompositeBytes + limits.maxThumbnailBytes + 65536) return json({ error: 'That photo is too large', code: 'too_large' }, 413)
   let form: FormData
   try { form = await request.formData() } catch { return json({ error: 'Could not read the upload' }, 400) }
+  const action = String(form.get('action') ?? '')
+  if (action === 'save') return await save(userId, form)
   const half = form.get('half')
   if (!(half instanceof File) || half.size === 0 || half.size > limits.maxHalfBytes) return json({ error: 'That photo is too large', code: 'too_large' }, 413)
   if (!(await isPng(half))) return json({ error: 'Only PNG photos are accepted', code: 'type' }, 415)
-  const action = String(form.get('action') ?? '')
   return action === 'create' ? await create(userId, form, half) : action === 'complete' ? await complete(userId, form, half) : json({ error: 'Unknown action' }, 400)
+}
+
+/** The gallery preview the browser drew, when it sent a valid one. */
+async function thumbnailFrom(form: FormData) {
+  const thumbnail = form.get('thumbnail')
+  if (!(thumbnail instanceof File) || thumbnail.size === 0 || thumbnail.size > limits.maxThumbnailBytes) return null
+  return (await isPng(thumbnail)) ? thumbnail : null
+}
+
+/**
+ * Copies a finished frame into one person's personal gallery, under their personal workspace as the app saves it, and
+ * records the copy on the frame. 'full' when their gallery has no room; the frame itself is unaffected either way.
+ */
+async function copyToGallery(frame: Frame, userId: string, column: CopyColumn, composite: Blob, thumbnail: Blob): Promise<'saved' | 'full' | 'failed'> {
+  const { data: workspace, error: workspaceError } = await db.from('workspaces').select('id').eq('created_by', userId).eq('kind', 'personal').maybeSingle()
+  if (workspaceError || !workspace) {
+    console.error('duet-frame: gallery copy failed: no personal workspace', { message: workspaceError?.message })
+    return 'failed'
+  }
+  const id = crypto.randomUUID()
+  const files = { png: `${workspace.id}/${id}.png`, thumbnail: `${workspace.id}/${id}-thumb.png` }
+  const { error: rowError } = await db.from('gallery_creations').insert({
+    id, owner_id: userId, title: duetTemplates[frame.template_id] ?? 'Duet frame', template_id: frame.template_id,
+    png_path: files.png, thumbnail_path: files.thumbnail, png_bytes: composite.size,
+  })
+  if (rowError) {
+    if (rowError.message?.includes('limit')) return 'full'
+    console.error('duet-frame: gallery copy failed', { code: rowError.code, message: rowError.message })
+    return 'failed'
+  }
+  const storage = db.storage.from('gallery-private')
+  const takeBack = async () => {
+    await storage.remove([files.png, files.thumbnail])
+    await db.from('gallery_creations').delete().eq('id', id)
+  }
+  const [pngResult, thumbResult] = await Promise.all([
+    storage.upload(files.png, composite, { contentType: 'image/png', upsert: false }),
+    storage.upload(files.thumbnail, thumbnail, { contentType: 'image/png', upsert: false }),
+  ])
+  if (pngResult.error || thumbResult.error) {
+    console.error('duet-frame: storing gallery copy failed', { png: pngResult.error?.message, thumb: thumbResult.error?.message })
+    await takeBack()
+    return 'failed'
+  }
+  // Only one copy per person: if another request linked one meanwhile, this one is not needed.
+  const { data: linked, error: linkError } = await db.from('duet_frames').update({ [column]: id }).eq('id', frame.id).is(column, null).select('id')
+  if (linkError || !linked?.length) {
+    if (linkError) console.error('duet-frame: linking gallery copy failed', { code: linkError.code, message: linkError.message })
+    await takeBack()
+    return linkError ? 'failed' : 'saved'
+  }
+  return 'saved'
+}
+
+const galleryRefusal = (result: 'full' | 'failed') => result === 'full'
+  ? json({ error: 'Your gallery is full (25 creations). Remove one, then save this frame again.', code: 'gallery_full' }, 409)
+  : json({ error: 'Could not save this frame to your gallery. Please try again.' }, 500)
+
+async function save(userId: string, form: FormData) {
+  const token = String(form.get('token') ?? '')
+  if (!uuid.test(token)) return json({ error: 'Invalid link' }, 400)
+  const thumbnail = await thumbnailFrom(form)
+  if (!thumbnail) return json({ error: 'A preview of the frame is required', code: 'type' }, 400)
+  const { data: frame, error } = await db.from('duet_frames').select('*').eq('token', token).maybeSingle<Frame>()
+  if (error) return fail('lookup', error)
+  const who = frame ? role(frame, userId) : 'invitee'
+  if (!frame || who === 'invitee') return json({ error: 'This frame is no longer available' }, 404)
+  if (frame.status !== 'completed') return json({ error: 'This frame is not complete yet' }, 409)
+  const column: CopyColumn = who === 'owner' ? 'owner_creation_id' : 'partner_creation_id'
+  if (frame[column]) return json({ in_gallery: true })
+  const { data: composite, error: fileError } = await bucket().download(paths(frame.id).composite)
+  if (fileError || !composite) return json({ error: 'Image unavailable' }, 404)
+  const result = await copyToGallery(frame, userId, column, composite, thumbnail)
+  return result === 'saved' ? json({ in_gallery: true }, 201) : galleryRefusal(result)
 }
 
 async function create(userId: string, form: FormData, half: File) {
   const templateId = String(form.get('template_id') ?? '')
-  if (!duetTemplates.includes(templateId)) return json({ error: 'That frame cannot be shared as a duet' }, 400)
+  if (!Object.hasOwn(duetTemplates, templateId)) return json({ error: 'That frame cannot be shared as a duet' }, 400)
   const edits = cleanEdits(String(form.get('edits') ?? '{}'))
   if (!edits) return json({ error: 'The frame look could not be read' }, 400)
   const { count: openCount, error: countError } = await db.from('duet_frames').select('id', { count: 'exact', head: true }).eq('owner_id', userId).eq('status', 'open')
@@ -163,7 +254,15 @@ async function complete(userId: string, form: FormData, half: File) {
     if (!current || current.partner_id !== userId) await storage.remove([where.partner, where.composite])
     return claimError ? fail('claim', claimError) : json({ error: 'This frame has already been completed', code: 'taken' }, 409)
   }
-  return json({ completed: true })
+  // The finished frame goes into both galleries. The frame is complete whatever happens here; a person whose copy could
+  // not be made (a full gallery, say) can save it again from the frame. An older app sends no preview, so no copies.
+  const thumbnail = await thumbnailFrom(form)
+  if (!thumbnail) return json({ completed: true, in_gallery: false })
+  const [, mine] = await Promise.all([
+    copyToGallery(frame, frame.owner_id, 'owner_creation_id', composite, thumbnail),
+    copyToGallery(frame, userId, 'partner_creation_id', composite, thumbnail),
+  ])
+  return json({ completed: true, in_gallery: mine === 'saved' })
 }
 
 async function handleDelete(userId: string, params: URLSearchParams) {

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { LuChevronLeft, LuChevronRight, LuFrame, LuImage, LuLayoutGrid, LuShuffle, LuSquareDashed } from 'react-icons/lu'
+import { LuChevronLeft, LuChevronRight, LuFrame, LuHeart, LuImage, LuLayoutGrid, LuShuffle, LuSquareDashed } from 'react-icons/lu'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { SegmentedTabs } from '@/components/ui/segmented-tabs'
@@ -20,6 +20,7 @@ const categoryIcons: Record<string, ReactNode> = {
   photostrips: <LuLayoutGrid aria-hidden="true" />,
   single: <LuImage aria-hidden="true" />,
   frames: <LuFrame aria-hidden="true" />,
+  duet: <LuHeart aria-hidden="true" />,
   create: <LuSquareDashed aria-hidden="true" />,
 }
 

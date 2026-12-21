@@ -252,10 +252,9 @@ function App() {
                   }}
                   onList={openDuetList}
                   onStart={() => {
-                    window.history.pushState(null, '', '/create?category=frames&template=duet-frame')
-                    selection.selectCategory('frames')
-                    const duet = findTemplate('duet-frame')
-                    if (duet) selection.restoreTemplate(duet)
+                    // Opens the Duet tab on its first frame; the person can pick any of the duet frames there.
+                    window.history.pushState(null, '', '/create?category=duet&template=duet-frame')
+                    selection.selectCategory('duet')
                     setStep('select')
                   }}
                 />

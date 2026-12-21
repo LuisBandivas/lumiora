@@ -103,6 +103,10 @@ This page was written before the workspace, business and guest-photo work and is
 
 A two-person frame (template `duet-frame`): one person fills a half and shares a link, a second signed-in person fills the other half. New migration `20261215120000_duet_frames.sql` (table and private bucket), new `duet-frame` Edge Function, `delete-account` clean-up, and `/duet` screens in the app. Details and open items are in [Features](FEATURES.md). Applied to the hosted project on 2026-12-21 (the table and bucket were already there by hand, so the migration was recorded with `migration repair`; `duet-frame` and `delete-account` deployed). **Not yet verified with two real accounts.** Frontend: lint, type check and the unit tests pass; the function and migration have not been run locally.
 
+### Update 2026-12-21: duet tab and gallery copies
+
+Duet frames have their own **Duet** tab with six two-photo frames (`duet-frame`, `duet-stack`, `duet-instant`, `duet-postcard`, `duet-noir`, `duet-golden`), all listed in the `duet-frame` function. A completed frame is copied into both people's galleries by the function; new migration `20261221120000_duet_gallery_copies.sql` records each person's copy on the frame and grants the service role insert and delete on `gallery_creations`. Also fixed broken characters ("â€¦", "Â·") on the duet screens. Frontend lint and build pass; unit tests pass except `placePhotosLocked.test.ts` ("never puts a photo in the locked slot, even when it is the active one"), which also fails without this change. The function was not run locally (no Deno or Docker here).
+
 ## 5. Recent history (latest first)
 
 1. Docs: gallery, custom-asset, hosted-Supabase decisions
