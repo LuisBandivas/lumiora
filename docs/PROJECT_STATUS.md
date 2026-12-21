@@ -101,7 +101,7 @@ This page was written before the workspace, business and guest-photo work and is
 
 ### Update 2026-12-15: duet frames
 
-A two-person frame (template `duet-frame`): one person fills a half and shares a link, a second signed-in person fills the other half. New migration `20261215120000_duet_frames.sql` (table and private bucket), new `duet-frame` Edge Function, `delete-account` clean-up, and `/duet` screens in the app. Details and open items are in [Features](FEATURES.md). **Not yet applied to the hosted project**, and not verified with two real accounts. Frontend: lint, type check and the unit tests pass; the function and migration have not been run locally.
+A two-person frame (template `duet-frame`): one person fills a half and shares a link, a second signed-in person fills the other half. New migration `20261215120000_duet_frames.sql` (table and private bucket), new `duet-frame` Edge Function, `delete-account` clean-up, and `/duet` screens in the app. Details and open items are in [Features](FEATURES.md). Applied to the hosted project on 2026-12-21 (the table and bucket were already there by hand, so the migration was recorded with `migration repair`; `duet-frame` and `delete-account` deployed). **Not yet verified with two real accounts.** Frontend: lint, type check and the unit tests pass; the function and migration have not been run locally.
 
 ## 5. Recent history (latest first)
 
