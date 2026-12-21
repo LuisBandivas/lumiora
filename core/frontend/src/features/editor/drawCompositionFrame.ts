@@ -4,6 +4,7 @@ import { PLACEHOLDER_ALPHA } from './presets'
 import { findSticker, type OverlayItem } from './overlays'
 import { photoAdjustAt, resolveEdits, type EditSettings } from './useEditSettings'
 import { cropFor } from './photoAdjust'
+import { drawFrameDecor, photoRadiusFor } from './frameDecor'
 import { compileFilter } from './filterPixels'
 import { getGlFilter } from './filterGl'
 import type { CameraFacing } from '../camera/usePhotoSession'
@@ -126,9 +127,7 @@ export function drawCompositionFrame(context: CanvasRenderingContext2D, template
   const { unit, padding, gap, captionHeight, columns, gridWidth, gridTop, cellWidth, cellHeight } =
     compositionGeometry(template, width, height)
 
-  sources.forEach((source, i) => {
-    const x = padding + (i % columns) * (cellWidth + gap)
-    const y = gridTop + Math.floor(i / columns) * (cellHeight + gap)
+  const drawCell = (source: FrameSource, i: number, x: number, y: number) => {
     if (!source) {
       context.filter = 'none'
       context.globalAlpha = PLACEHOLDER_ALPHA
@@ -164,6 +163,22 @@ export function drawCompositionFrame(context: CanvasRenderingContext2D, template
     } else {
       context.drawImage(source, crop.x, crop.y, crop.width, crop.height, x, y, cellWidth, cellHeight)
     }
+  }
+
+  // Some frame styles round the photo corners; the clip shapes the photo and the empty-slot tint alike.
+  const radius = photoRadiusFor(edits.frameStyleId, cellWidth, cellHeight)
+  sources.forEach((source, i) => {
+    const x = padding + (i % columns) * (cellWidth + gap)
+    const y = gridTop + Math.floor(i / columns) * (cellHeight + gap)
+    const clip = radius > 0 && typeof context.roundRect === 'function'
+    if (clip) {
+      context.save()
+      context.beginPath()
+      context.roundRect(x, y, cellWidth, cellHeight, radius)
+      context.clip()
+    }
+    drawCell(source, i, x, y)
+    if (clip) context.restore()
   })
 
   if (caption) {
@@ -178,5 +193,6 @@ export function drawCompositionFrame(context: CanvasRenderingContext2D, template
     }
     context.fillText(captionText, width / 2, height - padding - captionHeight / 2)
   }
+  drawFrameDecor(context, template, edits.frameStyleId, frame, width, height)
   overlays.forEach((item) => drawOverlay(context, item, width, height, editImages))
 }

@@ -14,6 +14,8 @@ interface Props {
   /** Whether the cell holds a photo; empty cells are not adjustable. */
   filled: boolean
   background: string
+  /** Corner radius (CSS length) when the frame style rounds photos. */
+  radius?: string
   children: ReactNode
 }
 
@@ -31,7 +33,7 @@ function mediaSize(cell: HTMLElement) {
  * One photo cell. With `controls`, the photo is dragged to reposition it, pinched (or Ctrl + wheel) to zoom, and moved
  * with the arrow keys and + / - once focused. Every change goes through `onAdjust`, so it is undoable like other edits.
  */
-export function AdjustablePhoto({ index, adjust, controls, filled, background, children }: Props) {
+export function AdjustablePhoto({ index, adjust, controls, filled, background, radius, children }: Props) {
   const cellRef = useRef<HTMLDivElement>(null)
   const pointers = useRef(new Map<number, { x: number; y: number }>())
   const gesture = useRef<{ adjust: PhotoAdjust; distance: number } | null>(null)
@@ -136,10 +138,10 @@ export function AdjustablePhoto({ index, adjust, controls, filled, background, c
       onPointerCancel={onPointerEnd}
       onKeyDown={onKeyDown}
       className={`relative min-h-0 overflow-hidden ${active ? 'cursor-grab touch-none outline-none active:cursor-grabbing' : ''}`}
-      style={{ background }}
+      style={{ background, borderRadius: radius }}
     >
       {children}
-      {selected && <span aria-hidden="true" className="pointer-events-none absolute inset-0" style={{ boxShadow: 'inset 0 0 0 2px var(--color-accent)' }} />}
+      {selected && <span aria-hidden="true" className="pointer-events-none absolute inset-0" style={{ boxShadow: 'inset 0 0 0 2px var(--color-accent)', borderRadius: radius }} />}
     </div>
   )
 }

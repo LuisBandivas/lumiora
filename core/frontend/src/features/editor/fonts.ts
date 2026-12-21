@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import type { EditSettings } from './useEditSettings'
+import { findFrameStyle } from '../templates/frameStyles'
 
 export type FontCategory = 'serif' | 'sans' | 'display' | 'script' | 'mono'
 
@@ -158,9 +159,12 @@ export function ensureFont(id: string | null | undefined): Promise<void> {
 export const fontIdsIn = (edits: Pick<EditSettings, 'captionFontId' | 'overlays'>) =>
   [...new Set([edits.captionFontId, ...edits.overlays.flatMap((item) => (item.kind === 'text' && item.fontId ? [item.fontId] : []))])]
 
-/** Waits for every font the edits use, so an export never draws in a fallback font while one is still downloading. */
-export const loadEditFonts = (edits: Pick<EditSettings, 'captionFontId' | 'overlays'>) =>
-  Promise.all(fontIdsIn(edits).map(ensureFont)).then(() => undefined)
+/**
+ * Waits for every font the edits use, including the frame style's own marks, so an export never draws in a fallback
+ * font while one is still downloading.
+ */
+export const loadEditFonts = (edits: Pick<EditSettings, 'captionFontId' | 'overlays' | 'frameStyleId'>) =>
+  Promise.all([...fontIdsIn(edits), ...(findFrameStyle(edits.frameStyleId).fonts ?? [])].map(ensureFont)).then(() => undefined)
 
 /** Loads the fonts a preview shows (for example after a saved session comes back with a Google font chosen). */
 export function useEditFonts(edits: Pick<EditSettings, 'captionFontId' | 'overlays'>) {

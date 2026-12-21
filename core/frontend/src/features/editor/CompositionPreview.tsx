@@ -7,6 +7,8 @@ import { placeholderBackground } from './presets'
 import { photoAdjustAt, resolveEdits, type EditSettings } from './useEditSettings'
 import { AdjustablePhoto, type PhotoControls } from './AdjustablePhoto'
 import { adjustStyle } from './photoAdjust'
+import { FrameDecorLayer } from './FrameDecorLayer'
+import { findFrameStyle } from '../templates/frameStyles'
 import { pauseOnDroppedFrames, pauseOnSustainedStall } from '../camera/useMotionPlayback'
 import { fontFamilyFor, useEditFonts } from './fonts'
 import type { CameraFacing } from '../camera/usePhotoSession'
@@ -45,6 +47,9 @@ export function CompositionPreview({
   const { columns, rows } = gridOf(template.columns, template.photoCount)
   const [failed, setFailed] = useState(false)
   useEditFonts(edits)
+  // A frame style may round the photos: its share of the photo's short side, in the preview's own width units.
+  const cellWidth = (100 - 2 * layout.padding - (columns - 1) * layout.gap) / columns
+  const radius = (findFrameStyle(edits.frameStyleId).photoRadius ?? 0) * Math.min(cellWidth, cellWidth / template.cellRatio)
 
   const description = describeComposition({
     templateName: template.name,
@@ -87,7 +92,7 @@ export function CompositionPreview({
             }}
           >
             {slots.map((url, i) => (
-              <AdjustablePhoto key={i} index={i} adjust={photoAdjustAt(edits, i)} controls={photoControls} filled={Boolean(url)} background={placeholderBackground(frame)}>
+              <AdjustablePhoto key={i} index={i} adjust={photoAdjustAt(edits, i)} controls={photoControls} filled={Boolean(url)} background={placeholderBackground(frame)} radius={radius ? `${radius}cqw` : undefined}>
                 {url && playing && clips?.[i] ? (
                   // The mirror sits on a wrapper so it flips the already-cropped picture, as the export does.
                   <div className={`size-full overflow-hidden ${cameras?.[i] === 'user' ? '-scale-x-100' : ''}`}>
@@ -132,6 +137,7 @@ export function CompositionPreview({
             {caption}
           </p>
         </div>
+        <FrameDecorLayer template={template} frameStyleId={edits.frameStyleId} frame={frame} />
         <OverlayLayer items={overlays} controls={overlayControls} />
       </div>
       {failed && (

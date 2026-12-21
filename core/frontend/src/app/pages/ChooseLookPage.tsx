@@ -12,6 +12,7 @@ import { ContinueButton, JourneyActionBar, JourneyIntro } from '../layouts/Journ
 import { ChoiceGroup } from '../../components/ui/ChoiceGroup'
 import type { EditSession } from '../../features/editor/useEditSettings'
 import { canRotate, orientationOf, shapeTemplate, type Orientation } from '../../features/templates/shape'
+import { frameStyles } from '../../features/templates/frameStyles'
 
 interface Props {
   selection: ReturnType<typeof useTemplateSelection>
@@ -152,6 +153,39 @@ export function ChooseLookPage({ selection, edits, signedIn, onContinue }: Props
                         <span className="flex min-w-0 flex-col px-0.5">
                           <span className="truncate text-sm font-medium text-foreground">{t.name}</span>
                           <span className="text-xs text-muted-foreground">{photoCountLabel(t.photoCount)}</span>
+                        </span>
+                      </button>
+                    </li>
+                  )
+                })}
+              </ul>
+
+              {/* Frame style: the decoration around the photos, shown on the chosen template. */}
+              <h2 id="frame-style-heading" className="mt-6 mb-3 font-sans text-xs font-semibold tracking-wide text-muted-foreground uppercase">Frame style</h2>
+              <ul
+                aria-labelledby="frame-style-heading"
+                className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:thin] sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0 lg:grid-cols-2 xl:grid-cols-3"
+              >
+                {frameStyles.map((style) => {
+                  const selected = style.id === frameStyleId
+                  return (
+                    <li key={style.id} className="w-32 shrink-0 snap-start sm:w-auto">
+                      <button
+                        type="button"
+                        onClick={() => edits.update({ frameStyleId: style.id })}
+                        aria-label={`${style.label} frame style. ${style.description}`}
+                        aria-pressed={selected}
+                        className={cn(
+                          'group flex w-full cursor-pointer flex-col gap-2 rounded-xl border bg-card p-2.5 text-left transition-[border-color,box-shadow,transform] duration-150 hover:-translate-y-0.5',
+                          selected ? 'border-primary shadow-[0_0_0_1px_var(--primary),0_10px_24px_-14px_color-mix(in_srgb,var(--primary)_66%,transparent)]' : 'border-border shadow-card hover:border-input',
+                        )}
+                      >
+                        <span className={cn('grid h-28 place-items-center overflow-hidden rounded-lg transition-colors', selected ? 'bg-blush/70' : 'bg-muted group-hover:bg-secondary')}>
+                          <TemplatePreview template={template} choice={{ rotated, frameStyleId: style.id }} heightRem={5.75} />
+                        </span>
+                        <span className="flex min-w-0 flex-col px-0.5">
+                          <span className="truncate text-sm font-medium text-foreground">{style.label}</span>
+                          <span className="line-clamp-2 text-xs text-muted-foreground">{style.description}</span>
                         </span>
                       </button>
                     </li>
